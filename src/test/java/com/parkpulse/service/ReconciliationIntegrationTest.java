@@ -2,6 +2,7 @@ package com.parkpulse.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.parkpulse.domain.InactivityBand;
 import com.parkpulse.domain.Machine;
 import com.parkpulse.domain.SourceRecord;
 import com.parkpulse.domain.SourceType;
@@ -12,6 +13,7 @@ import com.parkpulse.repository.MachineRepository;
 import com.parkpulse.repository.SourceRecordRepository;
 import com.parkpulse.repository.SyncRunRepository;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -109,5 +111,23 @@ class ReconciliationIntegrationTest {
         assertThat(syncRun.getStartedAt()).isNotNull();
         assertThat(syncRun.getFinishedAt()).isNotNull();
         assertThat(machineRepository.findAll()).hasSize(1);
+    }
+
+    @Test
+    void shouldUpdateInactivityBandFromCriticalToActiveWhenNewerSourceArrives() {
+        Instant oldSeen = Instant.now().minus(95, ChronoUnit.DAYS);
+        Instant recentSeen = Instant.now().minus(1, ChronoUnit.DAYS);
+
+        AssetSnapshot oldAdSnapshot = AssetSnapshot.of(
+                SourceType.AD, "PC-BAND-01", null, null, null, "Windows 11", "ENABLED", oldSeen, "{}");
+        ReconciliationResult first = reconciliationService.reconcile(oldAdSnapshot);
+        assertThat(first.machine().getInactivityBand()).isEqualTo(InactivityBand.CRITICAL);
+
+        AssetSnapshot recentMeshSnapshot = AssetSnapshot.of(
+                SourceType.MESHCENTRAL, "PC-BAND-01", null, null, null, "Windows 11", "ONLINE", recentSeen, "{}");
+        ReconciliationResult second = reconciliationService.reconcile(recentMeshSnapshot);
+        assertThat(second.machine().getInactivityBand()).isEqualTo(InactivityBand.ACTIVE);
+        assertThat(machineRepository.findById(first.machine().getId()).orElseThrow().getInactivityBand())
+                .isEqualTo(InactivityBand.ACTIVE);
     }
 }

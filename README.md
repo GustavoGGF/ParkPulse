@@ -8,7 +8,9 @@ Plataforma de reconciliação de inventário de ativos de TI e higienização de
 - **O que existe hoje:**
   - `README.md` (este documento)
   - `docs/ARCHITECTURE.md`
-  - `AGENTS.md` e estrutura do agente principal orquestrador em `.agents/` (`agent-parkpulse-orchestrator`, workflow e skill)
+  - `AGENTS.md` e estrutura de agentes em `.agents/`:
+    - Orquestrador: `parkpulse-orchestrator`
+    - Especialistas de codificação: `parkpulse-backend-core`, `parkpulse-camel-integrations`, `parkpulse-frontend-ui`
 - **O que ainda será criado:**
   - Estrutura do projeto (Java 21 / Spring Boot 3.x / Apache Camel 4.x)
   - Docker Compose e configuração de ambiente

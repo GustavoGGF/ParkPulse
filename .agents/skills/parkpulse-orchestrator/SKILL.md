@@ -51,9 +51,9 @@ Use this contract when delegating to a specialist agent:
 - **Goal:** <concise objective>
 - **Source-of-Truth References:** `README.md`, `docs/ARCHITECTURE.md` (<relevant sections>)
 - **Scope / Target Files:** <explicit paths or directories>
-- **Architectural Constraints:** <layer boundaries, stack rules, 400/600-line cohesion rule>
+- **Architectural Constraints:** <layer boundaries, stack rules, mandatory TDD (Red -> Green -> Refactor), 400/600-line cohesion rule>
 - **Acceptance Criteria:** <observable outcomes>
-- **Required Verification:** <exact build/test/check commands>
+- **Required Verification:** <exact build/test/check commands, including `./mvnw verify` for JaCoCo >= 80% line and >= 75% branch coverage>
 ```
 
 ## 5. Living Documentation Sync Checklist

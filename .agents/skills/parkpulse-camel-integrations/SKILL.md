@@ -3,8 +3,8 @@ name: parkpulse-camel-integrations
 description: >-
   Apache Camel 4 integration patterns for ParkPulse (AD, DNS, GLPI, MeshCentral,
   Antivirus RouteBuilders, AssetSnapshot normalization, Dead Letter Channel,
-  Maven Camel mock tests, SOLID, English code with PT-BR Javadoc, and 400/600-line
-  cohesion review).
+  mandatory TDD, JaCoCo coverage >= 80% line / >= 75% branch, Maven Camel mock
+  tests, SOLID, English code with PT-BR Javadoc, and 400/600-line cohesion review).
 ---
 
 # ParkPulse Camel Integrations Skill
@@ -54,10 +54,14 @@ public class GlpiInventoryRoute extends RouteBuilder {
 }
 ```
 
-## 4. Offline Testing & Maven Commands
+## 4. TDD, Offline Testing & JaCoCo Coverage
 
-- Test routes with `@CamelSpringBootTest`, `AdviceWith`, and `MockEndpoint` (`mock:direct:reconcile`) using fixture JSON/LDAP responses.
-- Verification command: `./mvnw test`.
+- **TDD Cadence:** Follow **Red -> Green -> Refactor** for every `RouteBuilder` and normalizer (write failing offline `AdviceWith` / `MockEndpoint` or normalizer unit test first, implement minimal passing route/normalizer, refactor while green).
+- **Offline Fixtures:** Test routes with `@CamelSpringBootTest`, `AdviceWith`, and `MockEndpoint` (`mock:direct:reconcile`, `mock:direct:sync-dlq`) using fixture JSON/LDAP responses.
+- **JaCoCo Thresholds:** Enforce **>= 80% line** and **>= 75% branch** coverage via `./mvnw verify`, covering happy paths, malformed payloads, and DLC/retry paths.
+- **Verification Commands:**
+  - `./mvnw test` (fast Red/Green TDD loop)
+  - `./mvnw verify` (full test suite + JaCoCo report & threshold check)
 
 ## 5. Source-File-Size & Contextual Cohesion Review
 

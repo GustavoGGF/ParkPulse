@@ -2,8 +2,9 @@
 name: parkpulse-backend-core
 description: >-
   Backend core patterns for ParkPulse (Java 21, Spring Boot 3, Maven, PostgreSQL,
-  Flyway, JPA, reconciliation, inactivity bands, SOLID, English code with PT-BR
-  Javadoc, and 400/600-line cohesion review).
+  Flyway, JPA, reconciliation, inactivity bands, SOLID, mandatory TDD, JaCoCo
+  coverage >= 80% line / >= 75% branch, English code with PT-BR Javadoc, and
+  400/600-line cohesion review).
 ---
 
 # ParkPulse Backend Core Skill
@@ -56,14 +57,14 @@ public class InactivityClassifier {
 }
 ```
 
-## 4. Flyway & Maven Verification
+## 4. Flyway, TDD & JaCoCo Coverage Verification
 
-- Naming: `src/main/resources/db/migration/V<N>__<english_snake_case>.sql`.
-- Never edit an already-applied migration; create `V<N+1>__...sql`.
-- Set `spring.jpa.hibernate.ddl-auto=validate`.
-- Verification commands:
-  - `./mvnw test` (unit & slice tests)
-  - `./mvnw verify` (full verification build)
+- **Flyway:** Naming `src/main/resources/db/migration/V<N>__<english_snake_case>.sql`. Never edit an already-applied migration; create `V<N+1>__...sql`. Set `spring.jpa.hibernate.ddl-auto=validate`.
+- **TDD Cadence:** Follow **Red -> Green -> Refactor** for every domain, repository, and service class (write failing JUnit 5/Mockito or slice test first, implement minimal passing code, refactor while green).
+- **JaCoCo (`jacoco-maven-plugin`):** Configure `prepare-agent`, `report`, and `check` in `pom.xml` enforcing **LINE >= 0.80** and **BRANCH >= 0.75** (only `@SpringBootApplication` main class or pure data-carrier boilerplate may be excluded transparently).
+- **Verification Commands:**
+  - `./mvnw test` (fast Red/Green TDD loop)
+  - `./mvnw verify` (full test suite + JaCoCo report & threshold check)
 
 ## 5. Source-File-Size & Contextual Cohesion Review
 

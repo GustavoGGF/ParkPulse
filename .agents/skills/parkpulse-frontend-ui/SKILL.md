@@ -3,8 +3,8 @@ name: parkpulse-frontend-ui
 description: >-
   Spring MVC, Thymeleaf, HTMX, and Tailwind CSS patterns for ParkPulse inside
   the single Maven Spring Boot project (fragment swaps, ProducerTemplate sync
-  triggers, MockMvc tests, SOLID, English code with PT-BR Javadoc, and
-  400/600-line cohesion review).
+  triggers, mandatory TDD, MockMvc tests, JaCoCo coverage >= 80% line / >= 75%
+  branch, SOLID, English code with PT-BR Javadoc, and 400/600-line cohesion review).
 ---
 
 # ParkPulse Frontend UI Skill
@@ -62,12 +62,15 @@ public class MachineDashboardController {
 - When Spring Security CSRF is active, expose `<meta name="_csrf" ...>` and attach `X-CSRF-TOKEN` via `htmx:configRequest` so `hx-post` succeeds cleanly.
 - Use Tailwind utility classes with consistent status badge colors (`ACTIVE`, `WARNING`, `INACTIVE`, `CRITICAL`).
 
-## 4. `MockMvc` Verification & Maven Commands
+## 4. TDD, `MockMvc` Verification & JaCoCo Coverage
 
-- Test full page (`GET /machines` -> `200`, view `pages/dashboard`).
-- Test HTMX fragment (`GET /machines` with header `HX-Request: true` -> `200`, view `fragments/machine-table :: table`).
-- Test manual sync (`POST /machines/sync` -> verifies `ProducerTemplate` call).
-- Verification command: `./mvnw test`.
+- **TDD Cadence:** Follow **Red -> Green -> Refactor** for every `@Controller` and web helper (write failing `@WebMvcTest` + `MockMvc` test first, implement minimal controller/template, refactor while green).
+- **Required `MockMvc` Assertions:**
+  - Full page (`GET /machines` -> `200`, view `pages/dashboard`).
+  - HTMX fragment (`GET /machines` with header `HX-Request: true` -> `200`, view `fragments/machine-table :: table`).
+  - Manual sync (`POST /machines/sync` with CSRF -> verifies `ProducerTemplate` call).
+- **JaCoCo Thresholds:** Enforce **>= 80% line** and **>= 75% branch** coverage across `com.parkpulse.web` via `./mvnw verify`.
+- **Verification Commands:** `./mvnw test` (Red/Green loop), `./mvnw verify` (full tests + JaCoCo check).
 
 ## 5. Source-File-Size & Contextual Cohesion Review
 

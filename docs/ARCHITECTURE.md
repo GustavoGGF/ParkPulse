@@ -2,9 +2,9 @@
 
 ## Estado Atual da Implementação
 
-- **Status atual:** Especificação / Pré-Bootstrap
-- **O que existe hoje:** `README.md` e `docs/ARCHITECTURE.md`
-- **O que ainda será criado:** camadas de integração (Apache Camel), negócio (Spring Boot Services), apresentação (Spring MVC + Thymeleaf + HTMX), banco de dados (PostgreSQL + Flyway) e observabilidade (OpenTelemetry, Prometheus e Grafana).
+- **Status atual:** Fase 0 — Bootstrap concluída (estrutura base + Docker Compose + autenticação e troca obrigatória de senha no 1º login)
+- **O que existe hoje:** `pom.xml`, `Dockerfile`, `docker-compose.yml`, Flyway (`V1__create_users_table.sql`), Spring Security (`DefaultAdminSeeder`, `ForcePasswordChangeFilter`, `PasswordChangeService`), telas `/login`, `/change-password` e `/` (Thymeleaf + HTMX + Tailwind), suíte de testes e documentação viva (`README.md`, `docs/ARCHITECTURE.md`).
+- **O que ainda será criado:** conectores Apache Camel (AD, DNS, GLPI, MeshCentral, Antivírus), motor de reconciliação/inatividade, dashboard de ativos e observabilidade (OpenTelemetry, Prometheus e Grafana).
 
 **Legenda de status:**
 - `[x]` Implementado
@@ -95,7 +95,7 @@ Cada fonte externa é implementada como uma `RouteBuilder` isolada que publica o
 ## Roadmap de Implementação
 
 - [x] **Documentação Inicial:** definição de escopo, stack e arquitetura (`README.md` e `docs/ARCHITECTURE.md`).
-- [ ] **Fase 0 — Bootstrap:** estrutura inicial com Java 21, Spring Boot 3.x, Apache Camel 4.x, PostgreSQL, Flyway, Docker Compose e Thymeleaf + HTMX.
+- [x] **Fase 0 — Bootstrap:** estrutura inicial com Java 21, Spring Boot 3.4, Apache Camel 4.9, PostgreSQL, Flyway, Docker Compose, Spring Security (seed `admin` + troca obrigatória de senha no 1º login) e Thymeleaf + HTMX + Tailwind.
 - [ ] **Fase 1 — Core & Conectores:** implementação das rotas Camel (AD, DNS, GLPI, MeshCentral), motor de reconciliação, cálculo de inatividade e dashboard de divergências.
 - [ ] **Fase 2 — Observabilidade:** instrumentação com OpenTelemetry e exposição de métricas de negócio para Prometheus/Grafana.
 - [ ] **Fase 3 — Antivírus:** adição de novo conector `RouteBuilder` para validação de cobertura de segurança nos endpoints.

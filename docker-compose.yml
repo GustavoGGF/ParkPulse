@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: parkpulse-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-parkpulse}
+      POSTGRES_USER: ${POSTGRES_USER:-parkpulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parkpulse}
+    volumes:
+      - parkpulse-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-parkpulse} -d ${POSTGRES_DB:-parkpulse}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    image: parkpulse:latest
+    container_name: parkpulse-app
+    depends_on:
+      - postgres
+    ports:
+      - "8086:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-parkpulse}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-parkpulse}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-parkpulse}
+      PARKPULSE_ADMIN_USERNAME: ${PARKPULSE_ADMIN_USERNAME:-admin}
+      PARKPULSE_ADMIN_INITIAL_PASSWORD: ${PARKPULSE_ADMIN_INITIAL_PASSWORD:-admin}
+    restart: unless-stopped
+
+volumes:
+  parkpulse-pgdata:

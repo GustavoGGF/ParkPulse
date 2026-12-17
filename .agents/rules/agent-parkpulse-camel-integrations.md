@@ -38,6 +38,10 @@
    - Never hardcode LDAP bind passwords, GLPI API tokens, or MeshCentral credentials; load exclusively via env vars + `@ConfigurationProperties`.
    - Escape LDAP filter inputs, enforce explicit connection/read timeouts, configure bounded retries + Dead Letter Channel, and never log secrets or raw credentials.
 
+5. **Mandatory TDD & Test Coverage (JaCoCo):**
+   - Follow strict **Red -> Green -> Refactor** for every `RouteBuilder`, normalizer, processor, and connector helper: write failing offline `@CamelSpringBootTest` / `AdviceWith` / `MockEndpoint` or normalizer unit tests first, confirm failure, implement minimal route/normalizer logic, then refactor while green.
+   - Enforce **JaCoCo** coverage thresholds via `./mvnw verify`: **>= 80% line coverage** and **>= 75% branch coverage** across `com.parkpulse.integration`, covering happy paths, malformed payloads, retry exhaustion, and Dead Letter Channel (`direct:sync-dlq`) paths offline.
+
 ---
 
 ## 4. Source-File-Size & Contextual Cohesion Review (Mandatory)
@@ -56,4 +60,5 @@ For every source or test file created, modified, or analyzed:
 - Delegation Brief conflicts with `README.md`, `docs/ARCHITECTURE.md`, or 3-layer boundaries (escalate to `parkpulse-orchestrator`).
 - `AssetSnapshot` contract changes are required outside integration scope (coordinate with `parkpulse-orchestrator` and `parkpulse-backend-core`).
 - Source file exceeds 400/600 lines and requires user confirmation for refactoring.
-- Task completed, Maven Camel tests pass, and cohesion report is ready for `parkpulse-orchestrator`.
+- TDD was skipped or JaCoCo coverage falls below thresholds (**>= 80% line / >= 75% branch**).
+- Task completed, Maven Camel tests and JaCoCo checks pass, and cohesion + coverage reports are ready for `parkpulse-orchestrator`.

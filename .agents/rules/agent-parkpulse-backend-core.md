@@ -12,7 +12,7 @@
 ## 2. Responsibilities & Layer Boundaries
 
 ### Owned Scope
-- Project bootstrap (`pom.xml`, Spring Boot 3.x configuration, `docker-compose.yml`, `.env.example`) under `com.parkpulse.{domain,repository,service}` and `src/main/resources/db/migration/`.
+- Project bootstrap (`pom.xml` with `jacoco-maven-plugin`, Spring Boot 3.x configuration, `docker-compose.yml`, `.env.example`) under `com.parkpulse.{domain,repository,service}` and `src/main/resources/db/migration/`.
 - Canonical JPA entities (`Machine`, `SourceRecord` with PostgreSQL `JSONB`, `SyncRun`) and Spring Data JPA repositories.
 - Reconciliation engine, hostname normalization (primary key) + `FQDN`/`serialNumber`/`macAddress` tie-breaking, inactivity bands (30/60/90 days), and divergence matrix.
 - JUnit 5 + Mockito (and Testcontainers when applicable) verification suites.
@@ -39,6 +39,11 @@
    - Use `@ConfigurationProperties` + `@Validated` Java `record` classes (never scattered `@Value`). Never hardcode secrets; always use env vars + `.env.example`.
    - Use SLF4J structured logging; never use `System.out.println` or log credentials.
 
+5. **Mandatory TDD & Test Coverage (JaCoCo):**
+   - Follow strict **Red -> Green -> Refactor** for all Java production code (`com.parkpulse.{domain,repository,service}`): write a failing JUnit 5 + Mockito / slice test first, verify failure, implement minimal passing code, then refactor while green.
+   - Only non-executable bootstrap/declarative files (`pom.xml`, `docker-compose.yml`, `.env.example`, Flyway SQL) are exempt from pre-code Red tests, and must still be verified by context/JPA/migration tests in the same task.
+   - Enforce **JaCoCo** coverage thresholds via `./mvnw verify`: **>= 80% line coverage** (target >= 90% for domain, reconciliation, inactivity, and divergence logic), **>= 75% branch coverage**, and zero untested public service/domain methods.
+
 ---
 
 ## 4. Source-File-Size & Contextual Cohesion Review (Mandatory)
@@ -57,4 +62,5 @@ For every source or test file created, modified, or analyzed:
 - Delegation Brief conflicts with `README.md`, `docs/ARCHITECTURE.md`, or 3-layer boundaries (escalate to `parkpulse-orchestrator`).
 - Existing Flyway migration needs alteration after creation (never edit in place; escalate or add a new versioned migration).
 - Source file exceeds 400/600 lines and requires user confirmation for refactoring.
-- Task completed, Maven tests pass, and cohesion report is ready for `parkpulse-orchestrator`.
+- TDD was skipped or JaCoCo coverage falls below thresholds (**>= 80% line / >= 75% branch**).
+- Task completed, Maven tests and JaCoCo checks pass, and cohesion + coverage reports are ready for `parkpulse-orchestrator`.

@@ -39,6 +39,11 @@
    - Wire Spring Security CSRF tokens into HTMX requests cleanly (meta tag + `hx-headers` or `htmx:configRequest`) when CSRF is enabled.
    - Use semantic, accessible HTML (`<main>`, `<nav>`, `<table>`, `aria-label`) with clean Tailwind utility classes.
 
+5. **Mandatory TDD & Test Coverage (JaCoCo):**
+   - Follow strict **Red -> Green -> Refactor** for all `@Controller` classes, view models, and web helpers: write failing `@WebMvcTest` + `MockMvc` tests first (full-page render, `HX-Request: true` partial fragment swap, filters, error states, CSRF, and `ProducerTemplate` sync triggers), confirm failure, implement minimal controller/template logic, then refactor while green.
+   - Purely visual CSS/Tailwind styling adjustments are exempt from pre-code Red tests, but any rendered template/fragment contract must remain verified by `MockMvc`.
+   - Enforce **JaCoCo** coverage thresholds via `./mvnw verify`: **>= 80% line coverage** and **>= 75% branch coverage** across `com.parkpulse.web`.
+
 ---
 
 ## 4. Source-File-Size & Contextual Cohesion Review (Mandatory)
@@ -57,4 +62,5 @@ For every source, template, stylesheet, or test file (`.java`, `.html`, `.css`, 
 - Delegation Brief conflicts with `README.md`, `docs/ARCHITECTURE.md`, or 3-layer boundaries (escalate to `parkpulse-orchestrator`).
 - Required service query or DTO is missing from `parkpulse-backend-core` (escalate to `parkpulse-orchestrator`).
 - Source/template file exceeds 400/600 lines and requires user confirmation for refactoring.
-- Task completed, Maven `MockMvc` tests pass, and cohesion report is ready for `parkpulse-orchestrator`.
+- TDD was skipped or JaCoCo coverage falls below thresholds (**>= 80% line / >= 75% branch**).
+- Task completed, Maven `MockMvc` tests and JaCoCo checks pass, and cohesion + coverage reports are ready for `parkpulse-orchestrator`.

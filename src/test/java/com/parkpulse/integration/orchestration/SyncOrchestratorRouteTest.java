@@ -17,6 +17,7 @@ import org.apache.camel.CamelContext;
 import org.apache.camel.ProducerTemplate;
 import org.apache.camel.builder.RouteBuilder;
 import org.apache.camel.test.spring.junit5.CamelSpringBootTest;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,12 +52,21 @@ class SyncOrchestratorRouteTest {
 
     @BeforeEach
     void setUp() {
-        sourceRecordRepository.deleteAll();
-        machineRepository.deleteAll();
-        syncRunRepository.deleteAll();
+        cleanDatabase();
         FAIL_AD_SOURCE.set(false);
         AD_ATTEMPTS.set(0);
         ENABLE_TEST_SOURCES.set(false);
+    }
+
+    @AfterEach
+    void tearDown() {
+        cleanDatabase();
+    }
+
+    private void cleanDatabase() {
+        sourceRecordRepository.deleteAll();
+        machineRepository.deleteAll();
+        syncRunRepository.deleteAll();
     }
 
     @Test

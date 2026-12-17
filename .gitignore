@@ -13,3 +13,4 @@ sbom.cdx.json
 *-report.md
 .scannerwork/
 deploy-portainer.sh
+__pycache__

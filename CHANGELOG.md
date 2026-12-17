@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Reconciliation engine and cross-source matching (`0.4.0-SNAPSHOT`, #4): `MachineMatcher` (primary `hostname` + secondary `FQDN`/`serialNumber`/`macAddress` tie-breakers), idempotent `ReconciliationService` (`Machine` and `SourceRecord` `JSONB` upsert), `SyncRunService` lifecycle management, `ClockConfig`, and unit/integration tests.
 - Canonical `AssetSnapshot` contract and identity normalization (`0.3.0-SNAPSHOT`, #3): immutable `AssetSnapshot` record, `IdentityNormalizer` (`hostname`, `FQDN`, `serialNumber`, `macAddress`), and edge-case unit tests.
 - Canonical asset persistence model (`0.2.0-SNAPSHOT`, #2): Flyway `V2` migration (`machines`, `source_records` with `JSONB`, `sync_runs`), domain enums (`SourceType`, `InactivityBand`, `SyncStatus`), JPA entities, Spring Data JPA repositories, and unit/persistence tests.
 - Initial project bootstrap (`0.1.0-SNAPSHOT`) with Spring Boot 3.4.2, Apache Camel 4.9.0, Flyway, PostgreSQL, and JaCoCo configuration.

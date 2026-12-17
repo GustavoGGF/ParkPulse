@@ -63,14 +63,14 @@ def main(workdir: str | None = None) -> int:
     try:
         exit_code = int(exit_raw)
     except ValueError:
-        exit_code = 2
+        exit_code = 1
 
     try:
         report_path = _resolve_within_root(root, report_name)
     except ValueError as exc:
         _write_status(root, "ERROR", "", str(exc))
         return 1
-    if exit_code not in (0, 1):
+    if exit_code not in (0, 2):
         _write_status(root, "ERROR", "", f"Trivy falhou com exit code {exit_code}.")
         return 1
 
@@ -89,7 +89,7 @@ def main(workdir: str | None = None) -> int:
         f"Trivy: {sev['CRITICAL']}C {sev['HIGH']}H {sev['MEDIUM']}M {sev['LOW']}L "
         f"({cat['vuln']} vuln, {cat['secret']} secret, {cat['misconfig']} misconfig)"
     )
-    status = "WARN" if exit_code == 1 or (sev["CRITICAL"] + sev["HIGH"]) > 0 else "OK"
+    status = "WARN" if exit_code == 2 or (sev["CRITICAL"] + sev["HIGH"]) > 0 else "OK"
     _write_status(root, status, summary, "")
     return 0
 

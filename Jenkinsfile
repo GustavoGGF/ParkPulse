@@ -122,12 +122,15 @@ pipeline {
                         script: '''
                             docker run --rm \
                                 --volumes-from "$(hostname)" \
+                                -v parkpulse-m2:/root/.m2:ro \
+                                -v trivy-cache:/root/.cache \
                                 -w "${WORKSPACE}" \
                                 aquasec/trivy:latest \
                                 fs \
+                                --offline-scan \
                                 --scanners vuln,secret,misconfig \
                                 --severity HIGH,CRITICAL \
-                                --exit-code 1 \
+                                --exit-code 2 \
                                 --format json \
                                 --output trivy-report.json \
                                 .
@@ -150,7 +153,7 @@ pipeline {
                             : trivySummary
                     }
 
-                    if (trivyExit == 1) {
+                    if (trivyExit == 2) {
                         currentBuild.result = 'UNSTABLE'
                         echo '⚠️ Trivy encontrou vulnerabilidades/problemas High ou Critical. Build marcado como UNSTABLE.'
                     } else if (trivyExit != 0) {
@@ -167,9 +170,11 @@ pipeline {
                         sh '''
                             docker run --rm \
                                 --volumes-from "$(hostname)" \
+                                -v parkpulse-m2:/root/.m2:ro \
+                                -v trivy-cache:/root/.cache \
                                 -w "${WORKSPACE}" \
                                 aquasec/trivy:latest \
-                                fs --format cyclonedx --output sbom.cdx.json .
+                                fs --offline-scan --format cyclonedx --output sbom.cdx.json .
                         '''
 
                         def dtrackExit = sh(

@@ -54,7 +54,7 @@ class TrivyReportTest(unittest.TestCase):
             root = pathlib.Path(tmp)
             (root / "trivy-report.json").write_text(json.dumps(payload), encoding="utf-8")
 
-            with mock.patch.dict(os.environ, {"TRIVY_EXIT_CODE": "1"}, clear=False):
+            with mock.patch.dict(os.environ, {"TRIVY_EXIT_CODE": "2"}, clear=False):
                 rc = mod.main(str(root))
 
             self.assertEqual(rc, 0)
@@ -68,7 +68,7 @@ class TrivyReportTest(unittest.TestCase):
         mod = load_module()
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
-            with mock.patch.dict(os.environ, {"TRIVY_EXIT_CODE": "2"}, clear=False):
+            with mock.patch.dict(os.environ, {"TRIVY_EXIT_CODE": "1"}, clear=False):
                 rc = mod.main(str(root))
 
             self.assertEqual(rc, 1)

@@ -47,6 +47,7 @@ If you detect **any divergence** between `README.md` or `docs/ARCHITECTURE.md` a
 | `parkpulse-backend-core` | Phase 0 Bootstrap, Maven `pom.xml`, Docker Compose, PostgreSQL/Flyway, JPA entities, reconciliation, inactivity & divergence services (`.agents/rules/agent-parkpulse-backend-core.md`) | Active |
 | `parkpulse-camel-integrations` | Apache Camel 4 `RouteBuilder` connectors (AD, DNS, GLPI, MeshCentral, Antivirus), `AssetSnapshot` normalization, retry/DLC (`.agents/rules/agent-parkpulse-camel-integrations.md`) | Active |
 | `parkpulse-frontend-ui` | Spring MVC `@Controller`, Thymeleaf layouts/fragments, HTMX interactions, Tailwind CSS, manual sync via `ProducerTemplate` (`.agents/rules/agent-parkpulse-frontend-ui.md`) | Active |
+| `parkpulse-jenkins-ops` | Read-only remote Jenkins Docker container diagnostics over SSH using environment variables (zero hardcoded hosts/users/secrets) (`.agents/rules/agent-parkpulse-jenkins-ops.md`) | Active |
 
 **Missing-Specialist Rule:** When a task requires a specialist not yet registered above, inform the user and propose either creating the specialist agent first or executing the task directly under explicit user approval.
 

@@ -16,3 +16,7 @@ parkpulse:
     admin:
       username: admin
       initial-password: admin
+  inactivity:
+    warning-days: 30
+    inactive-days: 60
+    critical-days: 90

@@ -8,6 +8,7 @@ import com.parkpulse.repository.MachineRepository;
 import com.parkpulse.repository.SourceRecordRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -20,16 +21,19 @@ public class ReconciliationService {
     private final MachineRepository machineRepository;
     private final SourceRecordRepository sourceRecordRepository;
     private final MachineMatcher machineMatcher;
+    private final InactivityClassificationService inactivityClassificationService;
     private final Clock clock;
 
     public ReconciliationService(
             MachineRepository machineRepository,
             SourceRecordRepository sourceRecordRepository,
             MachineMatcher machineMatcher,
+            InactivityClassificationService inactivityClassificationService,
             Clock clock) {
         this.machineRepository = machineRepository;
         this.sourceRecordRepository = sourceRecordRepository;
         this.machineMatcher = machineMatcher;
+        this.inactivityClassificationService = inactivityClassificationService;
         this.clock = clock;
     }
 
@@ -65,13 +69,21 @@ public class ReconciliationService {
                         now));
         sourceRecord = sourceRecordRepository.save(sourceRecord);
 
-        return new ReconciliationResult(persistedMachine, sourceRecord, machineCreated, sourceRecordCreated);
+        List<SourceRecord> allRecords = sourceRecordRepository.findByMachineId(persistedMachine.getId());
+        Instant consolidatedLastSeenAt =
+                inactivityClassificationService.resolveLatestSeenAt(allRecords, persistedMachine.getLastSeenAt());
+        InactivityBand consolidatedBand = inactivityClassificationService.classify(consolidatedLastSeenAt);
+        persistedMachine.updateActivity(consolidatedBand, consolidatedLastSeenAt, now);
+        Machine updatedMachine = machineRepository.save(persistedMachine);
+
+        return new ReconciliationResult(updatedMachine, sourceRecord, machineCreated, sourceRecordCreated);
     }
 
     private Machine createNewMachine(AssetSnapshot snapshot, Instant effectiveLastSeenAt, Instant now) {
         String canonicalKey = machineMatcher.resolveCanonicalKey(snapshot);
         String hostname = snapshot.normalizedHostname() != null ? snapshot.normalizedHostname() : canonicalKey;
-        Machine machine = new Machine(canonicalKey, hostname, InactivityBand.ACTIVE, effectiveLastSeenAt);
+        InactivityBand initialBand = inactivityClassificationService.classify(effectiveLastSeenAt);
+        Machine machine = new Machine(canonicalKey, hostname, initialBand, effectiveLastSeenAt);
         machine.updateSecondaryIdentifiers(snapshot.fqdn(), snapshot.serialNumber(), snapshot.macAddress(), now);
         return machine;
     }

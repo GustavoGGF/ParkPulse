@@ -19,3 +19,7 @@ parkpulse:
     admin:
       username: ${PARKPULSE_ADMIN_USERNAME:admin}
       initial-password: ${PARKPULSE_ADMIN_INITIAL_PASSWORD:admin}
+  inactivity:
+    warning-days: ${PARKPULSE_INACTIVITY_WARNING_DAYS:30}
+    inactive-days: ${PARKPULSE_INACTIVITY_INACTIVE_DAYS:60}
+    critical-days: ${PARKPULSE_INACTIVITY_CRITICAL_DAYS:90}

@@ -3,7 +3,8 @@ pipeline {
 
     options {
         timestamps()
-        disableConcurrentBuilds()
+        quietPeriod(10)
+        disableConcurrentBuilds(abortPrevious: true)
         buildDiscarder(logRotator(numToKeepStr: '15'))
     }
 

@@ -3,9 +3,11 @@ package com.parkpulse.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.parkpulse.config.InactivityProperties;
 import com.parkpulse.domain.InactivityBand;
 import com.parkpulse.domain.Machine;
 import com.parkpulse.domain.SourceRecord;
@@ -16,6 +18,8 @@ import com.parkpulse.repository.SourceRecordRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,7 +46,10 @@ class ReconciliationServiceTest {
     @BeforeEach
     void setUp() {
         Clock fixedClock = Clock.fixed(NOW, ZoneOffset.UTC);
-        service = new ReconciliationService(machineRepository, sourceRecordRepository, machineMatcher, fixedClock);
+        InactivityClassificationService classificationService =
+                new InactivityClassificationService(new InactivityProperties(30, 60, 90), fixedClock);
+        service = new ReconciliationService(
+                machineRepository, sourceRecordRepository, machineMatcher, classificationService, fixedClock);
     }
 
     @Test
@@ -93,6 +100,7 @@ class ReconciliationServiceTest {
         when(sourceRecordRepository.findByMachineIdAndSourceType(existing.getId(), SourceType.AD))
                 .thenReturn(Optional.of(existingRecord));
         when(sourceRecordRepository.save(existingRecord)).thenReturn(existingRecord);
+        when(sourceRecordRepository.findByMachineId(existing.getId())).thenReturn(List.of(existingRecord));
 
         ReconciliationResult result = service.reconcile(snapshot);
 
@@ -100,12 +108,12 @@ class ReconciliationServiceTest {
         assertThat(result.sourceRecordCreated()).isFalse();
         assertThat(existing.getFirstSeenAt()).isEqualTo(firstSeen);
         assertThat(existing.getLastSeenAt()).isEqualTo(newerSeen);
-        assertThat(existing.getInactivityBand()).isEqualTo(InactivityBand.WARNING);
+        assertThat(existing.getInactivityBand()).isEqualTo(InactivityBand.ACTIVE);
         assertThat(existing.getFqdn()).isEqualTo("pc-fin-01.corp.local");
         assertThat(existing.getSerialNumber()).isEqualTo("SN-100");
         assertThat(existing.getMacAddress()).isEqualTo("00:11:22:33:44:55");
         assertThat(existingRecord.getRawPayload()).isEqualTo("{\"new\":true}");
-        verify(machineRepository).save(existing);
+        verify(machineRepository, times(2)).save(existing);
         verify(sourceRecordRepository).save(existingRecord);
     }
 
@@ -149,5 +157,30 @@ class ReconciliationServiceTest {
         assertThat(result.machine().getLastSeenAt()).isEqualTo(NOW);
         assertThat(result.sourceRecord().getLastSeenAt()).isEqualTo(NOW);
         assertThatThrownBy(() -> service.reconcile(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void shouldConsolidateInactivityBandUsingMostRecentSourceRecord() {
+        Instant adOldSeen = NOW.minus(95, ChronoUnit.DAYS);
+        Instant meshRecentSeen = NOW.minus(2, ChronoUnit.DAYS);
+        Machine existing = new Machine("PC-02", "PC-02", InactivityBand.CRITICAL, adOldSeen);
+        SourceRecord adRecord = new SourceRecord(existing, SourceType.AD, "ENABLED", adOldSeen, "{}", adOldSeen);
+        SourceRecord meshRecord =
+                new SourceRecord(existing, SourceType.MESHCENTRAL, "ONLINE", meshRecentSeen, "{}", meshRecentSeen);
+
+        AssetSnapshot adSnapshot = AssetSnapshot.of(
+                SourceType.AD, "PC-02", null, null, null, null, "ENABLED", adOldSeen, "{}");
+
+        when(machineMatcher.findMatch(adSnapshot)).thenReturn(Optional.of(existing));
+        when(machineRepository.save(existing)).thenReturn(existing);
+        when(sourceRecordRepository.findByMachineIdAndSourceType(existing.getId(), SourceType.AD))
+                .thenReturn(Optional.of(adRecord));
+        when(sourceRecordRepository.save(adRecord)).thenReturn(adRecord);
+        when(sourceRecordRepository.findByMachineId(existing.getId())).thenReturn(List.of(adRecord, meshRecord));
+
+        ReconciliationResult result = service.reconcile(adSnapshot);
+
+        assertThat(result.machine().getLastSeenAt()).isEqualTo(meshRecentSeen);
+        assertThat(result.machine().getInactivityBand()).isEqualTo(InactivityBand.ACTIVE);
     }
 }

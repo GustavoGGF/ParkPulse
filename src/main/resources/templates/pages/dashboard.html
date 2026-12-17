@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: html(pageTitle='Dashboard', content=~{::main})}">
+<body>
+<main class="min-h-screen">
+    <header class="border-b border-slate-800 bg-slate-900/80">
+        <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+            <div class="flex items-center gap-3">
+                <span class="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-sm font-bold text-emerald-400">ParkPulse</span>
+                <span class="text-xs text-slate-400">Fase 0 — Bootstrap</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-sm text-slate-300">
+                    <strong th:text="${username}">admin</strong>
+                    <span class="ml-1 rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-400" th:text="${role}">ADMIN</span>
+                </span>
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit"
+                            class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                        Sair
+                    </button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <section class="mx-auto max-w-6xl px-6 py-10">
+        <div th:if="${passwordChanged}"
+             class="mb-6 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+            Senha atualizada com sucesso. Bem-vindo ao ParkPulse!
+        </div>
+
+        <h1 class="text-2xl font-bold text-white">Painel de Reconciliação de Ativos</h1>
+        <p class="mt-2 text-sm text-slate-400">
+            Autenticação, banco PostgreSQL/Flyway e estrutura base prontos para os conectores da Fase 1 (AD, DNS, GLPI e MeshCentral).
+        </p>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: parkpulse
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/parkpulse}
+    username: ${SPRING_DATASOURCE_USERNAME:parkpulse}
+    password: ${SPRING_DATASOURCE_PASSWORD:parkpulse}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  thymeleaf:
+    cache: false
+
+parkpulse:
+  security:
+    admin:
+      username: ${PARKPULSE_ADMIN_USERNAME:admin}
+      initial-password: ${PARKPULSE_ADMIN_INITIAL_PASSWORD:admin}

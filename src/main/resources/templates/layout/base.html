@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}"/>
+    <title th:text="${pageTitle != null ? pageTitle + ' — ParkPulse' : 'ParkPulse'}">ParkPulse</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+    <div th:replace="${content}"></div>
+    <script>
+        document.addEventListener("htmx:configRequest", function (event) {
+            const tokenMeta = document.querySelector("meta[name='_csrf']");
+            const headerMeta = document.querySelector("meta[name='_csrf_header']");
+            if (tokenMeta && headerMeta) {
+                event.detail.headers[headerMeta.content] = tokenMeta.content;
+            }
+        });
+    </script>
+</body>
+</html>

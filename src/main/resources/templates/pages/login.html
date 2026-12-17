@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: html(pageTitle='Login', content=~{::main})}">
+<body>
+<main class="flex min-h-screen items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/90 p-8 shadow-2xl">
+        <div class="mb-8 text-center">
+            <span class="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                ParkPulse
+            </span>
+            <h1 class="mt-4 text-2xl font-bold tracking-tight text-white">Acesso à Plataforma</h1>
+            <p class="mt-2 text-sm text-slate-400">
+                Reconciliação de inventário de ativos e higienização de parque de TI.
+            </p>
+        </div>
+
+        <div th:if="${param.error}"
+             class="mb-5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+            Usuário ou senha inválidos. Verifique suas credenciais e tente novamente.
+        </div>
+
+        <div th:if="${param.logout}"
+             class="mb-5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+            Sessão encerrada com sucesso.
+        </div>
+
+        <form th:action="@{/login}" method="post" class="space-y-5">
+            <div>
+                <label for="username" class="block text-sm font-medium text-slate-300">Usuário</label>
+                <input id="username" name="username" type="text" required autofocus autocomplete="username"
+                       placeholder="admin"
+                       class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"/>
+            </div>
+
+            <div>
+                <label for="password" class="block text-sm font-medium text-slate-300">Senha</label>
+                <input id="password" name="password" type="password" required autocomplete="current-password"
+                       placeholder="••••••••"
+                       class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"/>
+            </div>
+
+            <button type="submit"
+                    class="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                Entrar
+            </button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

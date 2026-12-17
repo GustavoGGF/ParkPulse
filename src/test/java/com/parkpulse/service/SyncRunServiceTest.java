@@ -1,0 +1,111 @@
+package com.parkpulse.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.parkpulse.domain.SourceType;
+import com.parkpulse.domain.SyncRun;
+import com.parkpulse.domain.SyncStatus;
+import com.parkpulse.integration.model.AssetSnapshot;
+import com.parkpulse.repository.SyncRunRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class SyncRunServiceTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-17T15:00:00Z");
+
+    @Mock
+    private SyncRunRepository syncRunRepository;
+
+    @Mock
+    private ReconciliationService reconciliationService;
+
+    private SyncRunService service;
+
+    @BeforeEach
+    void setUp() {
+        Clock fixedClock = Clock.fixed(NOW, ZoneOffset.UTC);
+        service = new SyncRunService(syncRunRepository, reconciliationService, fixedClock);
+    }
+
+    @Test
+    void shouldStartAndFinishRunWithCalculatedStatuses() {
+        SyncRun running = new SyncRun(SourceType.AD, NOW);
+        when(syncRunRepository.save(any(SyncRun.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(syncRunRepository.findById(1L)).thenReturn(Optional.of(running));
+        when(syncRunRepository.findById(99L)).thenReturn(Optional.empty());
+
+        SyncRun started = service.startRun(SourceType.AD);
+        assertThat(started.getStatus()).isEqualTo(SyncStatus.RUNNING);
+        assertThat(started.getStartedAt()).isEqualTo(NOW);
+
+        SyncRun success = service.finishRun(1L, 10, 0, null);
+        assertThat(success.getStatus()).isEqualTo(SyncStatus.SUCCESS);
+        assertThat(success.getProcessedCount()).isEqualTo(10);
+        assertThat(success.getErrorCount()).isZero();
+        assertThat(success.getFinishedAt()).isEqualTo(NOW);
+
+        SyncRun partial = service.finishRun(1L, 8, 2, "2 errors");
+        assertThat(partial.getStatus()).isEqualTo(SyncStatus.PARTIAL_FAILURE);
+
+        SyncRun failed = service.finishRun(1L, 0, 3, "all failed");
+        assertThat(failed.getStatus()).isEqualTo(SyncStatus.FAILED);
+
+        assertThatThrownBy(() -> service.finishRun(99L, 0, 0, null))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void shouldExecuteBatchWithPartialFailureIsolation() {
+        AssetSnapshot okSnap = AssetSnapshot.of(
+                SourceType.GLPI, "PC-01", null, null, null, null, null, NOW, "{}");
+        AssetSnapshot badSnap = AssetSnapshot.of(
+                SourceType.GLPI, null, null, null, null, null, null, NOW, "{}");
+
+        SyncRun savedRun = new SyncRun(SourceType.GLPI, NOW);
+        when(syncRunRepository.save(any(SyncRun.class))).thenReturn(savedRun);
+        when(reconciliationService.reconcile(okSnap)).thenReturn(mock(ReconciliationResult.class));
+        when(reconciliationService.reconcile(badSnap)).thenThrow(new IllegalArgumentException("missing id"));
+
+        SyncRun result = service.executeBatch(SourceType.GLPI, List.of(okSnap, badSnap));
+
+        assertThat(result.getStatus()).isEqualTo(SyncStatus.PARTIAL_FAILURE);
+        assertThat(result.getProcessedCount()).isEqualTo(1);
+        assertThat(result.getErrorCount()).isEqualTo(1);
+        assertThat(result.getErrorSummary()).contains("missing id");
+    }
+
+    @Test
+    void shouldExecuteEmptyAndAllFailedBatches() {
+        SyncRun savedRun = new SyncRun(SourceType.DNS, NOW);
+        when(syncRunRepository.save(any(SyncRun.class))).thenReturn(savedRun);
+
+        SyncRun emptyResult = service.executeBatch(SourceType.DNS, List.of());
+        assertThat(emptyResult.getStatus()).isEqualTo(SyncStatus.SUCCESS);
+        assertThat(emptyResult.getProcessedCount()).isZero();
+        assertThat(emptyResult.getErrorCount()).isZero();
+        assertThat(emptyResult.getErrorSummary()).isNull();
+
+        AssetSnapshot badSnap = AssetSnapshot.of(
+                SourceType.DNS, null, null, null, null, null, null, NOW, "{}");
+        when(reconciliationService.reconcile(badSnap)).thenThrow(new IllegalStateException("boom"));
+
+        SyncRun failedResult = service.executeBatch(SourceType.DNS, List.of(badSnap));
+        assertThat(failedResult.getStatus()).isEqualTo(SyncStatus.FAILED);
+        assertThat(failedResult.getProcessedCount()).isZero();
+        assertThat(failedResult.getErrorCount()).isEqualTo(1);
+    }
+}

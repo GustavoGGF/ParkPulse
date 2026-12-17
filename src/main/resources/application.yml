@@ -23,3 +23,13 @@ parkpulse:
     warning-days: ${PARKPULSE_INACTIVITY_WARNING_DAYS:30}
     inactive-days: ${PARKPULSE_INACTIVITY_INACTIVE_DAYS:60}
     critical-days: ${PARKPULSE_INACTIVITY_CRITICAL_DAYS:90}
+  sync:
+    schedule:
+      enabled: ${PARKPULSE_SYNC_SCHEDULE_ENABLED:false}
+      period-ms: ${PARKPULSE_SYNC_SCHEDULE_PERIOD_MS:900000}
+      delay-ms: ${PARKPULSE_SYNC_SCHEDULE_DELAY_MS:10000}
+    retry:
+      maximum-redeliveries: ${PARKPULSE_SYNC_RETRY_MAX_REDELIVERIES:3}
+      redelivery-delay-ms: ${PARKPULSE_SYNC_RETRY_DELAY_MS:1000}
+      back-off-multiplier: ${PARKPULSE_SYNC_RETRY_BACKOFF_MULTIPLIER:2.0}
+      maximum-redelivery-delay-ms: ${PARKPULSE_SYNC_RETRY_MAX_DELAY_MS:10000}

@@ -20,3 +20,13 @@ parkpulse:
     warning-days: 30
     inactive-days: 60
     critical-days: 90
+  sync:
+    schedule:
+      enabled: false
+      period-ms: 60000
+      delay-ms: 1000
+    retry:
+      maximum-redeliveries: 2
+      redelivery-delay-ms: 10
+      back-off-multiplier: 1.0
+      maximum-redelivery-delay-ms: 50

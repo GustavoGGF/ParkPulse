@@ -94,4 +94,22 @@ class PasswordChangeServiceTest {
         assertThatThrownBy(() -> service.changePassword("admin", "admin1234", "admin1234", "admin1234"))
                 .isInstanceOf(PasswordChangeException.class);
     }
+
+    @Test
+    void rejectsNullCurrentPassword() {
+        AppUser user = new AppUser("admin", passwordEncoder.encode("admin"), UserRole.ADMIN, true, true, Instant.now());
+        when(userRepository.findByUsernameIgnoreCase("admin")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> service.changePassword("admin", null, "NewStrongPass123", "NewStrongPass123"))
+                .isInstanceOf(PasswordChangeException.class);
+    }
+
+    @Test
+    void rejectsNullNewPassword() {
+        AppUser user = new AppUser("admin", passwordEncoder.encode("admin"), UserRole.ADMIN, true, true, Instant.now());
+        when(userRepository.findByUsernameIgnoreCase("admin")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> service.changePassword("admin", "admin", null, null))
+                .isInstanceOf(PasswordChangeException.class);
+    }
 }

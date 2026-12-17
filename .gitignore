@@ -12,3 +12,4 @@ sbom.cdx.json
 *-summary.txt
 *-report.md
 .scannerwork/
+deploy-portainer.sh

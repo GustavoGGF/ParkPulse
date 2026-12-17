@@ -9,6 +9,7 @@ import com.parkpulse.domain.AppUser;
 import com.parkpulse.domain.UserRole;
 import jakarta.servlet.FilterChain;
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -41,7 +42,8 @@ class ForcePasswordChangeFilterTest {
     @Test
     void allowsChangePasswordAndLogoutWhenFlagIsTrue() throws Exception {
         authenticate(true);
-        for (String path : new String[]{"/change-password", "/logout", "/css/app.css"}) {
+        for (String path : new String[]{
+                "/change-password", "/logout", "/login", "/error", "/css/app.css", "/js/app.js", "/images/logo.png"}) {
             MockHttpServletRequest request = new MockHttpServletRequest("GET", path);
             MockHttpServletResponse response = new MockHttpServletResponse();
             FilterChain chain = mock(FilterChain.class);
@@ -56,6 +58,46 @@ class ForcePasswordChangeFilterTest {
     @Test
     void allowsNormalRoutesWhenFlagIsFalse() throws Exception {
         authenticate(false);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getRedirectedUrl()).isNull();
+        verify(chain).doFilter(request, response);
+    }
+
+    @Test
+    void allowsRequestWhenUnauthenticated() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getRedirectedUrl()).isNull();
+        verify(chain).doFilter(request, response);
+    }
+
+    @Test
+    void allowsRequestWhenAuthenticationIsNotAuthenticated() throws Exception {
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.unauthenticated("admin", "pass"));
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getRedirectedUrl()).isNull();
+        verify(chain).doFilter(request, response);
+    }
+
+    @Test
+    void allowsRequestWhenPrincipalIsNotParkPulseUserDetails() throws Exception {
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated("plain-user", "pass", List.of()));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);

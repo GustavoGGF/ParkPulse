@@ -42,12 +42,28 @@ class AuthControllerTest {
     }
 
     @Test
+    void loginPageRedirectsAuthenticatedUserToHome() throws Exception {
+        mockMvc.perform(get("/login").with(user(userDetails(false))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/"));
+    }
+
+    @Test
     void changePasswordPageRendersForAuthenticatedUser() throws Exception {
         ParkPulseUserDetails details = userDetails(true);
         mockMvc.perform(get("/change-password").with(user(details)))
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/change-password"))
                 .andExpect(model().attribute("mustChangePassword", true));
+    }
+
+    @Test
+    void changePasswordPageSetsFlagFalseWhenNotRequired() throws Exception {
+        ParkPulseUserDetails details = userDetails(false);
+        mockMvc.perform(get("/change-password").with(user(details)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("pages/change-password"))
+                .andExpect(model().attribute("mustChangePassword", false));
     }
 
     @Test

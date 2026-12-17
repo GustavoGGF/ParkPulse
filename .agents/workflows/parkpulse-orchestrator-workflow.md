@@ -23,11 +23,11 @@ Operational sequence for `.agents/rules/agent-parkpulse-orchestrator.md`. Execut
 1. Check the **Specialist Agent Registry** in `.agents/rules/agent-parkpulse-orchestrator.md`.
 2. If a matching specialist exists, decompose the work into bounded sub-tasks and issue a **Delegation Brief** (using the template in `SKILL.md`) specifying:
    - Objective, allowed target files, and architectural constraints;
-   - Acceptance criteria and required verification commands.
+   - Acceptance criteria, mandatory **TDD (Red -> Green -> Refactor)** expectations, and required verification commands (`./mvnw verify` with JaCoCo **>= 80% line / >= 75% branch**).
 3. If no matching specialist exists, inform the user and ask whether to create the specialist first or proceed directly.
 
 ## Step 5 — Verification & Code-Size Quality Gate
-1. Confirm all delegated work passes required build/test checks.
+1. Confirm all delegated work followed **TDD (Red -> Green -> Refactor)** and passes `./mvnw verify` with **JaCoCo >= 80% line** and **>= 75% branch** coverage.
 2. For every created or modified source file, verify line counts:
    - Production files > **400 lines** or test files > **600 lines** trigger a contextual cohesion and responsibility review (do not split mechanically or without user confirmation).
 3. Ensure no unrequested `git commit` or `git push` was performed.

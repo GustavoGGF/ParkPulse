@@ -11,14 +11,14 @@ Operational sequence for `.agents/rules/agent-parkpulse-camel-integrations.md`. 
 2. Verify each connector has an isolated `RouteBuilder` and normalizer publishing `AssetSnapshot` to `direct:reconcile` without touching JPA repositories or business scoring.
 3. Confirm credentials come from `@ConfigurationProperties` + env vars, timeouts are bounded, and LDAP/HTTP inputs are sanitized.
 
-## Step 3 — Implementation & PT-BR Method Documentation
-1. Write all Java code, Camel route IDs, and SLF4J logs in **English**.
-2. Add a concise **PT-BR Javadoc (`/** ... */`, 1–2 lines)** on every public method and non-trivial helper (`configure()`, normalization helpers, error handlers) explaining *what/why*.
-3. Write or update Camel mock tests (`AdviceWith`, `MockEndpoint`) simulating both normal payloads and source failures/DLC without requiring live AD, DNS, GLPI, or MeshCentral servers.
+## Step 3 — TDD Implementation (Red -> Green -> Refactor)
+1. **Red:** Write failing offline Camel mock tests (`AdviceWith`, `MockEndpoint`) and normalizer unit tests covering normal payloads, edge cases, and failure/DLC routing without live AD, DNS, GLPI, or MeshCentral servers; run `./mvnw test` to confirm failure.
+2. **Green:** Implement isolated `RouteBuilder` and normalizer code in **English** until all tests pass.
+3. **Refactor:** Clean up route/normalizer design and add concise **PT-BR Javadoc (`/** ... */`, 1–2 lines)** on `configure()`, normalizers, and helpers explaining *what/why* while keeping tests green.
 
-## Step 4 — Maven Verification
-1. Run `./mvnw test` (or `./mvnw verify` when configured).
-2. Confirm all route and normalizer tests pass offline without skipped assertions or leaked secrets.
+## Step 4 — Maven & Coverage Verification
+1. Run `./mvnw verify` (including `jacoco:report` and `jacoco:check`).
+2. Confirm all route and normalizer tests pass offline without skipped assertions or leaked secrets, and JaCoCo meets **>= 80% line** and **>= 75% branch** coverage.
 
 ## Step 5 — Source-File-Size & Contextual Cohesion Review
 1. Run `wc -l <file>` on every created or modified production and test file (state counting method; use non-empty/non-comment counts when distinguishing code from comments).
@@ -30,4 +30,4 @@ Operational sequence for `.agents/rules/agent-parkpulse-camel-integrations.md`. 
 
 ## Step 6 — Handoff to Orchestrator
 1. Confirm no unrequested `git commit` or `git push` was executed.
-2. Return a concise completion report to `parkpulse-orchestrator` listing modified files, Maven test results, and the line-count/cohesion audit.
+2. Return a concise completion report to `parkpulse-orchestrator` listing modified files, TDD compliance, Maven test results, JaCoCo line/branch coverage metrics, and the line-count/cohesion audit.

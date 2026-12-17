@@ -11,15 +11,14 @@ Operational sequence for `.agents/rules/agent-parkpulse-backend-core.md`. Execut
 2. Verify SOLID design, pure Java 21 (no Lombok, constructor injection, `record` DTOs/@ConfigurationProperties), and Flyway immutability (`ddl-auto=validate`).
 3. If any requirement crosses into Camel transport routes or Thymeleaf/HTMX UI, stop and escalate to `parkpulse-orchestrator`.
 
-## Step 3 — Implementation & PT-BR Method Documentation
-1. Write all Java code, packages, SQL migrations, and SLF4J logs in **English**.
-2. Add a concise **PT-BR Javadoc (`/** ... */`, 1–2 lines)** on every public method and non-trivial helper explaining *what/why*.
-3. Use `@Transactional(readOnly = true)` for read-only service queries and `@ConfigurationProperties` + `@Validated` records for thresholds/settings.
-4. Write or update companion JUnit 5 + Mockito tests covering domain rules, edge cases, and failure paths.
+## Step 3 — TDD Implementation (Red -> Green -> Refactor)
+1. **Red:** Write failing JUnit 5 + Mockito (or `@DataJpaTest`/Testcontainers) tests covering domain rules, edge cases (null timestamps, 30/60/90-day boundaries, tie-breakers), and failure paths; run `./mvnw test` to confirm failure.
+2. **Green:** Implement minimal pure Java 21 code in **English** (`@Transactional(readOnly = true)` on read queries, `@ConfigurationProperties` records) until all tests pass.
+3. **Refactor:** Refine SOLID structure and add concise **PT-BR Javadoc (`/** ... */`, 1–2 lines)** on every public method and non-trivial helper explaining *what/why* while keeping tests green.
 
-## Step 4 — Maven Verification
-1. Run Maven verification (`./mvnw test` or `./mvnw verify` when integration tests apply).
-2. Confirm all tests pass without skipped or relaxed assertions and zero hardcoded secrets exist.
+## Step 4 — Maven & Coverage Verification
+1. Run `./mvnw verify` (including `jacoco:report` and `jacoco:check`).
+2. Confirm all tests pass without skipped or relaxed assertions, zero hardcoded secrets exist, and JaCoCo meets **>= 80% line** and **>= 75% branch** coverage.
 
 ## Step 5 — Source-File-Size & Contextual Cohesion Review
 1. Run `wc -l <file>` on every created or modified production and test file (state counting method; use non-empty/non-comment counts when distinguishing code from comments).
@@ -31,4 +30,4 @@ Operational sequence for `.agents/rules/agent-parkpulse-backend-core.md`. Execut
 
 ## Step 6 — Handoff to Orchestrator
 1. Confirm no unrequested `git commit` or `git push` was executed.
-2. Return a concise completion report to `parkpulse-orchestrator` listing modified files, Maven verification output, and the line-count/cohesion audit.
+2. Return a concise completion report to `parkpulse-orchestrator` listing modified files, TDD compliance, Maven verification output, JaCoCo line/branch coverage metrics, and the line-count/cohesion audit.

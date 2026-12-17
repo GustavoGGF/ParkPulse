@@ -11,15 +11,14 @@ Operational sequence for `.agents/rules/agent-parkpulse-frontend-ui.md`. Execute
 2. Verify controllers call only Spring Boot Services (for queries) and Camel `ProducerTemplate` (for manual sync triggers)—never JPA repositories or protocol clients.
 3. Plan modular Thymeleaf fragments so HTMX partial swaps remain clean and below size thresholds.
 
-## Step 3 — Implementation & PT-BR Method Documentation
-1. Write all Java classes, route URLs, template/fragment names, and logs in **English**.
-2. Add a concise **PT-BR Javadoc (`/** ... */`, 1–2 lines)** on every public controller/helper method explaining *what/why*.
-3. Implement `record` view models, semantic HTML with Tailwind CSS, and HTMX attributes (`hx-get`, `hx-post`, `hx-target`, `hx-swap`, `hx-indicator`) with CSRF support.
-4. Write or update `MockMvc` tests verifying both full-page rendering and `HX-Request: true` partial fragment responses.
+## Step 3 — TDD Implementation (Red -> Green -> Refactor)
+1. **Red:** Write failing `@WebMvcTest` + `MockMvc` tests for full-page rendering, `HX-Request: true` fragment responses, filter params, CSRF, and `ProducerTemplate` sync calls; run `./mvnw test` to confirm failure.
+2. **Green:** Implement minimal `@Controller` methods, `record` view models, and semantic Thymeleaf + HTMX + Tailwind templates in **English** until all tests pass.
+3. **Refactor:** Extract clean Thymeleaf fragments and add concise **PT-BR Javadoc (`/** ... */`, 1–2 lines)** on every public controller/helper method explaining *what/why* while keeping tests green.
 
-## Step 4 — Maven Verification
-1. Run `./mvnw test` (or `./mvnw verify` when configured).
-2. Confirm all `MockMvc` and view tests pass without skipped assertions.
+## Step 4 — Maven & Coverage Verification
+1. Run `./mvnw verify` (including `jacoco:report` and `jacoco:check`).
+2. Confirm all `MockMvc` and view tests pass without skipped assertions, and JaCoCo meets **>= 80% line** and **>= 75% branch** coverage.
 
 ## Step 5 — Source-File-Size & Contextual Cohesion Review
 1. Run `wc -l <file>` on every created or modified `.java`, `.html`, `.css`, `.js`, and test file (state counting method; use non-empty/non-comment counts when distinguishing code from comments).
@@ -31,4 +30,4 @@ Operational sequence for `.agents/rules/agent-parkpulse-frontend-ui.md`. Execute
 
 ## Step 6 — Handoff to Orchestrator
 1. Confirm no unrequested `git commit` or `git push` was executed.
-2. Return a concise completion report to `parkpulse-orchestrator` listing modified files, Maven `MockMvc` results, and the line-count/cohesion audit.
+2. Return a concise completion report to `parkpulse-orchestrator` listing modified files, TDD compliance, Maven `MockMvc` results, JaCoCo line/branch coverage metrics, and the line-count/cohesion audit.

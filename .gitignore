@@ -1,0 +1,14 @@
+target/
+*.jar
+.env
+.idea/
+*.iml
+.vscode/
+
+# CI / Security Scan Artifacts
+trivy-report.json
+snyk-*.json
+sbom.cdx.json
+*-summary.txt
+*-report.md
+.scannerwork/

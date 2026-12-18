@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="result" th:if="${testResult != null}"
+     th:classappend="${testResult.success()}
+         ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+         : 'border-rose-500/40 bg-rose-500/10 text-rose-300'"
+     class="rounded-lg border px-4 py-3 text-sm">
+    <div class="flex items-center justify-between gap-4">
+        <span class="font-medium" th:text="${testResult.message()}">Resultado do teste</span>
+        <span class="text-xs opacity-80" th:text="${testResult.elapsedMs() + ' ms'}">0 ms</span>
+    </div>
+    <p th:if="${testResult.success() and testResult.sampleCount() != null}"
+       class="mt-1 text-xs text-emerald-200/80">
+        Computadores encontrados no Base DN: <strong th:text="${testResult.sampleCount()}">0</strong>
+    </p>
+</div>
+</body>
+</html>

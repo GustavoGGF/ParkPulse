@@ -10,6 +10,10 @@
                 <span class="text-xs text-slate-400">Fase 0 — Bootstrap</span>
             </div>
             <div class="flex items-center gap-4">
+                <a th:if="${role == 'ADMIN'}" th:href="@{/settings/connectors/ad}"
+                   class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                    Conector AD
+                </a>
                 <span class="text-sm text-slate-300">
                     <strong th:text="${username}">admin</strong>
                     <span class="ml-1 rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-400" th:text="${role}">ADMIN</span>

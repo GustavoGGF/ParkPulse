@@ -3,7 +3,7 @@ pipeline {
 
     options {
         timestamps()
-        quietPeriod(10)
+        quietPeriod(30)
         disableConcurrentBuilds(abortPrevious: true)
         buildDiscarder(logRotator(numToKeepStr: '15'))
     }
@@ -11,11 +11,21 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                checkout scm
+                script {
+                    def scmVars = checkout scm
+                    if (scmVars.GIT_COMMIT && scmVars.GIT_COMMIT == scmVars.GIT_PREVIOUS_SUCCESSFUL_COMMIT) {
+                        env.DUPLICATE_COMMIT = 'true'
+                        currentBuild.result = 'NOT_BUILT'
+                        echo "⏭️ Commit ${scmVars.GIT_COMMIT} já foi validado com sucesso no build anterior. Pulando execução duplicada."
+                    }
+                }
             }
         }
 
         stage('Build & Test (Java 21 / Maven)') {
+            when {
+                expression { env.DUPLICATE_COMMIT != 'true' }
+            }
             steps {
                 sh '''
                     set -eu
@@ -30,6 +40,9 @@ pipeline {
         }
 
         stage('SonarQube Analysis') {
+            when {
+                expression { env.DUPLICATE_COMMIT != 'true' }
+            }
             steps {
                 withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
                     sh '''
@@ -78,6 +91,9 @@ pipeline {
         }
 
         stage('Snyk Security Scan') {
+            when {
+                expression { env.DUPLICATE_COMMIT != 'true' }
+            }
             steps {
                 withCredentials([string(credentialsId: 'snyk-token', variable: 'SNYK_TOKEN')]) {
                     sh '''
@@ -116,6 +132,9 @@ pipeline {
         }
 
         stage('Trivy Security Scan') {
+            when {
+                expression { env.DUPLICATE_COMMIT != 'true' }
+            }
             steps {
                 script {
                     def trivyExit = sh(
@@ -165,6 +184,9 @@ pipeline {
         }
 
         stage('Dependency-Track Upload') {
+            when {
+                expression { env.DUPLICATE_COMMIT != 'true' }
+            }
             steps {
                 withCredentials([string(credentialsId: 'dependencytrack-token', variable: 'DEPENDENCY_TRACK_API_KEY')]) {
                     script {
@@ -210,6 +232,9 @@ pipeline {
         }
 
         stage('DefectDojo Upload') {
+            when {
+                expression { env.DUPLICATE_COMMIT != 'true' }
+            }
             steps {
                 withCredentials([
                     string(credentialsId: 'defectdojo-token', variable: 'DEFECTDOJO_API_KEY'),
@@ -251,12 +276,28 @@ pipeline {
                 }
             }
         }
+
+        stage('Build Docker Image') {
+            when {
+                branch 'main'
+                expression { env.DUPLICATE_COMMIT != 'true' }
+            }
+            steps {
+                sh '''
+                    docker build -t parkpulse:latest -t "parkpulse:${BUILD_NUMBER}" .
+                '''
+            }
+        }
     }
 
     post {
         always {
-            sh 'rm -f "${WORKSPACE}/sonarqube-report.md" "${WORKSPACE}/snyk-report.md" "${WORKSPACE}/defectdojo-report.md" "${WORKSPACE}/dependencytrack-report.md"; docker run --rm --volumes-from "$(hostname)" -w "${WORKSPACE}" python:3.12-alpine python3 scripts/ci/ci-summary.py || true'
-            archiveArtifacts artifacts: 'ci-summary-report.md', allowEmptyArchive: true
+            script {
+                if (env.DUPLICATE_COMMIT != 'true') {
+                    sh 'rm -f "${WORKSPACE}/sonarqube-report.md" "${WORKSPACE}/snyk-report.md" "${WORKSPACE}/defectdojo-report.md" "${WORKSPACE}/dependencytrack-report.md"; docker run --rm --volumes-from "$(hostname)" -w "${WORKSPACE}" python:3.12-alpine python3 scripts/ci/ci-summary.py || true'
+                    archiveArtifacts artifacts: 'ci-summary-report.md', allowEmptyArchive: true
+                }
+            }
         }
         success {
             echo '✅ Pipeline CI do ParkPulse concluído com sucesso!'

@@ -1,0 +1,159 @@
+package com.parkpulse.integration.ad;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Hashtable;
+import java.util.List;
+import javax.naming.Context;
+import javax.naming.NamingEnumeration;
+import javax.naming.NamingException;
+import javax.naming.directory.Attribute;
+import javax.naming.directory.Attributes;
+import javax.naming.directory.SearchControls;
+import javax.naming.directory.SearchResult;
+import javax.naming.ldap.Control;
+import javax.naming.ldap.InitialLdapContext;
+import javax.naming.ldap.LdapContext;
+import javax.naming.ldap.PagedResultsControl;
+import javax.naming.ldap.PagedResultsResponseControl;
+import org.springframework.stereotype.Component;
+
+/**
+ * Implementação JNDI de {@link AdLdapClient} com suporte a {@code ldap://}, {@code ldaps://}
+ * e paginação {@link PagedResultsControl} para diretórios Active Directory.
+ */
+@Component
+public class JndiAdLdapClient implements AdLdapClient {
+
+    private static final String[] COMPUTER_ATTRIBUTES = {
+        "distinguishedName",
+        "cn",
+        "dNSHostName",
+        "operatingSystem",
+        "userAccountControl",
+        "lastLogonTimestamp"
+    };
+
+    @Override
+    public AdConnectionTestResult testConnection(AdConnectionSettings settings) {
+        long startNanos = System.nanoTime();
+        LdapContext context = null;
+        try {
+            context = openContext(buildEnvironment(settings));
+            SearchControls controls = new SearchControls();
+            controls.setSearchScope(SearchControls.SUBTREE_SCOPE);
+            controls.setReturningAttributes(new String[] {"cn"});
+            NamingEnumeration<SearchResult> results =
+                    context.search(settings.baseDn(), settings.searchFilter(), controls);
+            int count = 0;
+            while (results.hasMore()) {
+                results.next();
+                count++;
+            }
+            return AdConnectionTestResult.ok(count, elapsedMs(startNanos));
+        } catch (NamingException ex) {
+            return AdConnectionTestResult.failure(ex.getMessage(), elapsedMs(startNanos));
+        } finally {
+            closeQuietly(context);
+        }
+    }
+
+    @Override
+    public List<AdComputerEntry> fetchComputers(AdConnectionSettings settings) {
+        LdapContext context = null;
+        try {
+            context = openContext(buildEnvironment(settings));
+            SearchControls controls = new SearchControls();
+            controls.setSearchScope(SearchControls.SUBTREE_SCOPE);
+            controls.setReturningAttributes(COMPUTER_ATTRIBUTES);
+
+            List<AdComputerEntry> entries = new ArrayList<>();
+            byte[] cookie = null;
+            int pageSize = settings.pageSize() > 0 ? settings.pageSize() : 500;
+            do {
+                context.setRequestControls(new Control[] {
+                    new PagedResultsControl(pageSize, cookie, Control.CRITICAL)
+                });
+                NamingEnumeration<SearchResult> results =
+                        context.search(settings.baseDn(), settings.searchFilter(), controls);
+                while (results.hasMore()) {
+                    entries.add(toEntry(results.next()));
+                }
+                cookie = extractCookie(context.getResponseControls());
+            } while (cookie != null && cookie.length > 0);
+            return List.copyOf(entries);
+        } catch (NamingException | IOException ex) {
+            throw new IllegalStateException("Failed to fetch computers from Active Directory: " + ex.getMessage(), ex);
+        } finally {
+            closeQuietly(context);
+        }
+    }
+
+    LdapContext openContext(Hashtable<String, Object> env) throws NamingException {
+        return new InitialLdapContext(env, null);
+    }
+
+    private Hashtable<String, Object> buildEnvironment(AdConnectionSettings settings) {
+        Hashtable<String, Object> env = new Hashtable<>();
+        env.put(Context.INITIAL_CONTEXT_FACTORY, "com.sun.jndi.ldap.LdapCtxFactory");
+        env.put(Context.PROVIDER_URL, settings.ldapUrl());
+        env.put(Context.SECURITY_AUTHENTICATION, "simple");
+        env.put(Context.SECURITY_PRINCIPAL, settings.bindDn());
+        env.put(Context.SECURITY_CREDENTIALS, settings.bindPassword() != null ? settings.bindPassword() : "");
+        env.put("com.sun.jndi.ldap.connect.timeout", String.valueOf(settings.connectionTimeoutMs()));
+        env.put("com.sun.jndi.ldap.read.timeout", String.valueOf(settings.readTimeoutMs()));
+        return env;
+    }
+
+    private static AdComputerEntry toEntry(SearchResult result) throws NamingException {
+        Attributes attrs = result.getAttributes();
+        String dn = attrValue(attrs, "distinguishedName");
+        if (dn == null) {
+            dn = result.getNameInNamespace();
+        }
+        return new AdComputerEntry(
+                dn,
+                attrValue(attrs, "cn"),
+                attrValue(attrs, "dNSHostName"),
+                attrValue(attrs, "operatingSystem"),
+                attrValue(attrs, "userAccountControl"),
+                attrValue(attrs, "lastLogonTimestamp"));
+    }
+
+    private static String attrValue(Attributes attrs, String name) throws NamingException {
+        if (attrs == null) {
+            return null;
+        }
+        Attribute attr = attrs.get(name);
+        if (attr == null || attr.get() == null) {
+            return null;
+        }
+        return String.valueOf(attr.get());
+    }
+
+    private static byte[] extractCookie(Control[] responseControls) {
+        if (responseControls == null) {
+            return null;
+        }
+        for (Control control : responseControls) {
+            if (control instanceof PagedResultsResponseControl paged) {
+                return paged.getCookie();
+            }
+        }
+        return null;
+    }
+
+    private static void closeQuietly(LdapContext context) {
+        if (context != null) {
+            try {
+                context.close();
+            } catch (NamingException ignored) {
+                // Ignora erro ao fechar contexto LDAP
+            }
+        }
+    }
+
+    private static long elapsedMs(long startNanos) {
+        return (System.nanoTime() - startNanos) / 1_000_000L;
+    }
+}

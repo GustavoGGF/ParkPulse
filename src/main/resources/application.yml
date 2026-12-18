@@ -16,6 +16,7 @@ spring:
 
 parkpulse:
   security:
+    encryption-key: ${PARKPULSE_ENCRYPTION_KEY:change-me-in-production-parkpulse-key}
     admin:
       username: ${PARKPULSE_ADMIN_USERNAME:admin}
       initial-password: ${PARKPULSE_ADMIN_INITIAL_PASSWORD:admin}

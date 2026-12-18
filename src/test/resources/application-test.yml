@@ -13,6 +13,7 @@ spring:
 
 parkpulse:
   security:
+    encryption-key: test-encryption-key-for-parkpulse
     admin:
       username: admin
       initial-password: admin

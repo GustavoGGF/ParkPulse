@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="result" id="meshcentral-test-result" class="mt-4">
+    <div th:if="${testResult != null and testResult.success}"
+         class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+        <p class="font-medium" th:text="${testResult.message}">Conexão WebSocket estabelecida com sucesso.</p>
+        <p class="mt-1 text-xs text-emerald-400/80"
+           th:text="${'Latência: ' + testResult.latencyMs + ' ms'}">Latência: 42 ms</p>
+    </div>
+    <div th:if="${testResult != null and !testResult.success}"
+         class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+        <p class="font-medium" th:text="${testResult.message}">Falha ao conectar no MeshCentral.</p>
+    </div>
+</div>
+</body>
+</html>

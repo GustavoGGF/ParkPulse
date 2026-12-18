@@ -7,6 +7,7 @@ import com.parkpulse.security.SecurityConfig;
 import com.parkpulse.service.AdConnectorConfigService;
 import com.parkpulse.service.DnsConnectorConfigService;
 import com.parkpulse.service.GlpiConnectorConfigService;
+import com.parkpulse.service.MeshCentralConnectorConfigService;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +41,9 @@ class SettingsControllerTest {
     @MockitoBean
     private DnsConnectorConfigService dnsConfigService;
 
+    @MockitoBean
+    private MeshCentralConnectorConfigService meshCentralConfigService;
+
     @Test
     void settingsRootRedirectsToConnectors() throws Exception {
         mockMvc.perform(get("/settings").with(user(principal("admin", UserRole.ADMIN))))
@@ -55,6 +59,7 @@ class SettingsControllerTest {
         when(configService.getForm()).thenReturn(form);
         when(glpiConfigService.getForm()).thenReturn(new GlpiConnectorForm());
         when(dnsConfigService.getForm()).thenReturn(new DnsConnectorForm());
+        when(meshCentralConfigService.getForm()).thenReturn(new MeshCentralConnectorForm());
 
         mockMvc.perform(get("/settings/connectors").with(user(principal("admin", UserRole.ADMIN))))
                 .andExpect(status().isOk())
@@ -69,6 +74,7 @@ class SettingsControllerTest {
         when(configService.getForm()).thenReturn(new AdConnectorForm());
         when(glpiConfigService.getForm()).thenReturn(new GlpiConnectorForm());
         when(dnsConfigService.getForm()).thenReturn(new DnsConnectorForm());
+        when(meshCentralConfigService.getForm()).thenReturn(new MeshCentralConnectorForm());
 
         mockMvc.perform(get("/settings/connectors").with(user(principal("admin", UserRole.ADMIN))))
                 .andExpect(status().isOk())

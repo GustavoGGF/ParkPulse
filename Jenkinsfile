@@ -290,6 +290,9 @@ pipeline {
             steps {
                 sh '''
                     docker build -t parkpulse:latest -t "parkpulse:${BUILD_NUMBER}" .
+                    docker container prune -f --filter "until=24h" || true
+                    docker image prune -f || true
+                    docker builder prune -f --filter "until=24h" || true
                 '''
             }
         }

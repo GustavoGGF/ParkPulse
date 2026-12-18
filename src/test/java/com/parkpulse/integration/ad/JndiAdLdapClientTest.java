@@ -1,0 +1,113 @@
+package com.parkpulse.integration.ad;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.util.Hashtable;
+import java.util.List;
+import javax.naming.NamingEnumeration;
+import javax.naming.NamingException;
+import javax.naming.directory.BasicAttributes;
+import javax.naming.directory.SearchControls;
+import javax.naming.directory.SearchResult;
+import javax.naming.ldap.Control;
+import javax.naming.ldap.LdapContext;
+import org.junit.jupiter.api.Test;
+
+class JndiAdLdapClientTest {
+
+    private static final AdConnectionSettings SETTINGS = new AdConnectionSettings(
+            "ldap://dc01.corp.local:389",
+            "OU=Computers,DC=corp,DC=local",
+            "CN=svc,DC=corp,DC=local",
+            "secret",
+            "(objectClass=computer)",
+            5000,
+            15000,
+            500);
+
+    @Test
+    void testConnectionShouldReturnOkWithCount() throws Exception {
+        LdapContext ctx = mock(LdapContext.class);
+        @SuppressWarnings("unchecked")
+        NamingEnumeration<SearchResult> enumeration = mock(NamingEnumeration.class);
+        when(enumeration.hasMore()).thenReturn(true, true, false);
+        when(enumeration.next()).thenReturn(new SearchResult("CN=PC1", null, new BasicAttributes()));
+        when(ctx.search(eq(SETTINGS.baseDn()), eq(SETTINGS.searchFilter()), any(SearchControls.class)))
+                .thenReturn(enumeration);
+
+        JndiAdLdapClient client = new JndiAdLdapClient() {
+            @Override
+            LdapContext openContext(Hashtable<String, Object> env) {
+                return ctx;
+            }
+        };
+
+        AdConnectionTestResult result = client.testConnection(SETTINGS);
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.sampleCount()).isEqualTo(2);
+    }
+
+    @Test
+    void testConnectionShouldReturnFailureOnNamingException() {
+        JndiAdLdapClient client = new JndiAdLdapClient() {
+            @Override
+            LdapContext openContext(Hashtable<String, Object> env) throws NamingException {
+                throw new NamingException("Invalid credentials");
+            }
+        };
+
+        AdConnectionTestResult result = client.testConnection(SETTINGS);
+
+        assertThat(result.success()).isFalse();
+        assertThat(result.message()).contains("Invalid credentials");
+    }
+
+    @Test
+    void fetchComputersShouldExtractAttributesAndPropagateErrors() throws Exception {
+        LdapContext ctx = mock(LdapContext.class);
+        BasicAttributes attrs = new BasicAttributes();
+        attrs.put("distinguishedName", "CN=PC-01,DC=corp,DC=local");
+        attrs.put("cn", "PC-01");
+        attrs.put("dNSHostName", "pc-01.corp.local");
+        attrs.put("operatingSystem", "Windows 11");
+        attrs.put("userAccountControl", "4096");
+        attrs.put("lastLogonTimestamp", "134129520000000000");
+        SearchResult sr = new SearchResult("CN=PC-01", null, attrs);
+
+        @SuppressWarnings("unchecked")
+        NamingEnumeration<SearchResult> enumeration = mock(NamingEnumeration.class);
+        when(enumeration.hasMore()).thenReturn(true, false);
+        when(enumeration.next()).thenReturn(sr);
+        when(ctx.search(eq(SETTINGS.baseDn()), eq(SETTINGS.searchFilter()), any(SearchControls.class)))
+                .thenReturn(enumeration);
+        when(ctx.getResponseControls()).thenReturn(new Control[0]);
+
+        JndiAdLdapClient client = new JndiAdLdapClient() {
+            @Override
+            LdapContext openContext(Hashtable<String, Object> env) {
+                return ctx;
+            }
+        };
+
+        List<AdComputerEntry> entries = client.fetchComputers(SETTINGS);
+        assertThat(entries).hasSize(1);
+        assertThat(entries.getFirst().cn()).isEqualTo("PC-01");
+        assertThat(entries.getFirst().dnsHostName()).isEqualTo("pc-01.corp.local");
+
+        JndiAdLdapClient failingClient = new JndiAdLdapClient() {
+            @Override
+            LdapContext openContext(Hashtable<String, Object> env) throws NamingException {
+                throw new NamingException("Connection refused");
+            }
+        };
+        assertThatThrownBy(() -> failingClient.fetchComputers(SETTINGS))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Connection refused");
+    }
+}

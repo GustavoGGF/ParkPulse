@@ -251,6 +251,17 @@ pipeline {
                 }
             }
         }
+
+        stage('Build Docker Image') {
+            when {
+                branch 'main'
+            }
+            steps {
+                sh '''
+                    docker build -t parkpulse:latest -t "parkpulse:${BUILD_NUMBER}" .
+                '''
+            }
+        }
     }
 
     post {

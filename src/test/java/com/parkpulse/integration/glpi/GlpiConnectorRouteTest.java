@@ -64,7 +64,7 @@ class GlpiConnectorRouteTest {
         AdviceWith.adviceWith(camelContext, SyncOrchestratorRoute.ROUTE_ID_DLQ,
                 a -> a.weaveAddLast().to("mock:dlq"));
         AdviceWith.adviceWith(camelContext, GlpiConnectorRoute.ROUTE_ID_GLPI_KILL, a -> {
-            a.weaveByToUri("http://*").replace().to("mock:glpi-kill");
+            a.weaveByToUri("${exchangeProperty.glpiKillUrl}").replace().to("mock:glpi-kill");
         });
     }
 
@@ -72,9 +72,9 @@ class GlpiConnectorRouteTest {
     void shouldAuthenticatePaginatePublishSnapshotsAndKillSession() throws Exception {
         List<String> observedRanges = new ArrayList<>();
         AdviceWith.adviceWith(camelContext, GlpiConnectorRoute.ROUTE_ID_GLPI_INIT,
-                a -> a.weaveByToUri("http://*").replace().setBody(a.constant("{\"session_token\":\"sess-123\"}")));
+                a -> a.weaveByToUri("${exchangeProperty.glpiInitUrl}").replace().setBody(a.constant("{\"session_token\":\"sess-123\"}")));
         AdviceWith.adviceWith(camelContext, GlpiConnectorRoute.ROUTE_ID_GLPI_FETCH,
-                a -> a.weaveByToUri("http://*").replace().process(exchange -> {
+                a -> a.weaveByToUri("${exchangeProperty.glpiFetchUrl}").replace().process(exchange -> {
                     String range = exchange.getProperty(GlpiConnectorRoute.PROP_RANGE, String.class);
                     observedRanges.add(range);
                     if ("0-1".equals(range)) {
@@ -114,9 +114,9 @@ class GlpiConnectorRouteTest {
     @Test
     void shouldKillSessionAndRouteToDlqWhenPageFetchFails() throws Exception {
         AdviceWith.adviceWith(camelContext, GlpiConnectorRoute.ROUTE_ID_GLPI_INIT,
-                a -> a.weaveByToUri("http://*").replace().setBody(a.constant("{\"session_token\":\"sess-err\"}")));
+                a -> a.weaveByToUri("${exchangeProperty.glpiInitUrl}").replace().setBody(a.constant("{\"session_token\":\"sess-err\"}")));
         AdviceWith.adviceWith(camelContext, GlpiConnectorRoute.ROUTE_ID_GLPI_FETCH,
-                a -> a.weaveByToUri("http://*").replace().process(exchange -> {
+                a -> a.weaveByToUri("${exchangeProperty.glpiFetchUrl}").replace().process(exchange -> {
                     throw new IllegalStateException("GLPI HTTP 500");
                 }));
 
@@ -132,7 +132,7 @@ class GlpiConnectorRouteTest {
     @Test
     void shouldNotKillSessionWhenInitSessionFails() throws Exception {
         AdviceWith.adviceWith(camelContext, GlpiConnectorRoute.ROUTE_ID_GLPI_INIT,
-                a -> a.weaveByToUri("http://*").replace().process(exchange -> {
+                a -> a.weaveByToUri("${exchangeProperty.glpiInitUrl}").replace().process(exchange -> {
                     throw new IllegalStateException("GLPI auth failed");
                 }));
 

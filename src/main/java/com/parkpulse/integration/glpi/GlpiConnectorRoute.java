@@ -3,7 +3,9 @@ package com.parkpulse.integration.glpi;
 import com.parkpulse.domain.SourceType;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
 import com.parkpulse.integration.orchestration.SyncSourceEndpoint;
+import com.parkpulse.service.GlpiConnectorConfigService;
 import java.util.List;
+import java.util.Optional;
 import org.apache.camel.Exchange;
 import org.apache.camel.builder.RouteBuilder;
 import org.slf4j.Logger;
@@ -36,15 +38,15 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
     public static final String PROP_OFFSET = "glpiOffset";
     public static final String PROP_HAS_MORE = "glpiHasMore";
 
-    private final GlpiProperties properties;
+    private final GlpiConnectorConfigService configService;
     private final GlpiResponseParser responseParser;
     private final GlpiSnapshotMapper snapshotMapper;
 
     public GlpiConnectorRoute(
-            GlpiProperties properties,
+            GlpiConnectorConfigService configService,
             GlpiResponseParser responseParser,
             GlpiSnapshotMapper snapshotMapper) {
-        this.properties = properties;
+        this.configService = configService;
         this.responseParser = responseParser;
         this.snapshotMapper = snapshotMapper;
     }
@@ -61,7 +63,7 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
 
     @Override
     public boolean enabled() {
-        return properties.enabled() && properties.isConfigured();
+        return configService.isEnabled();
     }
 
     /** Configura a rota principal do GLPI e as sub-rotas HTTP de sessão e paginação. */
@@ -79,7 +81,11 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
                     .to(DIRECT_GLPI_KILL_SESSION)
                 .end()
                 .setHeader(SyncOrchestratorRoute.HEADER_SOURCE_TYPE, constant(SourceType.GLPI))
-                .filter(exchange -> enabled())
+                .process(exchange -> {
+                    Optional<GlpiProperties> settings = configService.resolveRuntimeSettings();
+                    exchange.setProperty("glpiRuntimeSettings", settings.orElse(null));
+                })
+                .filter(exchangeProperty("glpiRuntimeSettings").isNotNull())
                     .to(DIRECT_GLPI_INIT_SESSION)
                     .process(exchange -> {
                         String body = exchange.getIn().getBody(String.class);
@@ -95,17 +101,19 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
                 .routeId(ROUTE_ID_GLPI_PAGINATE)
                 .loopDoWhile(exchangeProperty(PROP_HAS_MORE))
                     .process(exchange -> {
+                        GlpiProperties settings = exchange.getProperty("glpiRuntimeSettings", GlpiProperties.class);
                         int offset = exchange.getProperty(PROP_OFFSET, Integer.class);
-                        int end = offset + properties.pageSize() - 1;
+                        int end = offset + settings.pageSize() - 1;
                         exchange.setProperty(PROP_RANGE, offset + "-" + end);
                     })
                     .to(DIRECT_GLPI_FETCH_COMPUTERS)
                     .process(exchange -> {
+                        GlpiProperties settings = exchange.getProperty("glpiRuntimeSettings", GlpiProperties.class);
                         String body = exchange.getIn().getBody(String.class);
                         List<GlpiComputerEntry> entries = responseParser.parseComputers(body);
                         int offset = exchange.getProperty(PROP_OFFSET, Integer.class);
-                        exchange.setProperty(PROP_HAS_MORE, entries.size() >= properties.pageSize());
-                        exchange.setProperty(PROP_OFFSET, offset + properties.pageSize());
+                        exchange.setProperty(PROP_HAS_MORE, entries.size() >= settings.pageSize());
+                        exchange.setProperty(PROP_OFFSET, offset + settings.pageSize());
                         exchange.getIn().setBody(entries);
                     })
                     .split(body())
@@ -116,29 +124,45 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
     }
 
     private void configureHttpSubRoutes() {
-        String timeoutParams = "bridgeEndpoint=true"
-                + "&connectTimeout=" + properties.connectTimeoutMs()
-                + "&soTimeout=" + properties.readTimeoutMs();
-
         from(DIRECT_GLPI_INIT_SESSION)
                 .routeId(ROUTE_ID_GLPI_INIT)
                 .setHeader(Exchange.HTTP_METHOD, constant("GET"))
-                .setHeader("App-Token", () -> properties.appToken())
-                .setHeader("Authorization", () -> "user_token " + properties.userToken())
-                .toD(properties.baseUrl() + "/initSession?" + timeoutParams);
+                .process(exchange -> {
+                    GlpiProperties settings = exchange.getProperty("glpiRuntimeSettings", GlpiProperties.class);
+                    exchange.getIn().setHeader("App-Token", settings.appToken());
+                    exchange.getIn().setHeader("Authorization", "user_token " + settings.userToken());
+                    exchange.setProperty("glpiInitUrl", settings.baseUrl() + "/initSession?bridgeEndpoint=true"
+                            + "&connectTimeout=" + settings.connectTimeoutMs()
+                            + "&soTimeout=" + settings.readTimeoutMs());
+                })
+                .toD("${exchangeProperty.glpiInitUrl}");
 
         from(DIRECT_GLPI_FETCH_COMPUTERS)
                 .routeId(ROUTE_ID_GLPI_FETCH)
                 .setHeader(Exchange.HTTP_METHOD, constant("GET"))
-                .setHeader("App-Token", () -> properties.appToken())
-                .setHeader("Session-Token", exchangeProperty(PROP_SESSION_TOKEN))
-                .toD(properties.baseUrl() + "/Computer?range=${exchangeProperty." + PROP_RANGE + "}&" + timeoutParams);
+                .process(exchange -> {
+                    GlpiProperties settings = exchange.getProperty("glpiRuntimeSettings", GlpiProperties.class);
+                    String range = exchange.getProperty(PROP_RANGE, String.class);
+                    exchange.getIn().setHeader("App-Token", settings.appToken());
+                    exchange.getIn().setHeader("Session-Token", exchange.getProperty(PROP_SESSION_TOKEN));
+                    exchange.setProperty("glpiFetchUrl", settings.baseUrl() + "/Computer?range=" + range
+                            + "&bridgeEndpoint=true"
+                            + "&connectTimeout=" + settings.connectTimeoutMs()
+                            + "&soTimeout=" + settings.readTimeoutMs());
+                })
+                .toD("${exchangeProperty.glpiFetchUrl}");
 
         from(DIRECT_GLPI_KILL_SESSION)
                 .routeId(ROUTE_ID_GLPI_KILL)
                 .setHeader(Exchange.HTTP_METHOD, constant("GET"))
-                .setHeader("App-Token", () -> properties.appToken())
-                .setHeader("Session-Token", exchangeProperty(PROP_SESSION_TOKEN))
-                .toD(properties.baseUrl() + "/killSession?" + timeoutParams);
+                .process(exchange -> {
+                    GlpiProperties settings = exchange.getProperty("glpiRuntimeSettings", GlpiProperties.class);
+                    exchange.getIn().setHeader("App-Token", settings.appToken());
+                    exchange.getIn().setHeader("Session-Token", exchange.getProperty(PROP_SESSION_TOKEN));
+                    exchange.setProperty("glpiKillUrl", settings.baseUrl() + "/killSession?bridgeEndpoint=true"
+                            + "&connectTimeout=" + settings.connectTimeoutMs()
+                            + "&soTimeout=" + settings.readTimeoutMs());
+                })
+                .toD("${exchangeProperty.glpiKillUrl}");
     }
 }

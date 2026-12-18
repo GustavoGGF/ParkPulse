@@ -8,7 +8,7 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Faz o parsing das respostas JSON da REST API do GLPI ({@code initSession} e {@code /Computer}).
+ * Faz o parsing das respostas JSON da REST API do GLPI ({@code initSession}, OAuth2 e {@code /Computer}).
  */
 @Component
 public class GlpiResponseParser {
@@ -21,18 +21,27 @@ public class GlpiResponseParser {
 
     /** Extrai o {@code session_token} da resposta JSON de {@code initSession}. */
     public String extractSessionToken(String json) {
+        return extractRequiredField(json, "session_token", "initSession");
+    }
+
+    /** Extrai o {@code access_token} da resposta JSON OAuth2 ({@code /api.php/token}). */
+    public String extractAccessToken(String json) {
+        return extractRequiredField(json, "access_token", "OAuth2 token");
+    }
+
+    private String extractRequiredField(String json, String field, String context) {
         if (json == null || json.isBlank()) {
-            throw new IllegalStateException("GLPI initSession returned empty response");
+            throw new IllegalStateException("GLPI " + context + " returned empty response");
         }
         try {
             JsonNode root = objectMapper.readTree(json);
-            JsonNode tokenNode = root.path("session_token");
-            if (tokenNode.isMissingNode() || tokenNode.isNull() || tokenNode.asText().isBlank()) {
-                throw new IllegalStateException("GLPI initSession response missing session_token");
+            JsonNode valueNode = root.path(field);
+            if (valueNode.isMissingNode() || valueNode.isNull() || valueNode.asText().isBlank()) {
+                throw new IllegalStateException("GLPI " + context + " response missing " + field);
             }
-            return tokenNode.asText().trim();
+            return valueNode.asText().trim();
         } catch (JsonProcessingException ex) {
-            throw new IllegalStateException("Failed to parse GLPI initSession response", ex);
+            throw new IllegalStateException("Failed to parse GLPI " + context + " response", ex);
         }
     }
 
@@ -43,11 +52,14 @@ public class GlpiResponseParser {
         }
         try {
             JsonNode root = objectMapper.readTree(json);
-            if (!root.isArray()) {
+            JsonNode arrayNode = (root.isObject() && root.has("data") && root.get("data").isArray())
+                    ? root.get("data")
+                    : root;
+            if (!arrayNode.isArray()) {
                 throw new IllegalStateException("Expected JSON array from GLPI /Computer endpoint");
             }
-            List<GlpiComputerEntry> entries = new ArrayList<>(root.size());
-            for (JsonNode node : root) {
+            List<GlpiComputerEntry> entries = new ArrayList<>(arrayNode.size());
+            for (JsonNode node : arrayNode) {
                 entries.add(toEntry(node));
             }
             return entries;

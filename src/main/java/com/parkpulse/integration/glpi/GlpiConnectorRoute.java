@@ -26,14 +26,21 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
     public static final String DIRECT_GLPI_PAGINATE = "direct:glpi-paginate";
     public static final String DIRECT_GLPI_FETCH_COMPUTERS = "direct:glpi-fetch-computers-page";
     public static final String DIRECT_GLPI_KILL_SESSION = "direct:glpi-kill-session";
+    public static final String DIRECT_GLPI_V2_TOKEN = "direct:glpi-v2-token";
+    public static final String DIRECT_GLPI_V2_PAGINATE = "direct:glpi-v2-paginate";
+    public static final String DIRECT_GLPI_V2_FETCH_COMPUTERS = "direct:glpi-v2-fetch-computers-page";
 
     public static final String ROUTE_ID_GLPI_SYNC = "glpi-rest-connector";
     public static final String ROUTE_ID_GLPI_INIT = "glpi-init-session";
     public static final String ROUTE_ID_GLPI_PAGINATE = "glpi-paginate";
     public static final String ROUTE_ID_GLPI_FETCH = "glpi-fetch-computers-page";
     public static final String ROUTE_ID_GLPI_KILL = "glpi-kill-session";
+    public static final String ROUTE_ID_GLPI_V2_TOKEN = "glpi-v2-oauth-token";
+    public static final String ROUTE_ID_GLPI_V2_PAGINATE = "glpi-v2-paginate";
+    public static final String ROUTE_ID_GLPI_V2_FETCH = "glpi-v2-fetch-computers-page";
 
     public static final String PROP_SESSION_TOKEN = "glpiSessionToken";
+    public static final String PROP_ACCESS_TOKEN = "glpiAccessToken";
     public static final String PROP_RANGE = "glpiRange";
     public static final String PROP_OFFSET = "glpiOffset";
     public static final String PROP_HAS_MORE = "glpiHasMore";
@@ -86,15 +93,29 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
                     exchange.setProperty("glpiRuntimeSettings", settings.orElse(null));
                 })
                 .filter(exchangeProperty("glpiRuntimeSettings").isNotNull())
-                    .to(DIRECT_GLPI_INIT_SESSION)
-                    .process(exchange -> {
-                        String body = exchange.getIn().getBody(String.class);
-                        String sessionToken = responseParser.extractSessionToken(body);
-                        exchange.setProperty(PROP_SESSION_TOKEN, sessionToken);
-                        exchange.setProperty(PROP_OFFSET, 0);
-                        exchange.setProperty(PROP_HAS_MORE, true);
-                    })
-                    .to(DIRECT_GLPI_PAGINATE)
+                    .choice()
+                        .when(exchange -> exchange.getProperty("glpiRuntimeSettings", GlpiProperties.class)
+                                .apiVersion() == GlpiApiVersion.V2)
+                            .to(DIRECT_GLPI_V2_TOKEN)
+                            .process(exchange -> {
+                                String body = exchange.getIn().getBody(String.class);
+                                String accessToken = responseParser.extractAccessToken(body);
+                                exchange.setProperty(PROP_ACCESS_TOKEN, accessToken);
+                                exchange.setProperty(PROP_OFFSET, 0);
+                                exchange.setProperty(PROP_HAS_MORE, true);
+                            })
+                            .to(DIRECT_GLPI_V2_PAGINATE)
+                        .otherwise()
+                            .to(DIRECT_GLPI_INIT_SESSION)
+                            .process(exchange -> {
+                                String body = exchange.getIn().getBody(String.class);
+                                String sessionToken = responseParser.extractSessionToken(body);
+                                exchange.setProperty(PROP_SESSION_TOKEN, sessionToken);
+                                exchange.setProperty(PROP_OFFSET, 0);
+                                exchange.setProperty(PROP_HAS_MORE, true);
+                            })
+                            .to(DIRECT_GLPI_PAGINATE)
+                    .end()
                 .end();
 
         from(DIRECT_GLPI_PAGINATE)
@@ -107,20 +128,33 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
                         exchange.setProperty(PROP_RANGE, offset + "-" + end);
                     })
                     .to(DIRECT_GLPI_FETCH_COMPUTERS)
-                    .process(exchange -> {
-                        GlpiProperties settings = exchange.getProperty("glpiRuntimeSettings", GlpiProperties.class);
-                        String body = exchange.getIn().getBody(String.class);
-                        List<GlpiComputerEntry> entries = responseParser.parseComputers(body);
-                        int offset = exchange.getProperty(PROP_OFFSET, Integer.class);
-                        exchange.setProperty(PROP_HAS_MORE, entries.size() >= settings.pageSize());
-                        exchange.setProperty(PROP_OFFSET, offset + settings.pageSize());
-                        exchange.getIn().setBody(entries);
-                    })
+                    .process(this::parseAndAdvanceOffset)
                     .split(body())
                         .bean(snapshotMapper, "toSnapshot")
                         .to(SyncOrchestratorRoute.DIRECT_RECONCILE)
                     .end()
                 .end();
+
+        from(DIRECT_GLPI_V2_PAGINATE)
+                .routeId(ROUTE_ID_GLPI_V2_PAGINATE)
+                .loopDoWhile(exchangeProperty(PROP_HAS_MORE))
+                    .to(DIRECT_GLPI_V2_FETCH_COMPUTERS)
+                    .process(this::parseAndAdvanceOffset)
+                    .split(body())
+                        .bean(snapshotMapper, "toSnapshot")
+                        .to(SyncOrchestratorRoute.DIRECT_RECONCILE)
+                    .end()
+                .end();
+    }
+
+    private void parseAndAdvanceOffset(Exchange exchange) {
+        GlpiProperties settings = exchange.getProperty("glpiRuntimeSettings", GlpiProperties.class);
+        String body = exchange.getIn().getBody(String.class);
+        List<GlpiComputerEntry> entries = responseParser.parseComputers(body);
+        int offset = exchange.getProperty(PROP_OFFSET, Integer.class);
+        exchange.setProperty(PROP_HAS_MORE, entries.size() >= settings.pageSize());
+        exchange.setProperty(PROP_OFFSET, offset + settings.pageSize());
+        exchange.getIn().setBody(entries);
     }
 
     private void configureHttpSubRoutes() {
@@ -164,5 +198,55 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
                             + "&soTimeout=" + settings.readTimeoutMs());
                 })
                 .toD("${exchangeProperty.glpiKillUrl}");
+
+        from(DIRECT_GLPI_V2_TOKEN)
+                .routeId(ROUTE_ID_GLPI_V2_TOKEN)
+                .setHeader(Exchange.HTTP_METHOD, constant("POST"))
+                .setHeader(Exchange.CONTENT_TYPE, constant("application/json"))
+                .process(exchange -> {
+                    GlpiProperties settings = exchange.getProperty("glpiRuntimeSettings", GlpiProperties.class);
+                    exchange.getIn().setBody(buildOAuthTokenPayload(settings));
+                    exchange.setProperty("glpiV2TokenUrl", settings.resolveV2TokenUrl()
+                            + "?bridgeEndpoint=true"
+                            + "&connectTimeout=" + settings.connectTimeoutMs()
+                            + "&soTimeout=" + settings.readTimeoutMs());
+                })
+                .toD("${exchangeProperty.glpiV2TokenUrl}");
+
+        from(DIRECT_GLPI_V2_FETCH_COMPUTERS)
+                .routeId(ROUTE_ID_GLPI_V2_FETCH)
+                .setHeader(Exchange.HTTP_METHOD, constant("GET"))
+                .process(exchange -> {
+                    GlpiProperties settings = exchange.getProperty("glpiRuntimeSettings", GlpiProperties.class);
+                    int offset = exchange.getProperty(PROP_OFFSET, Integer.class);
+                    String accessToken = exchange.getProperty(PROP_ACCESS_TOKEN, String.class);
+                    exchange.getIn().setHeader("Authorization", "Bearer " + accessToken);
+                    exchange.setProperty("glpiV2FetchUrl", settings.resolveV2ComputersUrl()
+                            + "?start=" + offset
+                            + "&limit=" + settings.pageSize()
+                            + "&bridgeEndpoint=true"
+                            + "&connectTimeout=" + settings.connectTimeoutMs()
+                            + "&soTimeout=" + settings.readTimeoutMs());
+                })
+                .toD("${exchangeProperty.glpiV2FetchUrl}");
+    }
+
+    private static String buildOAuthTokenPayload(GlpiProperties settings) {
+        boolean usePasswordGrant = settings.oauthUsername() != null && settings.oauthPassword() != null;
+        StringBuilder json = new StringBuilder("{");
+        json.append("\"grant_type\":\"").append(usePasswordGrant ? "password" : "client_credentials").append("\",");
+        json.append("\"client_id\":\"").append(escapeJson(settings.oauthClientId())).append("\",");
+        json.append("\"client_secret\":\"").append(escapeJson(settings.oauthClientSecret())).append("\",");
+        json.append("\"scope\":\"").append(escapeJson(settings.oauthScope())).append("\"");
+        if (usePasswordGrant) {
+            json.append(",\"username\":\"").append(escapeJson(settings.oauthUsername())).append("\"");
+            json.append(",\"password\":\"").append(escapeJson(settings.oauthPassword())).append("\"");
+        }
+        json.append("}");
+        return json.toString();
+    }
+
+    private static String escapeJson(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 }

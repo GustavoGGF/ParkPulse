@@ -36,6 +36,7 @@ public class GlpiConnectorController {
         model.addAttribute("activeSettingsTab", "connectors");
         model.addAttribute("form", configService.getForm());
         model.addAttribute("hasSavedTokens", configService.hasSavedTokens());
+        model.addAttribute("hasSavedOauthSecrets", configService.hasSavedOauthSecrets());
         return "pages/settings-glpi";
     }
 
@@ -52,6 +53,7 @@ public class GlpiConnectorController {
             model.addAttribute("activeNav", "settings");
             model.addAttribute("activeSettingsTab", "connectors");
             model.addAttribute("hasSavedTokens", configService.hasSavedTokens());
+            model.addAttribute("hasSavedOauthSecrets", configService.hasSavedOauthSecrets());
             return "pages/settings-glpi";
         }
         configService.save(form);

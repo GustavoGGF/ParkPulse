@@ -1,6 +1,7 @@
 package com.parkpulse.service;
 
 import com.parkpulse.domain.GlpiConnectorConfig;
+import com.parkpulse.integration.glpi.GlpiApiVersion;
 import com.parkpulse.integration.glpi.GlpiProperties;
 import com.parkpulse.repository.GlpiConnectorConfigRepository;
 import com.parkpulse.security.SecretCipherService;
@@ -40,25 +41,41 @@ public class GlpiConnectorConfigService {
         if (saved.isPresent()) {
             GlpiConnectorConfig cfg = saved.get();
             form.setEnabled(cfg.isEnabled());
+            form.setApiVersion(cfg.getApiVersion());
             form.setBaseUrl(cfg.getBaseUrl());
+            form.setOauthClientId(cfg.getOauthClientId());
+            form.setOauthUsername(cfg.getOauthUsername());
+            form.setOauthScope(hasText(cfg.getOauthScope()) ? cfg.getOauthScope() : "api");
             form.setPageSize(cfg.getPageSize());
             form.setConnectTimeoutMs(cfg.getConnectTimeoutMs());
             form.setReadTimeoutMs(cfg.getReadTimeoutMs());
             return form;
         }
         form.setEnabled(envProperties.enabled());
+        form.setApiVersion(envProperties.apiVersion());
         form.setBaseUrl(envProperties.baseUrl());
+        form.setOauthClientId(envProperties.oauthClientId());
+        form.setOauthUsername(envProperties.oauthUsername());
+        form.setOauthScope(envProperties.oauthScope());
         form.setPageSize(envProperties.pageSize());
         form.setConnectTimeoutMs(envProperties.connectTimeoutMs());
         form.setReadTimeoutMs(envProperties.readTimeoutMs());
         return form;
     }
 
-    /** Indica se já existem tokens criptografados salvos no banco de dados. */
+    /** Indica se já existem tokens v1 criptografados salvos no banco de dados. */
     @Transactional(readOnly = true)
     public boolean hasSavedTokens() {
         return repository.findTopByOrderByIdAsc()
                 .map(cfg -> hasText(cfg.getAppTokenEncrypted()) && hasText(cfg.getUserTokenEncrypted()))
+                .orElse(false);
+    }
+
+    /** Indica se já existe client_secret OAuth2 salvo no banco de dados. */
+    @Transactional(readOnly = true)
+    public boolean hasSavedOauthSecrets() {
+        return repository.findTopByOrderByIdAsc()
+                .map(cfg -> hasText(cfg.getOauthClientSecretEncrypted()))
                 .orElse(false);
     }
 
@@ -72,14 +89,28 @@ public class GlpiConnectorConfigService {
         String encryptedUserToken = resolveEncryptedToken(
                 form.getUserToken(),
                 existing.map(GlpiConnectorConfig::getUserTokenEncrypted).orElse(null));
+        String encryptedClientSecret = resolveEncryptedToken(
+                form.getOauthClientSecret(),
+                existing.map(GlpiConnectorConfig::getOauthClientSecretEncrypted).orElse(null));
+        String encryptedOauthPassword = resolveEncryptedToken(
+                form.getOauthPassword(),
+                existing.map(GlpiConnectorConfig::getOauthPasswordEncrypted).orElse(null));
 
+        GlpiApiVersion version = form.getApiVersion() == null ? GlpiApiVersion.V1 : form.getApiVersion();
         String normalizedUrl = normalizeBaseUrl(form.getBaseUrl());
+        String scope = hasText(form.getOauthScope()) ? form.getOauthScope().trim() : "api";
         if (existing.isPresent()) {
             existing.get().update(
                     form.isEnabled(),
+                    version,
                     normalizedUrl,
                     encryptedAppToken,
                     encryptedUserToken,
+                    trimToNull(form.getOauthClientId()),
+                    encryptedClientSecret,
+                    trimToNull(form.getOauthUsername()),
+                    encryptedOauthPassword,
+                    scope,
                     form.getPageSize(),
                     form.getConnectTimeoutMs(),
                     form.getReadTimeoutMs(),
@@ -89,9 +120,15 @@ public class GlpiConnectorConfigService {
         }
         repository.save(new GlpiConnectorConfig(
                 form.isEnabled(),
+                version,
                 normalizedUrl,
                 encryptedAppToken,
                 encryptedUserToken,
+                trimToNull(form.getOauthClientId()),
+                encryptedClientSecret,
+                trimToNull(form.getOauthUsername()),
+                encryptedOauthPassword,
+                scope,
                 form.getPageSize(),
                 form.getConnectTimeoutMs(),
                 form.getReadTimeoutMs(),
@@ -119,11 +156,23 @@ public class GlpiConnectorConfigService {
             String userToken = hasText(cfg.getUserTokenEncrypted())
                     ? cipherService.decrypt(cfg.getUserTokenEncrypted())
                     : envProperties.userToken();
+            String clientSecret = hasText(cfg.getOauthClientSecretEncrypted())
+                    ? cipherService.decrypt(cfg.getOauthClientSecretEncrypted())
+                    : envProperties.oauthClientSecret();
+            String oauthPassword = hasText(cfg.getOauthPasswordEncrypted())
+                    ? cipherService.decrypt(cfg.getOauthPasswordEncrypted())
+                    : envProperties.oauthPassword();
             GlpiProperties props = new GlpiProperties(
                     true,
+                    cfg.getApiVersion(),
                     cfg.getBaseUrl(),
                     appToken,
                     userToken,
+                    hasText(cfg.getOauthClientId()) ? cfg.getOauthClientId() : envProperties.oauthClientId(),
+                    clientSecret,
+                    hasText(cfg.getOauthUsername()) ? cfg.getOauthUsername() : envProperties.oauthUsername(),
+                    oauthPassword,
+                    hasText(cfg.getOauthScope()) ? cfg.getOauthScope() : envProperties.oauthScope(),
                     cfg.getPageSize(),
                     cfg.getConnectTimeoutMs(),
                     cfg.getReadTimeoutMs());
@@ -151,6 +200,10 @@ public class GlpiConnectorConfigService {
             trimmed = trimmed.substring(0, trimmed.length() - 1);
         }
         return trimmed;
+    }
+
+    private static String trimToNull(String value) {
+        return hasText(value) ? value.trim() : null;
     }
 
     private static boolean hasText(String value) {

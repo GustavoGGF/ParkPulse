@@ -39,9 +39,15 @@ parkpulse:
   connectors:
     glpi:
       enabled: ${PARKPULSE_GLPI_ENABLED:false}
+      api-version: ${PARKPULSE_GLPI_API_VERSION:V1}
       base-url: ${PARKPULSE_GLPI_BASE_URL:}
       app-token: ${PARKPULSE_GLPI_APP_TOKEN:}
       user-token: ${PARKPULSE_GLPI_USER_TOKEN:}
+      oauth-client-id: ${PARKPULSE_GLPI_OAUTH_CLIENT_ID:}
+      oauth-client-secret: ${PARKPULSE_GLPI_OAUTH_CLIENT_SECRET:}
+      oauth-username: ${PARKPULSE_GLPI_OAUTH_USERNAME:}
+      oauth-password: ${PARKPULSE_GLPI_OAUTH_PASSWORD:}
+      oauth-scope: ${PARKPULSE_GLPI_OAUTH_SCOPE:api}
       page-size: ${PARKPULSE_GLPI_PAGE_SIZE:200}
       connect-timeout-ms: ${PARKPULSE_GLPI_CONNECT_TIMEOUT_MS:5000}
       read-timeout-ms: ${PARKPULSE_GLPI_READ_TIMEOUT_MS:15000}

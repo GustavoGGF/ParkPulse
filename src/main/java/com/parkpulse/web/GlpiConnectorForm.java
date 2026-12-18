@@ -1,5 +1,6 @@
 package com.parkpulse.web;
 
+import com.parkpulse.integration.glpi.GlpiApiVersion;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 
@@ -10,12 +11,24 @@ public class GlpiConnectorForm {
 
     private boolean enabled;
 
-    @NotBlank(message = "Informe a URL base da REST API do GLPI (ex: https://glpi.empresa.com/apirest.php).")
+    private GlpiApiVersion apiVersion = GlpiApiVersion.V1;
+
+    @NotBlank(message = "Informe a URL base da REST API do GLPI.")
     private String baseUrl;
 
     private String appToken;
 
     private String userToken;
+
+    private String oauthClientId;
+
+    private String oauthClientSecret;
+
+    private String oauthUsername;
+
+    private String oauthPassword;
+
+    private String oauthScope = "api";
 
     @Min(value = 1, message = "O tamanho da página deve ser maior que zero.")
     private int pageSize = 200;
@@ -32,6 +45,14 @@ public class GlpiConnectorForm {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    public GlpiApiVersion getApiVersion() {
+        return apiVersion;
+    }
+
+    public void setApiVersion(GlpiApiVersion apiVersion) {
+        this.apiVersion = apiVersion == null ? GlpiApiVersion.V1 : apiVersion;
     }
 
     public String getBaseUrl() {
@@ -56,6 +77,46 @@ public class GlpiConnectorForm {
 
     public void setUserToken(String userToken) {
         this.userToken = userToken;
+    }
+
+    public String getOauthClientId() {
+        return oauthClientId;
+    }
+
+    public void setOauthClientId(String oauthClientId) {
+        this.oauthClientId = oauthClientId;
+    }
+
+    public String getOauthClientSecret() {
+        return oauthClientSecret;
+    }
+
+    public void setOauthClientSecret(String oauthClientSecret) {
+        this.oauthClientSecret = oauthClientSecret;
+    }
+
+    public String getOauthUsername() {
+        return oauthUsername;
+    }
+
+    public void setOauthUsername(String oauthUsername) {
+        this.oauthUsername = oauthUsername;
+    }
+
+    public String getOauthPassword() {
+        return oauthPassword;
+    }
+
+    public void setOauthPassword(String oauthPassword) {
+        this.oauthPassword = oauthPassword;
+    }
+
+    public String getOauthScope() {
+        return oauthScope;
+    }
+
+    public void setOauthScope(String oauthScope) {
+        this.oauthScope = oauthScope;
     }
 
     public int getPageSize() {

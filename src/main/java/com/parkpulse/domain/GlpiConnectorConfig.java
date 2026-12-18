@@ -1,7 +1,10 @@
 package com.parkpulse.domain;
 
+import com.parkpulse.integration.glpi.GlpiApiVersion;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -22,6 +25,10 @@ public class GlpiConnectorConfig {
     @Column(name = "enabled", nullable = false)
     private boolean enabled;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "api_version", nullable = false, length = 10)
+    private GlpiApiVersion apiVersion = GlpiApiVersion.V1;
+
     @Column(name = "base_url", nullable = false, length = 512)
     private String baseUrl;
 
@@ -30,6 +37,21 @@ public class GlpiConnectorConfig {
 
     @Column(name = "user_token_encrypted")
     private String userTokenEncrypted;
+
+    @Column(name = "oauth_client_id", length = 255)
+    private String oauthClientId;
+
+    @Column(name = "oauth_client_secret_encrypted")
+    private String oauthClientSecretEncrypted;
+
+    @Column(name = "oauth_username", length = 255)
+    private String oauthUsername;
+
+    @Column(name = "oauth_password_encrypted")
+    private String oauthPasswordEncrypted;
+
+    @Column(name = "oauth_scope", length = 128)
+    private String oauthScope = "api";
 
     @Column(name = "page_size", nullable = false)
     private int pageSize = 200;
@@ -48,37 +70,61 @@ public class GlpiConnectorConfig {
 
     public GlpiConnectorConfig(
             boolean enabled,
+            GlpiApiVersion apiVersion,
             String baseUrl,
             String appTokenEncrypted,
             String userTokenEncrypted,
+            String oauthClientId,
+            String oauthClientSecretEncrypted,
+            String oauthUsername,
+            String oauthPasswordEncrypted,
+            String oauthScope,
             int pageSize,
             int connectTimeoutMs,
             int readTimeoutMs,
             Instant updatedAt) {
         this.enabled = enabled;
+        this.apiVersion = apiVersion == null ? GlpiApiVersion.V1 : apiVersion;
         this.baseUrl = baseUrl;
         this.appTokenEncrypted = appTokenEncrypted;
         this.userTokenEncrypted = userTokenEncrypted;
+        this.oauthClientId = oauthClientId;
+        this.oauthClientSecretEncrypted = oauthClientSecretEncrypted;
+        this.oauthUsername = oauthUsername;
+        this.oauthPasswordEncrypted = oauthPasswordEncrypted;
+        this.oauthScope = oauthScope;
         this.pageSize = pageSize;
         this.connectTimeoutMs = connectTimeoutMs;
         this.readTimeoutMs = readTimeoutMs;
         this.updatedAt = updatedAt;
     }
 
-    /** Atualiza os parâmetros de conexão e tokens criptografados do GLPI. */
+    /** Atualiza os parâmetros de conexão e credenciais criptografadas do GLPI. */
     public void update(
             boolean enabled,
+            GlpiApiVersion apiVersion,
             String baseUrl,
             String appTokenEncrypted,
             String userTokenEncrypted,
+            String oauthClientId,
+            String oauthClientSecretEncrypted,
+            String oauthUsername,
+            String oauthPasswordEncrypted,
+            String oauthScope,
             int pageSize,
             int connectTimeoutMs,
             int readTimeoutMs,
             Instant updatedAt) {
         this.enabled = enabled;
+        this.apiVersion = apiVersion == null ? GlpiApiVersion.V1 : apiVersion;
         this.baseUrl = baseUrl;
         this.appTokenEncrypted = appTokenEncrypted;
         this.userTokenEncrypted = userTokenEncrypted;
+        this.oauthClientId = oauthClientId;
+        this.oauthClientSecretEncrypted = oauthClientSecretEncrypted;
+        this.oauthUsername = oauthUsername;
+        this.oauthPasswordEncrypted = oauthPasswordEncrypted;
+        this.oauthScope = oauthScope;
         this.pageSize = pageSize;
         this.connectTimeoutMs = connectTimeoutMs;
         this.readTimeoutMs = readTimeoutMs;
@@ -93,6 +139,10 @@ public class GlpiConnectorConfig {
         return enabled;
     }
 
+    public GlpiApiVersion getApiVersion() {
+        return apiVersion;
+    }
+
     public String getBaseUrl() {
         return baseUrl;
     }
@@ -103,6 +153,26 @@ public class GlpiConnectorConfig {
 
     public String getUserTokenEncrypted() {
         return userTokenEncrypted;
+    }
+
+    public String getOauthClientId() {
+        return oauthClientId;
+    }
+
+    public String getOauthClientSecretEncrypted() {
+        return oauthClientSecretEncrypted;
+    }
+
+    public String getOauthUsername() {
+        return oauthUsername;
+    }
+
+    public String getOauthPasswordEncrypted() {
+        return oauthPasswordEncrypted;
+    }
+
+    public String getOauthScope() {
+        return oauthScope;
     }
 
     public int getPageSize() {

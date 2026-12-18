@@ -141,6 +141,64 @@ public class GlpiConnectorConfigService {
         return resolveRuntimeSettings().isPresent();
     }
 
+    /**
+     * Resolve as configurações para teste imediato na tela, mesclando os dados do formulário
+     * com os segredos criptografados já salvos no banco (quando não redigitados).
+     */
+    @Transactional(readOnly = true)
+    public GlpiProperties resolveSettingsForTest(GlpiConnectorForm form) {
+        Optional<GlpiConnectorConfig> saved = repository.findTopByOrderByIdAsc();
+        String appToken = resolvePlainSecret(
+                form.getAppToken(),
+                saved.map(GlpiConnectorConfig::getAppTokenEncrypted).orElse(null),
+                envProperties.appToken());
+        String userToken = resolvePlainSecret(
+                form.getUserToken(),
+                saved.map(GlpiConnectorConfig::getUserTokenEncrypted).orElse(null),
+                envProperties.userToken());
+        String clientSecret = resolvePlainSecret(
+                form.getOauthClientSecret(),
+                saved.map(GlpiConnectorConfig::getOauthClientSecretEncrypted).orElse(null),
+                envProperties.oauthClientSecret());
+        String oauthPassword = resolvePlainSecret(
+                form.getOauthPassword(),
+                saved.map(GlpiConnectorConfig::getOauthPasswordEncrypted).orElse(null),
+                envProperties.oauthPassword());
+
+        GlpiApiVersion version = form.getApiVersion() == null ? GlpiApiVersion.V1 : form.getApiVersion();
+        String scope = hasText(form.getOauthScope()) ? form.getOauthScope().trim() : "api";
+        int pageSize = form.getPageSize() > 0 ? form.getPageSize() : envProperties.pageSize();
+        int connectTimeout = form.getConnectTimeoutMs() > 0
+                ? form.getConnectTimeoutMs()
+                : envProperties.connectTimeoutMs();
+        int readTimeout = form.getReadTimeoutMs() > 0 ? form.getReadTimeoutMs() : envProperties.readTimeoutMs();
+
+        return new GlpiProperties(
+                true,
+                version,
+                normalizeBaseUrl(form.getBaseUrl()),
+                appToken,
+                userToken,
+                trimToNull(form.getOauthClientId()),
+                clientSecret,
+                trimToNull(form.getOauthUsername()),
+                oauthPassword,
+                scope,
+                pageSize,
+                connectTimeout,
+                readTimeout);
+    }
+
+    private String resolvePlainSecret(String formValue, String encryptedValue, String envFallback) {
+        if (hasText(formValue)) {
+            return formValue.trim();
+        }
+        if (hasText(encryptedValue)) {
+            return cipherService.decrypt(encryptedValue);
+        }
+        return envFallback;
+    }
+
     /** Resolve as configurações ativas do GLPI (banco de dados ou fallback para variáveis de ambiente). */
     @Transactional(readOnly = true)
     public Optional<GlpiProperties> resolveRuntimeSettings() {

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: html(pageTitle='Conector DNS', content=~{::main})}">
+<body>
+<main class="min-h-screen">
+    <header th:replace="~{fragments/navbar :: header('settings', ${username}, ${role})}"></header>
+
+    <div class="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10 lg:flex-row">
+        <aside th:replace="~{fragments/settings-sidebar :: sidebar('connectors')}"></aside>
+
+        <section class="min-w-0 flex-1 space-y-6">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <a th:href="@{/settings/connectors}"
+                       class="text-xs font-medium text-slate-400 transition hover:text-emerald-400">
+                        ← Voltar para Conectores
+                    </a>
+                    <h1 class="mt-2 text-2xl font-bold tracking-tight text-white">DNS Corporativo</h1>
+                    <p class="mt-1 text-sm text-slate-400">
+                        Configure o servidor DNS para resolução direta (A) e verificação reversa (PTR).
+                    </p>
+                </div>
+            </div>
+
+            <div th:if="${saved}"
+                 class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+                Configurações do conector DNS salvas com sucesso.
+            </div>
+
+            <div id="dns-test-result"></div>
+
+            <form th:action="@{/settings/connectors/dns}" th:object="${form}" method="post"
+                  class="space-y-6 rounded-xl border border-slate-800 bg-slate-900/60 p-6">
+
+                <label class="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 px-4 py-3">
+                    <div>
+                        <span class="text-sm font-medium text-white">Habilitar conector DNS</span>
+                        <p class="text-xs text-slate-400">Ativa a resolução A/PTR durante a sincronização.</p>
+                    </div>
+                    <input type="checkbox" th:field="*{enabled}"
+                           class="h-4 w-4 rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500"/>
+                </label>
+
+                <div class="grid gap-5 md:grid-cols-3">
+                    <div class="md:col-span-2">
+                        <label for="server" class="block text-sm font-medium text-slate-200">Servidor DNS (IP ou Hostname)</label>
+                        <input id="server" type="text" th:field="*{server}" placeholder="192.168.1.10"
+                               class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"/>
+                        <p th:if="${#fields.hasErrors('server')}" th:errors="*{server}" class="mt-1 text-xs text-rose-400"></p>
+                    </div>
+
+                    <div>
+                        <label for="port" class="block text-sm font-medium text-slate-200">Porta</label>
+                        <input id="port" type="number" th:field="*{port}" min="1" max="65535"
+                               class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+                        <p th:if="${#fields.hasErrors('port')}" th:errors="*{port}" class="mt-1 text-xs text-rose-400"></p>
+                    </div>
+                </div>
+
+                <div class="grid gap-5 md:grid-cols-2">
+                    <div>
+                        <label for="defaultZone" class="block text-sm font-medium text-slate-200">Zona / Domínio Padrão</label>
+                        <input id="defaultZone" type="text" th:field="*{defaultZone}" placeholder="corp.local"
+                               class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"/>
+                    </div>
+
+                    <div>
+                        <label for="timeoutMs" class="block text-sm font-medium text-slate-200">Timeout (ms)</label>
+                        <input id="timeoutMs" type="number" th:field="*{timeoutMs}" min="500" max="30000"
+                               class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+                        <p th:if="${#fields.hasErrors('timeoutMs')}" th:errors="*{timeoutMs}" class="mt-1 text-xs text-rose-400"></p>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="reverseSubnets" class="block text-sm font-medium text-slate-200">Sub-redes CIDR para varredura reversa (opcional)</label>
+                    <input id="reverseSubnets" type="text" th:field="*{reverseSubnets}" placeholder="192.168.1.0/24, 10.0.10.0/24"
+                           class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"/>
+                    <p class="mt-1 text-xs text-slate-400">Separadas por vírgula (/24 a /32). Quando vazio, apenas IPs resolvidos no lookup A são verificados via PTR.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-800 pt-4">
+                    <button type="button"
+                            th:hx-post="@{/settings/connectors/dns/test}"
+                            hx-include="closest form"
+                            hx-target="#dns-test-result"
+                            hx-swap="innerHTML"
+                            class="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700">
+                        Testar conexão
+                    </button>
+                    <button type="submit"
+                            class="rounded-lg bg-emerald-500 px-5 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400">
+                        Salvar
+                    </button>
+                </div>
+            </form>
+        </section>
+    </div>
+</main>
+</body>
+</html>

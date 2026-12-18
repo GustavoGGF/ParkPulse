@@ -28,7 +28,7 @@
                 Configuração do GLPI salva com sucesso.
             </div>
 
-            <form th:action="@{/settings/connectors/glpi}" th:object="${form}" method="post"
+            <form id="glpi-config-form" th:action="@{/settings/connectors/glpi}" th:object="${form}" method="post"
                   class="space-y-6 rounded-xl border border-slate-800 bg-slate-900/60 p-6">
 
                 <!-- Habilitar -->
@@ -164,11 +164,21 @@
                     </div>
                 </div>
 
-                <div class="flex justify-end gap-3 border-t border-slate-800/80 pt-4">
+                <div id="glpi-test-result" class="min-h-[1rem]"></div>
+
+                <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-800/80 pt-4">
                     <a th:href="@{/settings/connectors}"
                        class="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-slate-800">
                         Voltar
                     </a>
+                    <button type="button"
+                            th:attr="hx-post=@{/settings/connectors/glpi/test}"
+                            hx-include="#glpi-config-form"
+                            hx-target="#glpi-test-result"
+                            hx-swap="innerHTML"
+                            class="rounded-lg border border-sky-500/50 bg-sky-500/10 px-4 py-2 text-sm font-medium text-sky-300 transition hover:bg-sky-500/20">
+                        Testar Conexão
+                    </button>
                     <button type="submit"
                             class="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400">
                         Salvar configuração

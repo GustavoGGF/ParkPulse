@@ -37,6 +37,8 @@ public class AdConnectorController {
             @AuthenticationPrincipal ParkPulseUserDetails principal,
             Model model) {
         populateUserModel(principal, model);
+        model.addAttribute("activeNav", "settings");
+        model.addAttribute("activeSettingsTab", "connectors");
         model.addAttribute("form", configService.getForm());
         model.addAttribute("hasSavedPassword", configService.hasSavedPassword());
         return "pages/settings-ad";
@@ -52,6 +54,8 @@ public class AdConnectorController {
             RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
             populateUserModel(principal, model);
+            model.addAttribute("activeNav", "settings");
+            model.addAttribute("activeSettingsTab", "connectors");
             model.addAttribute("hasSavedPassword", configService.hasSavedPassword());
             return "pages/settings-ad";
         }

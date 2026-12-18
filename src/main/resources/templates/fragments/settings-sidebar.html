@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside th:fragment="sidebar(activeTab)" class="w-full shrink-0 lg:w-60">
+    <p class="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+        Configurações
+    </p>
+    <nav class="space-y-1">
+        <a th:href="@{/settings/connectors}"
+           th:classappend="${activeTab == 'connectors'} ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'border-transparent text-slate-400 hover:bg-slate-900 hover:text-slate-200'"
+           class="flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm font-medium transition">
+            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244"/>
+            </svg>
+            <span>Conectores</span>
+        </a>
+
+        <div class="flex cursor-not-allowed items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-500">
+            <span class="flex items-center gap-2.5">
+                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/>
+                </svg>
+                <span>Sincronização</span>
+            </span>
+            <span class="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-500">Em breve</span>
+        </div>
+
+        <div class="flex cursor-not-allowed items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-500">
+            <span class="flex items-center gap-2.5">
+                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                </svg>
+                <span>Inatividade</span>
+            </span>
+            <span class="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-500">Em breve</span>
+        </div>
+
+        <div class="flex cursor-not-allowed items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-500">
+            <span class="flex items-center gap-2.5">
+                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/>
+                </svg>
+                <span>Usuários</span>
+            </span>
+            <span class="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-500">Em breve</span>
+        </div>
+    </nav>
+</aside>
+</body>
+</html>

@@ -13,7 +13,7 @@
 
     <groupId>com.parkpulse</groupId>
     <artifactId>parkpulse</artifactId>
-    <version>0.8.0-SNAPSHOT</version>
+    <version>0.9.0-SNAPSHOT</version>
     <name>ParkPulse</name>
     <description>IT Asset Inventory Reconciliation &amp; Hygiene Platform</description>
 

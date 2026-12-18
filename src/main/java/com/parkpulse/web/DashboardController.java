@@ -17,6 +17,7 @@ public class DashboardController {
             Model model) {
         model.addAttribute("username", userDetails.getUsername());
         model.addAttribute("role", userDetails.getRole().name());
+        model.addAttribute("activeNav", "dashboard");
         return "pages/dashboard";
     }
 }

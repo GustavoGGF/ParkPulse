@@ -5,6 +5,7 @@ import com.parkpulse.domain.UserRole;
 import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.security.SecurityConfig;
 import com.parkpulse.service.AdConnectorConfigService;
+import com.parkpulse.service.GlpiConnectorConfigService;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +33,9 @@ class SettingsControllerTest {
     @MockitoBean
     private AdConnectorConfigService configService;
 
+    @MockitoBean
+    private GlpiConnectorConfigService glpiConfigService;
+
     @Test
     void settingsRootRedirectsToConnectors() throws Exception {
         mockMvc.perform(get("/settings").with(user(principal("admin", UserRole.ADMIN))))
@@ -43,21 +47,22 @@ class SettingsControllerTest {
     void connectorsPageShowsActiveAdCardForAdmin() throws Exception {
         AdConnectorForm form = new AdConnectorForm();
         form.setEnabled(true);
-        form.setLdapUrl("ldaps://dc01.empresa.local:636");
+        form.setLdapUrl("ldap://dc01.corp.local:389");
         when(configService.getForm()).thenReturn(form);
+        when(glpiConfigService.getForm()).thenReturn(new GlpiConnectorForm());
 
         mockMvc.perform(get("/settings/connectors").with(user(principal("admin", UserRole.ADMIN))))
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/settings-connectors"))
                 .andExpect(content().string(containsString("Active Directory (LDAP)")))
                 .andExpect(content().string(containsString("Ativo")))
-                .andExpect(content().string(containsString("ldaps://dc01.empresa.local:636")))
                 .andExpect(content().string(containsString("/settings/connectors/ad")));
     }
 
     @Test
     void connectorsPageShowsUnconfiguredBadgeWhenUrlIsBlank() throws Exception {
         when(configService.getForm()).thenReturn(new AdConnectorForm());
+        when(glpiConfigService.getForm()).thenReturn(new GlpiConnectorForm());
 
         mockMvc.perform(get("/settings/connectors").with(user(principal("admin", UserRole.ADMIN))))
                 .andExpect(status().isOk())

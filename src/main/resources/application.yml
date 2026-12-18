@@ -58,3 +58,11 @@ parkpulse:
       default-zone: ${PARKPULSE_DNS_DEFAULT_ZONE:}
       reverse-subnets: ${PARKPULSE_DNS_REVERSE_SUBNETS:}
       timeout-ms: ${PARKPULSE_DNS_TIMEOUT_MS:3000}
+    meshcentral:
+      enabled: ${PARKPULSE_MESHCENTRAL_ENABLED:false}
+      url: ${PARKPULSE_MESHCENTRAL_URL:}
+      auth-token: ${PARKPULSE_MESHCENTRAL_AUTH_TOKEN:}
+      username: ${PARKPULSE_MESHCENTRAL_USERNAME:}
+      password: ${PARKPULSE_MESHCENTRAL_PASSWORD:}
+      connect-timeout-ms: ${PARKPULSE_MESHCENTRAL_CONNECT_TIMEOUT_MS:5000}
+      read-timeout-ms: ${PARKPULSE_MESHCENTRAL_READ_TIMEOUT_MS:15000}

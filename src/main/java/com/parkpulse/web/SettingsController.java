@@ -2,6 +2,7 @@ package com.parkpulse.web;
 
 import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.service.AdConnectorConfigService;
+import com.parkpulse.service.GlpiConnectorConfigService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,9 +17,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 public class SettingsController {
 
     private final AdConnectorConfigService configService;
+    private final GlpiConnectorConfigService glpiConfigService;
 
-    public SettingsController(AdConnectorConfigService configService) {
+    public SettingsController(
+            AdConnectorConfigService configService,
+            GlpiConnectorConfigService glpiConfigService) {
         this.configService = configService;
+        this.glpiConfigService = glpiConfigService;
     }
 
     /** Redireciona a raiz de configurações para o catálogo de conectores. */
@@ -38,10 +43,14 @@ public class SettingsController {
         }
         AdConnectorForm adForm = configService.getForm();
         boolean adConfigured = adForm.getLdapUrl() != null && !adForm.getLdapUrl().isBlank();
+        GlpiConnectorForm glpiForm = glpiConfigService.getForm();
+        boolean glpiConfigured = glpiForm.getBaseUrl() != null && !glpiForm.getBaseUrl().isBlank();
         model.addAttribute("activeNav", "settings");
         model.addAttribute("activeSettingsTab", "connectors");
         model.addAttribute("adConfig", adForm);
         model.addAttribute("adConfigured", adConfigured);
+        model.addAttribute("glpiConfig", glpiForm);
+        model.addAttribute("glpiConfigured", glpiConfigured);
         return "pages/settings-connectors";
     }
 }

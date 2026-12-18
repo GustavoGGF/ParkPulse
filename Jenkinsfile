@@ -17,13 +17,6 @@ pipeline {
                         env.SKIP_PIPELINE = 'true'
                         currentBuild.result = 'NOT_BUILT'
                         echo "⏭️ Commit ${scmVars.GIT_COMMIT} já foi validado com sucesso no build anterior. Pulando execução duplicada."
-                    } else if (env.BRANCH_NAME == 'main') {
-                        def parentCount = sh(script: 'git rev-list --parents -n 1 HEAD | wc -w', returnStdout: true).trim().toInteger() - 1
-                        if (parentCount < 2) {
-                            env.SKIP_PIPELINE = 'true'
-                            currentBuild.result = 'NOT_BUILT'
-                            echo "⏭️ Commit ${scmVars.GIT_COMMIT} na main não é um merge commit (${parentCount} pai). Pulando execução."
-                        }
                     }
                 }
             }

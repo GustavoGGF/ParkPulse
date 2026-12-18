@@ -51,6 +51,13 @@ parkpulse:
       page-size: ${PARKPULSE_GLPI_PAGE_SIZE:200}
       connect-timeout-ms: ${PARKPULSE_GLPI_CONNECT_TIMEOUT_MS:5000}
       read-timeout-ms: ${PARKPULSE_GLPI_READ_TIMEOUT_MS:15000}
+    dns:
+      enabled: ${PARKPULSE_DNS_ENABLED:false}
+      server: ${PARKPULSE_DNS_SERVER:}
+      port: ${PARKPULSE_DNS_PORT:53}
+      default-zone: ${PARKPULSE_DNS_DEFAULT_ZONE:}
+      reverse-subnets: ${PARKPULSE_DNS_REVERSE_SUBNETS:}
+      timeout-ms: ${PARKPULSE_DNS_TIMEOUT_MS:3000}
     meshcentral:
       enabled: ${PARKPULSE_MESHCENTRAL_ENABLED:false}
       url: ${PARKPULSE_MESHCENTRAL_URL:}

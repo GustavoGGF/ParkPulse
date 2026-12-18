@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="result"
+     th:if="${testResult != null}"
+     th:classappend="${testResult.success} ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : 'border-rose-500/40 bg-rose-500/10 text-rose-300'"
+     class="rounded-lg border px-4 py-3 text-sm">
+    <p class="font-medium" th:text="${testResult.message}">Resultado do teste</p>
+</div>
+</body>
+</html>

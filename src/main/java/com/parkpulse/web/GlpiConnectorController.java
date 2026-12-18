@@ -1,5 +1,8 @@
 package com.parkpulse.web;
 
+import com.parkpulse.integration.glpi.GlpiConnectionTestResult;
+import com.parkpulse.integration.glpi.GlpiConnectionTester;
+import com.parkpulse.integration.glpi.GlpiProperties;
 import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.service.GlpiConnectorConfigService;
 import jakarta.validation.Valid;
@@ -21,9 +24,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class GlpiConnectorController {
 
     private final GlpiConnectorConfigService configService;
+    private final GlpiConnectionTester connectionTester;
 
-    public GlpiConnectorController(GlpiConnectorConfigService configService) {
+    public GlpiConnectorController(
+            GlpiConnectorConfigService configService,
+            GlpiConnectionTester connectionTester) {
         this.configService = configService;
+        this.connectionTester = connectionTester;
     }
 
     /** Exibe a tela de configuração do conector GLPI. */
@@ -59,6 +66,17 @@ public class GlpiConnectorController {
         configService.save(form);
         redirectAttributes.addFlashAttribute("saved", true);
         return "redirect:/settings/connectors/glpi";
+    }
+
+    /** Endpoint HTMX para testar a conexão com o GLPI (v1 ou v2) usando os dados do formulário. */
+    @PostMapping("/test")
+    public String testConnection(
+            @ModelAttribute("form") GlpiConnectorForm form,
+            Model model) {
+        GlpiProperties settings = configService.resolveSettingsForTest(form);
+        GlpiConnectionTestResult result = connectionTester.testConnection(settings);
+        model.addAttribute("testResult", result);
+        return "fragments/glpi-test-result :: result";
     }
 
     private static void populateUserModel(ParkPulseUserDetails principal, Model model) {

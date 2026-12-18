@@ -60,7 +60,7 @@
         </dependency>
         <dependency>
             <groupId>org.apache.camel.springboot</groupId>
-            <artifactId>camel-dns-starter</artifactId>
+            <artifactId>camel-vertx-websocket-starter</artifactId>
             <version>${camel.version}</version>
         </dependency>
         <dependency>

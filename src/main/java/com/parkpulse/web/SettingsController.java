@@ -4,6 +4,7 @@ import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.service.AdConnectorConfigService;
 import com.parkpulse.service.DnsConnectorConfigService;
 import com.parkpulse.service.GlpiConnectorConfigService;
+import com.parkpulse.service.MeshCentralConnectorConfigService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,14 +21,17 @@ public class SettingsController {
     private final AdConnectorConfigService configService;
     private final GlpiConnectorConfigService glpiConfigService;
     private final DnsConnectorConfigService dnsConfigService;
+    private final MeshCentralConnectorConfigService meshCentralConfigService;
 
     public SettingsController(
             AdConnectorConfigService configService,
             GlpiConnectorConfigService glpiConfigService,
-            DnsConnectorConfigService dnsConfigService) {
+            DnsConnectorConfigService dnsConfigService,
+            MeshCentralConnectorConfigService meshCentralConfigService) {
         this.configService = configService;
         this.glpiConfigService = glpiConfigService;
         this.dnsConfigService = dnsConfigService;
+        this.meshCentralConfigService = meshCentralConfigService;
     }
 
     /** Redireciona a raiz de configurações para o catálogo de conectores. */
@@ -51,6 +55,8 @@ public class SettingsController {
         boolean glpiConfigured = glpiForm.getBaseUrl() != null && !glpiForm.getBaseUrl().isBlank();
         DnsConnectorForm dnsForm = dnsConfigService.getForm();
         boolean dnsConfigured = dnsForm.getServer() != null && !dnsForm.getServer().isBlank();
+        MeshCentralConnectorForm meshForm = meshCentralConfigService.getForm();
+        boolean meshConfigured = meshForm.getUrl() != null && !meshForm.getUrl().isBlank();
         model.addAttribute("activeNav", "settings");
         model.addAttribute("activeSettingsTab", "connectors");
         model.addAttribute("adConfig", adForm);
@@ -59,6 +65,8 @@ public class SettingsController {
         model.addAttribute("glpiConfigured", glpiConfigured);
         model.addAttribute("dnsConfig", dnsForm);
         model.addAttribute("dnsConfigured", dnsConfigured);
+        model.addAttribute("meshConfig", meshForm);
+        model.addAttribute("meshConfigured", meshConfigured);
         return "pages/settings-connectors";
     }
 }

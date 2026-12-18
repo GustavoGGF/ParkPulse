@@ -81,4 +81,45 @@ class MeshCentralResponseParserTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Invalid JSON");
     }
+
+    @Test
+    void shouldHandleEdgeCasesInNodeFieldsAndTimestamps() {
+        String json = """
+                {
+                  "action": "nodes",
+                  "nodes": {
+                    "mesh//edge": [
+                      "not-an-object",
+                      {
+                        "_id": "node//edge1",
+                        "name": "   ",
+                        "host": "edge-01.corp.local",
+                        "osdesc": null,
+                        "lastconnect": 0
+                      },
+                      {
+                        "_id": "node//edge2",
+                        "name": "edge-02",
+                        "lastconnect": "not-a-date"
+                      },
+                      {
+                        "_id": "node//edge3",
+                        "name": "edge-03",
+                        "lastconnect": "   "
+                      }
+                    ]
+                  }
+                }
+                """;
+
+        List<MeshCentralNodeEntry> entries = parser.parseNodes(json);
+
+        assertThat(entries).hasSize(3);
+        assertThat(entries.get(0).name()).isNull();
+        assertThat(entries.get(0).host()).isEqualTo("edge-01.corp.local");
+        assertThat(entries.get(0).online()).isFalse();
+        assertThat(entries.get(0).lastConnect()).isNull();
+        assertThat(entries.get(1).lastConnect()).isNull();
+        assertThat(entries.get(2).lastConnect()).isNull();
+    }
 }

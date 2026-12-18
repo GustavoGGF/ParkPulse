@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: html(pageTitle='Configurar MeshCentral', content=~{::main})}">
+<body>
+<main class="min-h-screen">
+    <header th:replace="~{fragments/navbar :: header('settings', ${username}, ${role})}"></header>
+
+    <div class="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10 lg:flex-row">
+        <aside th:replace="~{fragments/settings-sidebar :: sidebar('connectors')}"></aside>
+
+        <section class="min-w-0 flex-1 space-y-6">
+            <div>
+                <a th:href="@{/settings/connectors}" class="text-xs font-medium text-emerald-400 hover:text-emerald-300">
+                    ← Voltar para Conectores
+                </a>
+                <h1 class="mt-2 text-2xl font-bold tracking-tight text-white">MeshCentral (WebSocket)</h1>
+                <p class="mt-1 text-sm text-slate-400">
+                    Configure a URL WebSocket e as credenciais para coleta de status online/offline dos agentes.
+                </p>
+            </div>
+
+            <div th:if="${saved}"
+                 class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+                Configuração do MeshCentral salva com sucesso.
+            </div>
+
+            <form th:action="@{/settings/connectors/meshcentral}" th:object="${form}" method="post"
+                  class="space-y-6 rounded-xl border border-slate-800 bg-slate-900/60 p-6">
+                <label class="flex items-center gap-3">
+                    <input type="checkbox" th:field="*{enabled}"
+                           class="h-4 w-4 rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-emerald-500"/>
+                    <span class="text-sm font-medium text-slate-200">Habilitar conector MeshCentral</span>
+                </label>
+
+                <div>
+                    <label for="url" class="block text-sm font-medium text-slate-300">URL WebSocket</label>
+                    <input id="url" type="text" th:field="*{url}" placeholder="wss://mesh.empresa.com/control.ashx"
+                           class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"/>
+                    <p th:if="${#fields.hasErrors('url')}" th:errors="*{url}" class="mt-1 text-xs text-rose-400"></p>
+                </div>
+
+                <div>
+                    <label for="authToken" class="block text-sm font-medium text-slate-300">Token de Autenticação</label>
+                    <input id="authToken" type="password" th:field="*{authToken}"
+                           th:placeholder="*{hasAuthToken} ? '•••••••• (salvo — deixe em branco para manter)' : 'Opcional se usar usuário/senha'"
+                           class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"/>
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="username" class="block text-sm font-medium text-slate-300">Usuário</label>
+                        <input id="username" type="text" th:field="*{username}" placeholder="parkpulse-reader"
+                               class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"/>
+                    </div>
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-slate-300">Senha</label>
+                        <input id="password" type="password" th:field="*{password}"
+                               th:placeholder="*{hasPassword} ? '•••••••• (salva — deixe em branco para manter)' : 'Opcional se usar token'"
+                               class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"/>
+                    </div>
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="connectTimeoutMs" class="block text-sm font-medium text-slate-300">Timeout de Conexão (ms)</label>
+                        <input id="connectTimeoutMs" type="number" th:field="*{connectTimeoutMs}"
+                               class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"/>
+                        <p th:if="${#fields.hasErrors('connectTimeoutMs')}" th:errors="*{connectTimeoutMs}" class="mt-1 text-xs text-rose-400"></p>
+                    </div>
+                    <div>
+                        <label for="readTimeoutMs" class="block text-sm font-medium text-slate-300">Timeout de Leitura (ms)</label>
+                        <input id="readTimeoutMs" type="number" th:field="*{readTimeoutMs}"
+                               class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"/>
+                        <p th:if="${#fields.hasErrors('readTimeoutMs')}" th:errors="*{readTimeoutMs}" class="mt-1 text-xs text-rose-400"></p>
+                    </div>
+                </div>
+
+                <div id="meshcentral-test-result"></div>
+
+                <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-800 pt-4">
+                    <button type="button"
+                            hx-post="/settings/connectors/meshcentral/test"
+                            hx-include="closest form"
+                            hx-target="#meshcentral-test-result"
+                            hx-swap="outerHTML"
+                            class="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700">
+                        Testar Conexão
+                    </button>
+                    <button type="submit"
+                            class="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400">
+                        Salvar Configuração
+                    </button>
+                </div>
+            </form>
+        </section>
+    </div>
+</main>
+</body>
+</html>

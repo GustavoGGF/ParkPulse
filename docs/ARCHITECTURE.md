@@ -89,6 +89,8 @@ Cada fonte externa é implementada como uma `RouteBuilder` isolada que publica o
 - **No DNS, fora do AD:** registro DNS possivelmente órfão.
 - **Sem agente MeshCentral:** máquina presente no AD/GLPI sem cobertura de acesso remoto.
 - **Desativada no AD, ativa no GLPI/MeshCentral:** divergência de ciclo de vida / descomissionamento incompleto.
+- **DNS duplicado (mesmo IP):** computadores diferentes compartilhando o mesmo endereço IP em registros DNS.
+- **DNS inalterado (`> 90 dias`):** registro DNS sem atualização há mais de 90 dias (limiar configurável).
 
 ---
 

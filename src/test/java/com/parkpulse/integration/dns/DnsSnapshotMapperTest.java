@@ -96,4 +96,22 @@ class DnsSnapshotMapperTest {
 
         assertThat(snapshot.rawPayload()).contains("\"error\":\"DNS timeout\"");
     }
+
+    @Test
+    void includesDnsTimestampInPayloadWhenPresent() {
+        Instant ts = Instant.parse("2026-12-08T13:51:00Z");
+        DnsLookupResult result = new DnsLookupResult(
+                "ws-ts",
+                "ws-ts.corp.local",
+                List.of("10.1.1.25"),
+                List.of("ws-ts.corp.local"),
+                false,
+                "RESOLVED",
+                null,
+                ts);
+
+        AssetSnapshot snapshot = mapper.toSnapshot(result);
+
+        assertThat(snapshot.rawPayload()).contains("\"dnsTimestamp\":\"2026-12-08T13:51:00Z\"");
+    }
 }

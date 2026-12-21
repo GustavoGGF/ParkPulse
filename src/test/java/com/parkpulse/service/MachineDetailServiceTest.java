@@ -1,21 +1,31 @@
 package com.parkpulse.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.parkpulse.domain.DivergenceType;
 import com.parkpulse.domain.InactivityBand;
 import com.parkpulse.domain.Machine;
 import com.parkpulse.domain.SourceRecord;
 import com.parkpulse.domain.SourceType;
+import com.parkpulse.integration.dns.DnsLookupResult;
+import com.parkpulse.integration.dns.DnsMachineLookupService;
+import com.parkpulse.integration.dns.DnsProperties;
+import com.parkpulse.integration.dns.DnsSnapshotMapper;
+import com.parkpulse.integration.model.AssetSnapshot;
+import com.parkpulse.repository.MachineRepository;
 import com.parkpulse.repository.SourceRecordRepository;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -28,20 +38,55 @@ class MachineDetailServiceTest {
     @Mock
     private SourceRecordRepository sourceRecordRepository;
 
-    @InjectMocks
+    @Mock
+    private MachineRepository machineRepository;
+
+    @Mock
+    private DnsConnectorConfigService dnsConnectorConfigService;
+
+    @Mock
+    private DnsMachineLookupService dnsMachineLookupService;
+
+    @Mock
+    private ReconciliationService reconciliationService;
+
     private MachineDetailService machineDetailService;
 
+    @BeforeEach
+    void setUp() {
+        ObjectMapper objectMapper = new ObjectMapper();
+        DnsSnapshotMapper snapshotMapper = new DnsSnapshotMapper(
+                objectMapper, Clock.fixed(Instant.parse("2026-12-21T10:00:00Z"), ZoneOffset.UTC));
+        machineDetailService = new MachineDetailService(
+                divergenceDetectionService,
+                sourceRecordRepository,
+                machineRepository,
+                dnsConnectorConfigService,
+                dnsMachineLookupService,
+                snapshotMapper,
+                reconciliationService,
+                new DnsPayloadIpExtractor(objectMapper),
+                objectMapper);
+    }
+
     @Test
-    void findDetailReturnsLatestRecordPerSource() {
+    void findDetailReturnsLatestRecordPerSourceAndParsesDnsSummary() {
         Instant t1 = Instant.parse("2026-12-20T10:00:00Z");
         Instant t2 = Instant.parse("2026-12-21T10:00:00Z");
+        Instant dnsTs = Instant.parse("2026-12-08T13:51:00Z");
         Machine machine = new Machine("PC-01", "PC-01", InactivityBand.WARNING, t1);
         MachineDivergence md = new MachineDivergence(
                 machine, Set.of(SourceType.AD, SourceType.DNS), Set.of(DivergenceType.IN_AD_MISSING_GLPI));
 
         SourceRecord oldAd = new SourceRecord(machine, SourceType.AD, "DISABLED", t1, "{\"old\":true}", t1);
         SourceRecord newAd = new SourceRecord(machine, SourceType.AD, "ACTIVE", t2, "{\"new\":true}", t2);
-        SourceRecord dns = new SourceRecord(machine, SourceType.DNS, "ACTIVE", t2, "{\"ip\":\"10.0.0.1\"}", t2);
+        SourceRecord dns = new SourceRecord(
+                machine,
+                SourceType.DNS,
+                "RESOLVED",
+                t2,
+                "{\"ip\":\"10.0.0.1\",\"dnsTimestamp\":\"2026-12-08T13:51:00Z\"}",
+                t2);
 
         when(divergenceDetectionService.detectForMachine(1L)).thenReturn(Optional.of(md));
         when(sourceRecordRepository.findByMachineId(1L)).thenReturn(List.of(oldAd, newAd, dns));
@@ -53,6 +98,10 @@ class MachineDetailServiceTest {
         assertThat(result.get().recordFor(SourceType.AD)).isSameAs(newAd);
         assertThat(result.get().recordFor(SourceType.DNS)).isSameAs(dns);
         assertThat(result.get().recordFor(SourceType.GLPI)).isNull();
+        assertThat(result.get().dnsSummary()).isNotNull();
+        assertThat(result.get().dnsSummary().ips()).containsExactly("10.0.0.1");
+        assertThat(result.get().dnsSummary().dnsTimestamp()).isEqualTo(dnsTs);
+        assertThat(result.get().dnsSummary().status()).isEqualTo("RESOLVED");
     }
 
     @Test
@@ -60,5 +109,35 @@ class MachineDetailServiceTest {
         when(divergenceDetectionService.detectForMachine(99L)).thenReturn(Optional.empty());
 
         assertThat(machineDetailService.findDetail(99L)).isEmpty();
+    }
+
+    @Test
+    void refreshDnsLooksUpReconcilesAndReturnsUpdatedDetail() {
+        Instant now = Instant.parse("2026-12-21T10:00:00Z");
+        Instant dnsTs = Instant.parse("2026-12-08T13:51:00Z");
+        Machine machine = new Machine("PC-01", "PC-01", InactivityBand.ACTIVE, now);
+        DnsProperties props = new DnsProperties(true, "10.1.1.1", 53, "corp.local", null, 3000);
+        DnsLookupResult lookupResult = new DnsLookupResult(
+                "PC-01", "PC-01.corp.local", List.of("10.1.1.50"), List.of("pc-01.corp.local"),
+                false, "RESOLVED", null, dnsTs);
+        MachineDivergence md = new MachineDivergence(machine, Set.of(SourceType.DNS), Set.of());
+
+        when(machineRepository.findById(1L)).thenReturn(Optional.of(machine));
+        when(dnsConnectorConfigService.resolveRuntimeSettings()).thenReturn(Optional.of(props));
+        when(dnsMachineLookupService.lookupMachine(machine, props)).thenReturn(lookupResult);
+        when(divergenceDetectionService.detectForMachine(1L)).thenReturn(Optional.of(md));
+        when(sourceRecordRepository.findByMachineId(1L)).thenReturn(List.of());
+
+        Optional<MachineDetail> result = machineDetailService.refreshDns(1L);
+
+        assertThat(result).isPresent();
+        verify(reconciliationService).reconcile(org.mockito.ArgumentMatchers.any(AssetSnapshot.class));
+    }
+
+    @Test
+    void refreshDnsReturnsEmptyWhenMachineNotFound() {
+        when(machineRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThat(machineDetailService.refreshDns(999L)).isEmpty();
     }
 }

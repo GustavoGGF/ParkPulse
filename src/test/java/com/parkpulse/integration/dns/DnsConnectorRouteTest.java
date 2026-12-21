@@ -38,7 +38,12 @@ import static org.mockito.Mockito.when;
 @UseAdviceWith
 @ImportAutoConfiguration(CamelAutoConfiguration.class)
 @SpringBootTest(
-        classes = {DnsConnectorRoute.class, DnsSnapshotMapper.class, DnsConnectorRouteTest.TestConfig.class},
+        classes = {
+            DnsConnectorRoute.class,
+            DnsMachineLookupService.class,
+            DnsSnapshotMapper.class,
+            DnsConnectorRouteTest.TestConfig.class
+        },
         properties = {
             "camel.springboot.main-run-controller=false"
         })
@@ -83,6 +88,9 @@ class DnsConnectorRouteTest {
 
     @MockitoBean
     private DnsLookupClient lookupClient;
+
+    @MockitoBean
+    private AdDnsTimestampClient adDnsTimestampClient;
 
     @MockitoBean
     private MachineRepository machineRepository;

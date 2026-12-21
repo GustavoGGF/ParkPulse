@@ -2,8 +2,10 @@ package com.parkpulse.web;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -18,9 +20,11 @@ import com.parkpulse.domain.SourceType;
 import com.parkpulse.domain.UserRole;
 import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.security.SecurityConfig;
+import com.parkpulse.service.DnsRecordSummary;
 import com.parkpulse.service.MachineDetail;
 import com.parkpulse.service.MachineDetailService;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -74,6 +78,27 @@ class MachineDetailControllerTest {
 
         mockMvc.perform(get("/machines/999").with(user(viewer())))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void checkDnsEndpointReturnsUpdatedDnsCardFragment() throws Exception {
+        Instant now = Instant.parse("2026-12-21T10:00:00Z");
+        Instant dnsTs = Instant.parse("2026-12-08T13:51:00Z");
+        Machine machine = new Machine("PC-FIN-01", "PC-FIN-01", InactivityBand.ACTIVE, now);
+        ReflectionTestUtils.setField(machine, "id", 10L);
+        SourceRecord dns = new SourceRecord(
+                machine, SourceType.DNS, "RESOLVED", now, "{\"ip\":\"10.1.1.50\"}", now);
+        DnsRecordSummary summary = new DnsRecordSummary(List.of("10.1.1.50"), dnsTs, "RESOLVED", null);
+        MachineDetail detail = new MachineDetail(
+                machine, Set.of(), Map.of(SourceType.DNS, dns), summary);
+
+        when(machineDetailService.refreshDns(10L)).thenReturn(Optional.of(detail));
+
+        mockMvc.perform(post("/machines/10/dns-check").with(user(viewer())).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("fragments/machine-dns-card :: dnsCard"))
+                .andExpect(content().string(containsString("10.1.1.50")))
+                .andExpect(content().string(containsString("RESOLVED")));
     }
 
     private ParkPulseUserDetails viewer() {

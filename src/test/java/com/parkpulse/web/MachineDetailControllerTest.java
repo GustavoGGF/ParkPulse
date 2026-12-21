@@ -1,6 +1,7 @@
 package com.parkpulse.web;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -64,12 +65,23 @@ class MachineDetailControllerTest {
 
         when(machineDetailService.findDetail(10L)).thenReturn(Optional.of(detail));
 
-        mockMvc.perform(get("/machines/10").with(user(viewer())))
+        String html = mockMvc.perform(get("/machines/10").with(user(viewer())))
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/machine-detail"))
                 .andExpect(content().string(containsString("PC-FIN-01")))
                 .andExpect(content().string(containsString("Win11")))
-                .andExpect(content().string(containsString("Ausente nesta fonte")));
+                .andExpect(content().string(containsString("Ausente nesta fonte")))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        assertEquals(1, countOccurrences(html, "id=\"dns-source-card\""));
+        assertEquals(1, countOccurrences(html, "Verificar DNS"));
+        assertEquals(4, countOccurrences(html, "<article"));
+    }
+
+    private int countOccurrences(String text, String target) {
+        return text.split(java.util.regex.Pattern.quote(target), -1).length - 1;
     }
 
     @Test

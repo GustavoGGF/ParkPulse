@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Duplicate DNS cards on machine detail page (`0.18.1-SNAPSHOT`): wrapped `th:replace="~{fragments/machine-dns-card :: dnsCard}"` in a parent `<th:block th:if="${source.name() == 'DNS'}">` in `pages/machine-detail.html` so Thymeleaf evaluates the condition before fragment replacement, and added regression assertions in `MachineDetailControllerTest`.
+
 ### Added
 - Hybrid DNS IP and AD `createTimeStamp` verification on machine detail (`0.18.0-SNAPSHOT`, #30): `AdDnsTimestampClient`, `JndiAdDnsTimestampClient` (LDAP query against `CN=MicrosoftDNS,DC=DomainDnsZones,<domainDn>`), `DnsMachineLookupService`, `DnsRecordSummary`, `MachineDetailService.refreshDns()`, `POST /machines/{id}/dns-check`, `fragments/machine-dns-card.html` with HTMX refresh & initial auto-load, and updated unit/MockMvc tests.
 - Manual async sync trigger & `SyncRun` history UI (`0.17.0-SNAPSHOT`, #14): `SyncController` (`/sync`, `POST /sync/trigger` via `ProducerTemplate.asyncSendBody("direct:sync-all", null)`, `GET /sync/history`), `ROLE_ADMIN` restriction in `SecurityConfig`, `SyncRunService.findRecentRuns()`, `pages/sync.html` & `fragments/sync-panel.html` with conditional HTMX polling, navbar link, and `@WebMvcTest` suite.

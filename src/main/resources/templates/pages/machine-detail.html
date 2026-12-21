@@ -72,8 +72,9 @@
         <h2 class="mt-8 text-base font-semibold text-white">Registros por Fonte (Lado a Lado)</h2>
         <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <th:block th:each="source : ${displaySources}" th:with="rec=${detail.recordFor(source)}">
-                <article th:if="${source.name() == 'DNS'}"
-                         th:replace="~{fragments/machine-dns-card :: dnsCard}"></article>
+                <th:block th:if="${source.name() == 'DNS'}">
+                    <article th:replace="~{fragments/machine-dns-card :: dnsCard}"></article>
+                </th:block>
                 <article th:unless="${source.name() == 'DNS'}"
                          class="rounded-xl border p-5"
                          th:classappend="${rec != null ? ' border-slate-800 bg-slate-900/70' : ' border-dashed border-slate-800 bg-slate-900/30'}">

@@ -1,5 +1,6 @@
 package com.parkpulse.integration.dns;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -12,6 +13,7 @@ import java.util.List;
  * @param orphan indica possível registro órfão ou divergência entre {@code A} e {@code PTR}
  * @param status status textual da consulta ({@code RESOLVED}, {@code NOT_FOUND}, {@code TIMEOUT}, {@code ORPHAN_PTR}, {@code ERROR})
  * @param errorMessage mensagem de erro ou timeout, quando aplicável
+ * @param dnsTimestamp timestamp de criação ({@code createTimeStamp}) do nó DNS no Active Directory, quando disponível
  */
 public record DnsLookupResult(
         String queriedHostname,
@@ -20,7 +22,19 @@ public record DnsLookupResult(
         List<String> ptrHostnames,
         boolean orphan,
         String status,
-        String errorMessage) {
+        String errorMessage,
+        Instant dnsTimestamp) {
+
+    public DnsLookupResult(
+            String queriedHostname,
+            String fqdn,
+            List<String> resolvedIps,
+            List<String> ptrHostnames,
+            boolean orphan,
+            String status,
+            String errorMessage) {
+        this(queriedHostname, fqdn, resolvedIps, ptrHostnames, orphan, status, errorMessage, null);
+    }
 
     public DnsLookupResult {
         resolvedIps = resolvedIps == null ? List.of() : List.copyOf(resolvedIps);

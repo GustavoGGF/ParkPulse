@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<article th:fragment="dnsCard"
+         id="dns-source-card"
+         class="rounded-xl border p-5"
+         th:classappend="${rec != null ? ' border-slate-800 bg-slate-900/70' : ' border-dashed border-slate-800 bg-slate-900/30'}"
+         th:attr="hx-post=${autoLoadDns} ? @{/machines/{id}/dns-check(id=${detail.machine.id})} : null,
+                  hx-trigger=${autoLoadDns} ? 'load' : null,
+                  hx-target=${autoLoadDns} ? '#dns-source-card' : null,
+                  hx-swap=${autoLoadDns} ? 'outerHTML' : null">
+    <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+            <h3 class="text-sm font-semibold text-white">DNS</h3>
+            <button type="button"
+                    th:attr="hx-post=@{/machines/{id}/dns-check(id=${detail.machine.id})}"
+                    hx-target="#dns-source-card"
+                    hx-swap="outerHTML"
+                    hx-indicator="#dns-check-spinner"
+                    class="rounded-md border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-300 transition hover:border-emerald-500/50 hover:text-emerald-300">
+                Verificar DNS
+            </button>
+            <span id="dns-check-spinner" class="htmx-indicator text-[11px] text-emerald-300">Consultando...</span>
+        </div>
+        <span th:if="${rec != null}"
+              class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300"
+              th:text="${detail.dnsSummary != null and detail.dnsSummary.status != null ? detail.dnsSummary.status : (rec.sourceStatus ?: 'PRESENT')}">RESOLVED</span>
+        <span th:unless="${rec != null}"
+              class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-400">
+            Ausente nesta fonte
+        </span>
+    </div>
+
+    <dl class="mt-4 grid grid-cols-2 gap-3 text-xs text-slate-400">
+        <div>
+            <dt>IP no DNS</dt>
+            <dd class="mt-0.5 font-mono text-slate-200"
+                th:text="${detail.dnsSummary != null and !detail.dnsSummary.ips.empty ? #strings.listJoin(detail.dnsSummary.ips, ', ') : '-'}">-</dd>
+        </div>
+        <div>
+            <dt>Timestamp DNS</dt>
+            <dd class="mt-0.5 text-slate-200">
+                <span th:if="${detail.dnsSummary != null and detail.dnsSummary.dnsTimestamp != null}"
+                      th:text="${#temporals.format(detail.dnsSummary.dnsTimestamp, 'dd/MM/yyyy HH:mm')}">21/12/2026 08:00</span>
+                <span th:unless="${detail.dnsSummary != null and detail.dnsSummary.dnsTimestamp != null}">-</span>
+            </dd>
+        </div>
+    </dl>
+
+    <div th:if="${rec != null}" class="mt-3 space-y-3 text-xs">
+        <dl class="grid grid-cols-2 gap-3 text-slate-400">
+            <div>
+                <dt>Último contato</dt>
+                <dd class="mt-0.5 text-slate-200">
+                    <span th:if="${rec.lastSeenAt != null}"
+                          th:text="${#temporals.format(rec.lastSeenAt, 'dd/MM/yyyy HH:mm')}">-</span>
+                    <span th:unless="${rec.lastSeenAt != null}">-</span>
+                </dd>
+            </div>
+            <div>
+                <dt>Atualizado em</dt>
+                <dd class="mt-0.5 text-slate-200">
+                    <span th:if="${rec.updatedAt != null}"
+                          th:text="${#temporals.format(rec.updatedAt, 'dd/MM/yyyy HH:mm')}">-</span>
+                    <span th:unless="${rec.updatedAt != null}">-</span>
+                </dd>
+            </div>
+        </dl>
+        <div>
+            <p class="mb-1 text-slate-400">Payload bruto</p>
+            <pre class="max-h-60 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-slate-300"
+                 th:text="${rec.rawPayload}">{}</pre>
+        </div>
+    </div>
+
+    <p th:unless="${rec != null}" class="mt-4 text-xs text-slate-500">
+        Nenhum registro encontrado para esta máquina na fonte informada.
+    </p>
+</article>
+</body>
+</html>

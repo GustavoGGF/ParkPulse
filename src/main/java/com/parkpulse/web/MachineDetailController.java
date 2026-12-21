@@ -11,6 +11,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Controlador MVC para visualização detalhada dos registros por fonte de uma máquina. */
@@ -40,6 +41,19 @@ public class MachineDetailController {
         model.addAttribute("activeNav", "divergences");
         model.addAttribute("detail", detail);
         model.addAttribute("displaySources", DISPLAY_SOURCES);
+        model.addAttribute("autoLoadDns", detail.recordFor(SourceType.DNS) == null);
         return "pages/machine-detail";
+    }
+
+    /** Executa verificação DNS/AD sob demanda via HTMX e retorna apenas o card DNS atualizado. */
+    @PostMapping("/machines/{id}/dns-check")
+    public String checkDns(@PathVariable Long id, Model model) {
+        MachineDetail detail = machineDetailService.refreshDns(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Machine not found"));
+
+        model.addAttribute("detail", detail);
+        model.addAttribute("rec", detail.recordFor(SourceType.DNS));
+        model.addAttribute("autoLoadDns", false);
+        return "fragments/machine-dns-card :: dnsCard";
     }
 }

@@ -71,51 +71,54 @@
 
         <h2 class="mt-8 text-base font-semibold text-white">Registros por Fonte (Lado a Lado)</h2>
         <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <article th:each="source : ${displaySources}"
-                     th:with="rec=${detail.recordFor(source)}"
-                     class="rounded-xl border p-5"
-                     th:classappend="${rec != null ? ' border-slate-800 bg-slate-900/70' : ' border-dashed border-slate-800 bg-slate-900/30'}">
-                <div class="flex items-center justify-between gap-3">
-                    <h3 class="text-sm font-semibold text-white" th:text="${source.name()}">AD</h3>
-                    <span th:if="${rec != null}"
-                          class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300"
-                          th:text="${rec.sourceStatus ?: 'PRESENT'}">ACTIVE</span>
-                    <span th:unless="${rec != null}"
-                          class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-400">
-                        Ausente nesta fonte
-                    </span>
-                </div>
-
-                <div th:if="${rec != null}" class="mt-4 space-y-3 text-xs">
-                    <dl class="grid grid-cols-2 gap-3 text-slate-400">
-                        <div>
-                            <dt>Último contato</dt>
-                            <dd class="mt-0.5 text-slate-200">
-                                <span th:if="${rec.lastSeenAt != null}"
-                                      th:text="${#temporals.format(rec.lastSeenAt, 'dd/MM/yyyy HH:mm')}">-</span>
-                                <span th:unless="${rec.lastSeenAt != null}">-</span>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Atualizado em</dt>
-                            <dd class="mt-0.5 text-slate-200">
-                                <span th:if="${rec.updatedAt != null}"
-                                      th:text="${#temporals.format(rec.updatedAt, 'dd/MM/yyyy HH:mm')}">-</span>
-                                <span th:unless="${rec.updatedAt != null}">-</span>
-                            </dd>
-                        </div>
-                    </dl>
-                    <div>
-                        <p class="mb-1 text-slate-400">Payload bruto</p>
-                        <pre class="max-h-60 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-slate-300"
-                             th:text="${rec.rawPayload}">{}</pre>
+            <th:block th:each="source : ${displaySources}" th:with="rec=${detail.recordFor(source)}">
+                <article th:if="${source.name() == 'DNS'}"
+                         th:replace="~{fragments/machine-dns-card :: dnsCard}"></article>
+                <article th:unless="${source.name() == 'DNS'}"
+                         class="rounded-xl border p-5"
+                         th:classappend="${rec != null ? ' border-slate-800 bg-slate-900/70' : ' border-dashed border-slate-800 bg-slate-900/30'}">
+                    <div class="flex items-center justify-between gap-3">
+                        <h3 class="text-sm font-semibold text-white" th:text="${source.name()}">AD</h3>
+                        <span th:if="${rec != null}"
+                              class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300"
+                              th:text="${rec.sourceStatus ?: 'PRESENT'}">ACTIVE</span>
+                        <span th:unless="${rec != null}"
+                              class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-400">
+                            Ausente nesta fonte
+                        </span>
                     </div>
-                </div>
 
-                <p th:unless="${rec != null}" class="mt-4 text-xs text-slate-500">
-                    Nenhum registro encontrado para esta máquina na fonte informada.
-                </p>
-            </article>
+                    <div th:if="${rec != null}" class="mt-4 space-y-3 text-xs">
+                        <dl class="grid grid-cols-2 gap-3 text-slate-400">
+                            <div>
+                                <dt>Último contato</dt>
+                                <dd class="mt-0.5 text-slate-200">
+                                    <span th:if="${rec.lastSeenAt != null}"
+                                          th:text="${#temporals.format(rec.lastSeenAt, 'dd/MM/yyyy HH:mm')}">-</span>
+                                    <span th:unless="${rec.lastSeenAt != null}">-</span>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Atualizado em</dt>
+                                <dd class="mt-0.5 text-slate-200">
+                                    <span th:if="${rec.updatedAt != null}"
+                                          th:text="${#temporals.format(rec.updatedAt, 'dd/MM/yyyy HH:mm')}">-</span>
+                                    <span th:unless="${rec.updatedAt != null}">-</span>
+                                </dd>
+                            </div>
+                        </dl>
+                        <div>
+                            <p class="mb-1 text-slate-400">Payload bruto</p>
+                            <pre class="max-h-60 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-slate-300"
+                                 th:text="${rec.rawPayload}">{}</pre>
+                        </div>
+                    </div>
+
+                    <p th:unless="${rec != null}" class="mt-4 text-xs text-slate-500">
+                        Nenhum registro encontrado para esta máquina na fonte informada.
+                    </p>
+                </article>
+            </th:block>
         </div>
     </section>
 </main>

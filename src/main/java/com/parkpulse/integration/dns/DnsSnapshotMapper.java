@@ -61,6 +61,9 @@ public class DnsSnapshotMapper {
         payload.put("ptrHostnames", result.ptrHostnames());
         payload.put("orphan", result.orphan());
         payload.put("status", result.status());
+        if (result.dnsTimestamp() != null) {
+            payload.put("dnsTimestamp", result.dnsTimestamp().toString());
+        }
         if (result.errorMessage() != null && !result.errorMessage().isBlank()) {
             payload.put("error", result.errorMessage());
         }

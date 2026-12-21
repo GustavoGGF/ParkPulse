@@ -94,7 +94,7 @@ Executado após `UsernamePasswordAuthenticationFilter`. Quando o usuário autent
 | Método | URL | Acesso | O que faz | O que enviar | O que retorna |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/machines/{id}` | Autenticado | Exibe os `SourceRecord` da máquina lado a lado (`AD`, `DNS`, `GLPI`, `MESHCENTRAL`). | Path: `id` (`Long`). | `pages/machine-detail` (`username`, `role`, `activeNav="divergences"`, `detail`, `displaySources`, `autoLoadDns`). **`404 Not Found`** se não existir. |
-| `POST` | `/machines/{id}/dns-check` **(HTMX)** | Autenticado | Executa verificação DNS/AD sob demanda e atualiza o registro DNS da máquina. | Path: `id` (`Long`), `_csrf`. | `fragments/machine-dns-card :: dnsCard` (`detail`, `rec`, `autoLoadDns=false`). **`404 Not Found`** se não existir. |
+| `POST` | `/machines/{id}/dns-check` **(HTMX)** | Autenticado | Resolve `A`/`PTR` e consulta o timestamp DNS no AD (`dnsRecord` `dwTimeStamp` com fallback para `whenChanged`/`createTimeStamp`/`whenCreated` em `DomainDnsZones`, `ForestDnsZones` e `CN=System`), atualizando o registro DNS da máquina. | Path: `id` (`Long`), `_csrf`. | `fragments/machine-dns-card :: dnsCard` (`detail`, `rec`, `autoLoadDns=false`). **`404 Not Found`** se não existir. |
 
 ### 3.5 Sincronização (`SyncController`)
 

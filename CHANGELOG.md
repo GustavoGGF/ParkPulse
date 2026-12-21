@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-21
+
+### Fixed
+- Added missing branch-coverage tests in `GlpiConnectorRouteTest`, `MeshCentralConnectorRouteTest`, and `ReconciliationServiceTest` to restore JaCoCo branch coverage above the 75% quality gate (`mvn verify`).
+- Enforced `mvn verify` (JaCoCo gate) and `git diff --stat` production-to-test parity in `AGENTS.md` and `.agents/rules/agent-parkpulse-orchestrator.md`.
+
+## [1.1.3] - 2026-12-21
+
+### Added
+- Safe post-sync pruning (`ReconciliationService.pruneStaleSourceRecords` with anti-wipeout guard) added to `GlpiConnectorRoute` (V1/V2) and `MeshCentralConnectorRoute`.
+- Final `direct:sync-cleanup` (`sync-cleanup-stage`) stage in `SyncOrchestratorRoute` invoking `ReconciliationService.cleanupOrphanMachines()` after `direct:sync-primary` and `direct:sync-secondary` to remove any machine left with zero source records.
+
+### Fixed
+- Added Flyway migration `V8__cleanup_empty_dns_records_and_orphan_machines.sql` to clean up legacy `DNS` (`NOT_FOUND`, `TIMEOUT`, `ERROR`) records and orphan machines with zero sources automatically on startup.
+
 ## [1.1.2] - 2026-12-21
 
 ### Fixed

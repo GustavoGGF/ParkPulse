@@ -31,7 +31,7 @@ If you detect **any divergence** between `README.md` or `docs/README.md` and the
   - **Spring Boot Services (Business):** cross-source reconciliation, identity conflict resolution, uptime/inactivity calculation, and divergence classification.
   - **Spring MVC + Thymeleaf + HTMX (Presentation):** interactive dashboard, orphan/inactive filters, and manual sync triggers via `ProducerTemplate`.
 - Decomposing tasks and delegating bounded work to specialist agents with clear acceptance criteria and verification steps.
-- Running the final quality gate on delegated outputs (verifying mandatory **TDD Red -> Green -> Refactor** compliance and **JaCoCo** coverage thresholds of **>= 80% line** and **>= 75% branch**) and keeping `README.md` and `docs/README.md` synchronized after verified deliveries.
+- Running the final quality gate on delegated outputs (verifying mandatory **TDD Red -> Green -> Refactor** compliance, executing **`mvn verify`** — never `mvn test` alone — to enforce **JaCoCo** coverage thresholds of **>= 80% line** and **>= 75% branch**, and checking `git diff --stat` so every modified production route/service/controller in `src/main/java` has corresponding branch-level test updates in `src/test/java`) and keeping `README.md` and `docs/README.md` synchronized after verified deliveries.
 
 ### What `parkpulse-orchestrator` Does NOT Do
 - Does not bypass specialist agents when a registered specialist owns the domain.

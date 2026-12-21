@@ -4,8 +4,12 @@ import com.parkpulse.domain.SourceType;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
 import com.parkpulse.integration.orchestration.SyncSourceEndpoint;
 import com.parkpulse.service.GlpiConnectorConfigService;
+import com.parkpulse.service.ReconciliationResult;
+import com.parkpulse.service.ReconciliationService;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.apache.camel.Exchange;
 import org.apache.camel.builder.RouteBuilder;
 import org.slf4j.Logger;
@@ -44,18 +48,22 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
     public static final String PROP_RANGE = "glpiRange";
     public static final String PROP_OFFSET = "glpiOffset";
     public static final String PROP_HAS_MORE = "glpiHasMore";
+    private static final String PROP_SEEN_MACHINE_IDS = "ParkPulseGlpiSeenMachineIds";
 
     private final GlpiConnectorConfigService configService;
     private final GlpiResponseParser responseParser;
     private final GlpiSnapshotMapper snapshotMapper;
+    private final ReconciliationService reconciliationService;
 
     public GlpiConnectorRoute(
             GlpiConnectorConfigService configService,
             GlpiResponseParser responseParser,
-            GlpiSnapshotMapper snapshotMapper) {
+            GlpiSnapshotMapper snapshotMapper,
+            ReconciliationService reconciliationService) {
         this.configService = configService;
         this.responseParser = responseParser;
         this.snapshotMapper = snapshotMapper;
+        this.reconciliationService = reconciliationService;
     }
 
     @Override
@@ -89,6 +97,7 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
                 .end()
                 .setHeader(SyncOrchestratorRoute.HEADER_SOURCE_TYPE, constant(SourceType.GLPI))
                 .process(exchange -> {
+                    exchange.setProperty(PROP_SEEN_MACHINE_IDS, ConcurrentHashMap.newKeySet());
                     Optional<GlpiProperties> settings = configService.resolveRuntimeSettings();
                     exchange.setProperty("glpiRuntimeSettings", settings.orElse(null));
                 })
@@ -116,6 +125,7 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
                             })
                             .to(DIRECT_GLPI_PAGINATE)
                     .end()
+                    .process(this::pruneStaleGlpiRecords)
                 .end();
 
         from(DIRECT_GLPI_PAGINATE)
@@ -132,6 +142,7 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
                     .split(body())
                         .bean(snapshotMapper, "toSnapshot")
                         .to(SyncOrchestratorRoute.DIRECT_RECONCILE)
+                        .process(this::recordSeenMachineId)
                     .end()
                 .end();
 
@@ -143,8 +154,30 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
                     .split(body())
                         .bean(snapshotMapper, "toSnapshot")
                         .to(SyncOrchestratorRoute.DIRECT_RECONCILE)
+                        .process(this::recordSeenMachineId)
                     .end()
                 .end();
+    }
+
+    private void recordSeenMachineId(Exchange exchange) {
+        Object body = exchange.getIn().getBody();
+        if (body instanceof ReconciliationResult result
+                && result.machine() != null
+                && result.machine().getId() != null) {
+            @SuppressWarnings("unchecked")
+            Set<Long> seen = exchange.getProperty(PROP_SEEN_MACHINE_IDS, Set.class);
+            if (seen != null) {
+                seen.add(result.machine().getId());
+            }
+        }
+    }
+
+    private void pruneStaleGlpiRecords(Exchange exchange) {
+        @SuppressWarnings("unchecked")
+        Set<Long> seen = exchange.getProperty(PROP_SEEN_MACHINE_IDS, Set.class);
+        if (seen != null && !seen.isEmpty()) {
+            reconciliationService.pruneStaleSourceRecords(SourceType.GLPI, seen);
+        }
     }
 
     private void parseAndAdvanceOffset(Exchange exchange) {

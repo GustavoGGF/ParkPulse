@@ -147,6 +147,29 @@ class DivergenceDetectionServiceTest {
         assertThat(service.detectForMachine(999L)).isEmpty();
     }
 
+    @Test
+    void shouldFilterByHostnameAndFqdnCaseInsensitively() {
+        Machine m1 = machineWithId(30L, "PC-FIN-01", InactivityBand.ACTIVE);
+        m1.updateSecondaryIdentifiers("pc-fin-01.corp.local", null, null, NOW);
+        Machine m2 = machineWithId(31L, "PC-HR-02", InactivityBand.ACTIVE);
+        m2.updateSecondaryIdentifiers("pc-hr-02.branch.local", null, null, NOW);
+
+        when(machineRepository.findAll()).thenReturn(List.of(m1, m2));
+        when(sourceRecordRepository.findAll()).thenReturn(List.of());
+
+        List<MachineDivergence> byHostname = service.findByFilter(
+                new DivergenceFilter(null, null, null, "fin"));
+        assertThat(byHostname).extracting(i -> i.machine().getHostname()).containsExactly("PC-FIN-01");
+
+        List<MachineDivergence> byFqdn = service.findByFilter(
+                new DivergenceFilter(null, null, null, "BRANCH.LOCAL"));
+        assertThat(byFqdn).extracting(i -> i.machine().getHostname()).containsExactly("PC-HR-02");
+
+        List<MachineDivergence> blank = service.findByFilter(
+                new DivergenceFilter(null, null, null, "   "));
+        assertThat(blank).hasSize(2);
+    }
+
     private Machine machineWithId(Long id, String hostname, InactivityBand band) {
         Machine machine = new Machine(hostname, hostname, band, NOW);
         try {

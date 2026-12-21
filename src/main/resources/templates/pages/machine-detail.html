@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: html(pageTitle=${detail.machine.hostname}, content=~{::main})}">
+<body>
+<main class="min-h-screen">
+    <header th:replace="~{fragments/navbar :: header('divergences', ${username}, ${role})}"></header>
+
+    <section class="mx-auto max-w-6xl px-6 py-10">
+        <a th:href="@{/divergences}"
+           class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 transition hover:text-emerald-400">
+            <span aria-hidden="true">&larr;</span>
+            <span>Voltar para Divergências</span>
+        </a>
+
+        <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-white" th:text="${detail.machine.hostname}">PC-FIN-01</h1>
+                <p class="mt-1 text-sm text-slate-400"
+                   th:text="${detail.machine.fqdn != null and !detail.machine.fqdn.isBlank() ? detail.machine.fqdn : detail.machine.canonicalKey}">
+                    pc-fin-01.corp.local
+                </p>
+            </div>
+            <span class="inline-flex w-fit rounded-full px-3 py-1 text-xs font-semibold"
+                  th:classappend="${detail.machine.inactivityBand.name() == 'ACTIVE' ? ' border border-emerald-500/40 bg-emerald-500/15 text-emerald-300' : (detail.machine.inactivityBand.name() == 'WARNING' ? ' border border-amber-500/40 bg-amber-500/15 text-amber-300' : (detail.machine.inactivityBand.name() == 'INACTIVE' ? ' border border-orange-500/40 bg-orange-500/15 text-orange-300' : ' border border-rose-500/40 bg-rose-500/15 text-rose-300'))}"
+                  th:text="${detail.machine.inactivityBand.name()}">ACTIVE</span>
+        </div>
+
+        <div th:if="${!detail.divergences.empty}" class="mt-4 flex flex-wrap gap-2">
+            <span th:each="divergence : ${detail.divergences}"
+                  class="rounded-full border border-rose-500/40 bg-rose-500/10 px-3 py-1 text-xs font-medium text-rose-300"
+                  th:text="${divergence.name()}">IN_AD_MISSING_GLPI</span>
+        </div>
+
+        <div class="mt-6 rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+            <h2 class="text-sm font-semibold text-white">Metadados Canônicos</h2>
+            <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <div>
+                    <dt class="text-xs uppercase tracking-wide text-slate-400">Chave Canônica</dt>
+                    <dd class="mt-1 font-mono text-slate-200" th:text="${detail.machine.canonicalKey}">PC-FIN-01</dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase tracking-wide text-slate-400">FQDN</dt>
+                    <dd class="mt-1 text-slate-200" th:text="${detail.machine.fqdn ?: '-'}">-</dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase tracking-wide text-slate-400">Número de Série</dt>
+                    <dd class="mt-1 font-mono text-slate-200" th:text="${detail.machine.serialNumber ?: '-'}">-</dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase tracking-wide text-slate-400">Endereço MAC</dt>
+                    <dd class="mt-1 font-mono text-slate-200" th:text="${detail.machine.macAddress ?: '-'}">-</dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase tracking-wide text-slate-400">Primeira Visualização</dt>
+                    <dd class="mt-1 text-slate-200">
+                        <span th:if="${detail.machine.firstSeenAt != null}"
+                              th:text="${#temporals.format(detail.machine.firstSeenAt, 'dd/MM/yyyy HH:mm')}">21/12/2026 08:00</span>
+                        <span th:unless="${detail.machine.firstSeenAt != null}">-</span>
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase tracking-wide text-slate-400">Última Visualização</dt>
+                    <dd class="mt-1 text-slate-200">
+                        <span th:if="${detail.machine.lastSeenAt != null}"
+                              th:text="${#temporals.format(detail.machine.lastSeenAt, 'dd/MM/yyyy HH:mm')}">21/12/2026 08:00</span>
+                        <span th:unless="${detail.machine.lastSeenAt != null}">-</span>
+                    </dd>
+                </div>
+            </dl>
+        </div>
+
+        <h2 class="mt-8 text-base font-semibold text-white">Registros por Fonte (Lado a Lado)</h2>
+        <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <article th:each="source : ${displaySources}"
+                     th:with="rec=${detail.recordFor(source)}"
+                     class="rounded-xl border p-5"
+                     th:classappend="${rec != null ? ' border-slate-800 bg-slate-900/70' : ' border-dashed border-slate-800 bg-slate-900/30'}">
+                <div class="flex items-center justify-between gap-3">
+                    <h3 class="text-sm font-semibold text-white" th:text="${source.name()}">AD</h3>
+                    <span th:if="${rec != null}"
+                          class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300"
+                          th:text="${rec.sourceStatus ?: 'PRESENT'}">ACTIVE</span>
+                    <span th:unless="${rec != null}"
+                          class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-400">
+                        Ausente nesta fonte
+                    </span>
+                </div>
+
+                <div th:if="${rec != null}" class="mt-4 space-y-3 text-xs">
+                    <dl class="grid grid-cols-2 gap-3 text-slate-400">
+                        <div>
+                            <dt>Último contato</dt>
+                            <dd class="mt-0.5 text-slate-200">
+                                <span th:if="${rec.lastSeenAt != null}"
+                                      th:text="${#temporals.format(rec.lastSeenAt, 'dd/MM/yyyy HH:mm')}">-</span>
+                                <span th:unless="${rec.lastSeenAt != null}">-</span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Atualizado em</dt>
+                            <dd class="mt-0.5 text-slate-200">
+                                <span th:if="${rec.updatedAt != null}"
+                                      th:text="${#temporals.format(rec.updatedAt, 'dd/MM/yyyy HH:mm')}">-</span>
+                                <span th:unless="${rec.updatedAt != null}">-</span>
+                            </dd>
+                        </div>
+                    </dl>
+                    <div>
+                        <p class="mb-1 text-slate-400">Payload bruto</p>
+                        <pre class="max-h-60 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-slate-300"
+                             th:text="${rec.rawPayload}">{}</pre>
+                    </div>
+                </div>
+
+                <p th:unless="${rec != null}" class="mt-4 text-xs text-slate-500">
+                    Nenhum registro encontrado para esta máquina na fonte informada.
+                </p>
+            </article>
+        </div>
+    </section>
+</main>
+</body>
+</html>

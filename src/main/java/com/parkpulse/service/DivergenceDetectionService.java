@@ -63,13 +63,14 @@ public class DivergenceDetectionService {
                 .toList();
     }
 
-    /** Consulta divergências aplicando filtros opcionais por tipo, faixa de inatividade e fonte. */
+    /** Consulta divergências aplicando filtros opcionais por tipo, faixa de inatividade, fonte e hostname. */
     @Transactional(readOnly = true)
     public List<MachineDivergence> findByFilter(DivergenceFilter filter) {
         List<MachineDivergence> all = detectAll();
         if (filter == null) {
             return all;
         }
+        String normalizedQuery = normalizeQuery(filter.hostnameQuery());
         return all.stream()
                 .filter(item -> filter.divergenceType() == null
                         || item.divergences().contains(filter.divergenceType()))
@@ -77,7 +78,27 @@ public class DivergenceDetectionService {
                         || item.machine().getInactivityBand() == filter.inactivityBand())
                 .filter(item -> filter.sourceType() == null
                         || item.presentSources().contains(filter.sourceType()))
+                .filter(item -> matchesHostnameQuery(item.machine(), normalizedQuery))
                 .toList();
+    }
+
+    private String normalizeQuery(String query) {
+        if (query == null || query.isBlank()) {
+            return null;
+        }
+        return query.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private boolean matchesHostnameQuery(Machine machine, String normalizedQuery) {
+        if (normalizedQuery == null) {
+            return true;
+        }
+        String hostname = machine.getHostname();
+        if (hostname != null && hostname.toLowerCase(Locale.ROOT).contains(normalizedQuery)) {
+            return true;
+        }
+        String fqdn = machine.getFqdn();
+        return fqdn != null && fqdn.toLowerCase(Locale.ROOT).contains(normalizedQuery);
     }
 
     /** Avalia as divergências de uma máquina específica considerando IPs DNS duplicados no parque. */

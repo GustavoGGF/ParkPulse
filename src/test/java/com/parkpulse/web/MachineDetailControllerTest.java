@@ -1,0 +1,82 @@
+package com.parkpulse.web;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+import com.parkpulse.domain.AppUser;
+import com.parkpulse.domain.DivergenceType;
+import com.parkpulse.domain.InactivityBand;
+import com.parkpulse.domain.Machine;
+import com.parkpulse.domain.SourceRecord;
+import com.parkpulse.domain.SourceType;
+import com.parkpulse.domain.UserRole;
+import com.parkpulse.security.ParkPulseUserDetails;
+import com.parkpulse.security.SecurityConfig;
+import com.parkpulse.service.MachineDetail;
+import com.parkpulse.service.MachineDetailService;
+import java.time.Instant;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(MachineDetailController.class)
+@Import(SecurityConfig.class)
+class MachineDetailControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private MachineDetailService machineDetailService;
+
+    @Test
+    void unauthenticatedUserRedirectsToLogin() throws Exception {
+        mockMvc.perform(get("/machines/10"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+    }
+
+    @Test
+    void authenticatedUserSeesSideBySideSourceRecords() throws Exception {
+        Instant now = Instant.parse("2026-12-21T10:00:00Z");
+        Machine machine = new Machine("PC-FIN-01", "PC-FIN-01", InactivityBand.ACTIVE, now);
+        ReflectionTestUtils.setField(machine, "id", 10L);
+        SourceRecord ad = new SourceRecord(machine, SourceType.AD, "ACTIVE", now, "{\"os\":\"Win11\"}", now);
+        MachineDetail detail = new MachineDetail(
+                machine, Set.of(DivergenceType.IN_AD_MISSING_GLPI), Map.of(SourceType.AD, ad));
+
+        when(machineDetailService.findDetail(10L)).thenReturn(Optional.of(detail));
+
+        mockMvc.perform(get("/machines/10").with(user(viewer())))
+                .andExpect(status().isOk())
+                .andExpect(view().name("pages/machine-detail"))
+                .andExpect(content().string(containsString("PC-FIN-01")))
+                .andExpect(content().string(containsString("Win11")))
+                .andExpect(content().string(containsString("Ausente nesta fonte")));
+    }
+
+    @Test
+    void unknownMachineReturnsNotFound() throws Exception {
+        when(machineDetailService.findDetail(999L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/machines/999").with(user(viewer())))
+                .andExpect(status().isNotFound());
+    }
+
+    private ParkPulseUserDetails viewer() {
+        return new ParkPulseUserDetails(new AppUser("viewer", "hash", UserRole.VIEWER, false, true, Instant.now()));
+    }
+}

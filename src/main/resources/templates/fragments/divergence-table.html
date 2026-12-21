@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="table" class="rounded-xl border border-slate-800 bg-slate-900/70">
+    <div th:if="${divergencePage.items.empty}" class="px-6 py-12 text-center">
+        <p class="text-sm font-medium text-slate-300">Nenhuma máquina encontrada para os filtros aplicados.</p>
+        <p class="mt-1 text-xs text-slate-500">Ajuste ou limpe os filtros acima para visualizar outros resultados.</p>
+    </div>
+
+    <div th:unless="${divergencePage.items.empty}" class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-800 text-left text-sm">
+            <thead class="bg-slate-950/60 text-xs font-medium uppercase tracking-wide text-slate-400">
+                <tr>
+                    <th scope="col" class="px-5 py-3">Hostname</th>
+                    <th scope="col" class="px-5 py-3">Faixa</th>
+                    <th scope="col" class="px-5 py-3">Fontes</th>
+                    <th scope="col" class="px-5 py-3">Divergências</th>
+                    <th scope="col" class="px-5 py-3">Última Visualização</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80">
+                <tr th:each="item : ${divergencePage.items}" class="transition hover:bg-slate-800/40">
+                    <td class="px-5 py-3.5 align-top">
+                        <a th:href="@{/machines/{id}(id=${item.machine.id})}"
+                           class="font-semibold text-emerald-400 transition hover:text-emerald-300 hover:underline"
+                           th:text="${item.machine.hostname}">PC-FIN-01</a>
+                        <p th:if="${item.machine.fqdn != null and !item.machine.fqdn.isBlank()}"
+                           class="mt-0.5 text-xs text-slate-500"
+                           th:text="${item.machine.fqdn}">pc-fin-01.corp.local</p>
+                    </td>
+                    <td class="px-5 py-3.5 align-top">
+                        <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                              th:classappend="${item.machine.inactivityBand.name() == 'ACTIVE' ? ' border border-emerald-500/40 bg-emerald-500/15 text-emerald-300' : (item.machine.inactivityBand.name() == 'WARNING' ? ' border border-amber-500/40 bg-amber-500/15 text-amber-300' : (item.machine.inactivityBand.name() == 'INACTIVE' ? ' border border-orange-500/40 bg-orange-500/15 text-orange-300' : ' border border-rose-500/40 bg-rose-500/15 text-rose-300'))}"
+                              th:text="${item.machine.inactivityBand.name()}">ACTIVE</span>
+                    </td>
+                    <td class="px-5 py-3.5 align-top">
+                        <div class="flex flex-wrap gap-1.5">
+                            <span th:each="src : ${item.presentSources}"
+                                  class="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-200"
+                                  th:text="${src.name()}">AD</span>
+                            <span th:if="${item.presentSources.empty}" class="text-xs text-slate-500">-</span>
+                        </div>
+                    </td>
+                    <td class="px-5 py-3.5 align-top">
+                        <div class="flex flex-wrap gap-1.5">
+                            <span th:each="divergence : ${item.divergences}"
+                                  class="rounded border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-300"
+                                  th:text="${divergence.name()}">IN_AD_MISSING_GLPI</span>
+                            <span th:if="${item.divergences.empty}" class="text-xs text-slate-500">Nenhuma</span>
+                        </div>
+                    </td>
+                    <td class="px-5 py-3.5 align-top whitespace-nowrap text-xs text-slate-300">
+                        <span th:if="${item.machine.lastSeenAt != null}"
+                              th:text="${#temporals.format(item.machine.lastSeenAt, 'dd/MM/yyyy HH:mm')}">21/12/2026 08:00</span>
+                        <span th:unless="${item.machine.lastSeenAt != null}">-</span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div th:if="${divergencePage.totalElements > 0}"
+         class="flex flex-col items-center justify-between gap-3 border-t border-slate-800 px-5 py-3 text-xs text-slate-400 sm:flex-row">
+        <p>
+            Exibindo
+            <span class="font-semibold text-slate-200" th:text="${divergencePage.startItem()}">1</span>–<span class="font-semibold text-slate-200" th:text="${divergencePage.endItem()}">20</span>
+            de
+            <span class="font-semibold text-slate-200" th:text="${divergencePage.totalElements}">42</span>
+            máquinas
+        </p>
+
+        <div class="flex items-center gap-2">
+            <button type="button"
+                    th:disabled="${!divergencePage.hasPrevious()}"
+                    th:attr="hx-get=@{/divergences/table(page=${divergencePage.page - 1}, size=${divergencePage.size})}"
+                    hx-target="#divergence-table-container"
+                    hx-swap="innerHTML"
+                    hx-include="#divergence-filters"
+                    class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
+                Anterior
+            </button>
+            <span class="px-2 text-slate-300">
+                Página <span class="font-semibold text-white" th:text="${divergencePage.page + 1}">1</span>
+                de <span class="font-semibold text-white" th:text="${divergencePage.totalPages}">1</span>
+            </span>
+            <button type="button"
+                    th:disabled="${!divergencePage.hasNext()}"
+                    th:attr="hx-get=@{/divergences/table(page=${divergencePage.page + 1}, size=${divergencePage.size})}"
+                    hx-target="#divergence-table-container"
+                    hx-swap="innerHTML"
+                    hx-include="#divergence-filters"
+                    class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
+                Próxima
+            </button>
+        </div>
+    </div>
+</div>
+</body>
+</html>

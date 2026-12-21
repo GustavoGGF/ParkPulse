@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: html(pageTitle='Divergências', content=~{::main})}">
+<body>
+<main class="min-h-screen">
+    <header th:replace="~{fragments/navbar :: header('divergences', ${username}, ${role})}"></header>
+
+    <section class="mx-auto max-w-6xl px-6 py-10">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-white">Tabela de Divergências</h1>
+                <p class="mt-2 text-sm text-slate-400">
+                    Filtre máquinas por faixa de inatividade, tipo de divergência, fonte presente ou hostname.
+                </p>
+            </div>
+            <a th:href="@{/divergences}"
+               class="inline-flex w-fit shrink-0 items-center rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white">
+                Limpar filtros
+            </a>
+        </div>
+
+        <form id="divergence-filters"
+              class="mt-6 grid grid-cols-1 gap-4 rounded-xl border border-slate-800 bg-slate-900/70 p-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+                <label for="filter-hostname" class="block text-xs font-medium uppercase tracking-wide text-slate-400">
+                    Hostname / FQDN
+                </label>
+                <input id="filter-hostname"
+                       type="text"
+                       name="hostname"
+                       th:value="${hostname}"
+                       placeholder="Ex.: PC-FIN-01"
+                       hx-get="/divergences/table"
+                       hx-trigger="keyup changed delay:300ms"
+                       hx-target="#divergence-table-container"
+                       hx-swap="innerHTML"
+                       hx-include="#divergence-filters"
+                       class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"/>
+            </div>
+
+            <div>
+                <label for="filter-band" class="block text-xs font-medium uppercase tracking-wide text-slate-400">
+                    Faixa de Inatividade
+                </label>
+                <select id="filter-band"
+                        name="inactivityBand"
+                        hx-get="/divergences/table"
+                        hx-trigger="change"
+                        hx-target="#divergence-table-container"
+                        hx-swap="innerHTML"
+                        hx-include="#divergence-filters"
+                        class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
+                    <option value="">Todas as faixas</option>
+                    <option th:each="band : ${inactivityBands}"
+                            th:value="${band.name()}"
+                            th:text="${band.name()}"
+                            th:selected="${band == selectedBand}">ACTIVE</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="filter-divergence" class="block text-xs font-medium uppercase tracking-wide text-slate-400">
+                    Tipo de Divergência
+                </label>
+                <select id="filter-divergence"
+                        name="divergenceType"
+                        hx-get="/divergences/table"
+                        hx-trigger="change"
+                        hx-target="#divergence-table-container"
+                        hx-swap="innerHTML"
+                        hx-include="#divergence-filters"
+                        class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
+                    <option value="">Todas as divergências</option>
+                    <option th:each="type : ${divergenceTypes}"
+                            th:value="${type.name()}"
+                            th:text="${type.name()}"
+                            th:selected="${type == selectedDivergence}">IN_AD_MISSING_GLPI</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="filter-source" class="block text-xs font-medium uppercase tracking-wide text-slate-400">
+                    Fonte Presente
+                </label>
+                <select id="filter-source"
+                        name="sourceType"
+                        hx-get="/divergences/table"
+                        hx-trigger="change"
+                        hx-target="#divergence-table-container"
+                        hx-swap="innerHTML"
+                        hx-include="#divergence-filters"
+                        class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
+                    <option value="">Todas as fontes</option>
+                    <option th:each="source : ${sourceTypes}"
+                            th:value="${source.name()}"
+                            th:text="${source.name()}"
+                            th:selected="${source == selectedSource}">AD</option>
+                </select>
+            </div>
+        </form>
+
+        <div id="divergence-table-container" class="mt-6">
+            <div th:replace="~{fragments/divergence-table :: table}"></div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

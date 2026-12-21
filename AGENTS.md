@@ -20,3 +20,8 @@ If any discrepancy is found between `README.md` / `docs/README.md` and the actua
 - **Standard:** Semantic Versioning (`MAJOR.MINOR.PATCH` with `-SNAPSHOT` during development).
 - **Runtime exposure:** `spring-boot-maven-plugin` generates `META-INF/build-info.properties` via the `build-info` goal. When implementing backend or UI components, inject `org.springframework.boot.info.BuildProperties` instead of hardcoding version strings in `application.yml` or Thymeleaf templates.
 - **Release workflow:** Bump via `mvn versions:set`, update `CHANGELOG.md`, and create an annotated Git tag `vX.Y.Z` (only when explicitly requested by the user).
+
+## Mandatory Pre-Completion Quality Gate (JaCoCo & Test Parity)
+
+1. **`mvn verify` (Never `mvn test` Alone):** Before reporting any code change as complete, or before any explicitly requested commit/push, agents **MUST** run `mvn verify` (which executes `test` + `jacoco:report` + `jacoco:check`, enforcing `>= 80%` line and `>= 75%` branch coverage). Passing `mvn test` alone is insufficient because it skips the JaCoCo coverage gate.
+2. **Production-to-Test Parity:** Before concluding or committing, run `git diff --stat` and verify that every modified route, service, or controller in `src/main/java` has corresponding test updates in `src/test/java` covering all newly introduced branches.

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-21
+
+### Fixed
+- Added missing branch-coverage tests in `GlpiConnectorRouteTest`, `MeshCentralConnectorRouteTest`, and `ReconciliationServiceTest` to restore JaCoCo branch coverage above the 75% quality gate (`mvn verify`).
+- Enforced `mvn verify` (JaCoCo gate) and `git diff --stat` production-to-test parity in `AGENTS.md` and `.agents/rules/agent-parkpulse-orchestrator.md`.
+
 ## [1.1.3] - 2026-12-21
 
 ### Added

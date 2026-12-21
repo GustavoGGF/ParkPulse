@@ -1,13 +1,24 @@
 package com.parkpulse.integration.glpi;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 
+import com.parkpulse.domain.InactivityBand;
+import com.parkpulse.domain.Machine;
+import com.parkpulse.domain.SourceRecord;
 import com.parkpulse.domain.SourceType;
 import com.parkpulse.integration.model.AssetSnapshot;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
+import com.parkpulse.service.ReconciliationResult;
 import com.parkpulse.service.ReconciliationService;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.apache.camel.EndpointInject;
 import org.apache.camel.ProducerTemplate;
 import org.apache.camel.builder.AdviceWith;
@@ -71,6 +82,16 @@ class GlpiConnectorRouteTest {
     @Test
     void shouldAuthenticatePaginatePublishSnapshotsAndKillSession() throws Exception {
         List<String> observedRanges = new ArrayList<>();
+        AtomicLong idSeq = new AtomicLong(1L);
+        mockReconcile.whenAnyExchangeReceived(exchange -> {
+            AssetSnapshot snap = exchange.getIn().getBody(AssetSnapshot.class);
+            Machine machine = new Machine(snap.normalizedHostname(), snap.normalizedHostname(),
+                    InactivityBand.ACTIVE, Instant.parse("2026-12-18T10:00:00Z"));
+            ReflectionTestUtils.setField(machine, "id", idSeq.getAndIncrement());
+            SourceRecord rec = new SourceRecord(machine, SourceType.GLPI, "ACTIVE",
+                    Instant.parse("2026-12-18T10:00:00Z"), "{}", Instant.parse("2026-12-18T10:00:00Z"));
+            exchange.getIn().setBody(new ReconciliationResult(machine, rec, true, true));
+        });
         AdviceWith.adviceWith(camelContext, GlpiConnectorRoute.ROUTE_ID_GLPI_INIT,
                 a -> a.weaveByToUri("${exchangeProperty.glpiInitUrl}").replace().setBody(a.constant("{\"session_token\":\"sess-123\"}")));
         AdviceWith.adviceWith(camelContext, GlpiConnectorRoute.ROUTE_ID_GLPI_FETCH,
@@ -105,6 +126,8 @@ class GlpiConnectorRouteTest {
         mockReconcile.assertIsSatisfied();
         mockKillSession.assertIsSatisfied();
         assertThat(observedRanges).containsExactly("0-1", "2-3");
+        verify(reconciliationService).pruneStaleSourceRecords(
+                eq(SourceType.GLPI), argThat(ids -> ids.containsAll(Set.of(1L, 2L, 3L))));
 
         AssetSnapshot third = mockReconcile.getExchanges().get(2).getIn().getBody(AssetSnapshot.class);
         assertThat(third.normalizedHostname()).isEqualTo("PC-03");

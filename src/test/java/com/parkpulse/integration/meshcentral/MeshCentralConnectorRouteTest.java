@@ -1,11 +1,24 @@
 package com.parkpulse.integration.meshcentral;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 
+import com.parkpulse.domain.InactivityBand;
+import com.parkpulse.domain.Machine;
+import com.parkpulse.domain.SourceRecord;
 import com.parkpulse.domain.SourceType;
 import com.parkpulse.integration.model.AssetSnapshot;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
+import com.parkpulse.service.ReconciliationResult;
+import com.parkpulse.service.ReconciliationService;
+import java.time.Instant;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.apache.camel.CamelContext;
 import org.apache.camel.EndpointInject;
 import org.apache.camel.Exchange;
@@ -42,6 +55,9 @@ class MeshCentralConnectorRouteTest {
 
     @Autowired
     private MeshCentralConnectorRoute route;
+
+    @MockitoBean
+    private ReconciliationService reconciliationService;
 
     @EndpointInject("mock:meshcentral-reconcile")
     private MockEndpoint reconcileMock;
@@ -82,11 +98,24 @@ class MeshCentralConnectorRouteTest {
                     .to(reconcileMock);
         });
 
+        AtomicLong idSeq = new AtomicLong(10L);
+        reconcileMock.whenAnyExchangeReceived(exchange -> {
+            AssetSnapshot snap = exchange.getIn().getBody(AssetSnapshot.class);
+            Machine machine = new Machine(snap.normalizedHostname(), snap.normalizedHostname(),
+                    InactivityBand.ACTIVE, Instant.parse("2026-12-18T10:00:00Z"));
+            ReflectionTestUtils.setField(machine, "id", idSeq.getAndIncrement());
+            SourceRecord rec = new SourceRecord(machine, SourceType.MESHCENTRAL, "ONLINE",
+                    Instant.parse("2026-12-18T10:00:00Z"), "{}", Instant.parse("2026-12-18T10:00:00Z"));
+            exchange.getIn().setBody(new ReconciliationResult(machine, rec, true, true));
+        });
+
         reconcileMock.expectedMessageCount(2);
 
         producerTemplate.sendBody(MeshCentralConnectorRoute.DIRECT_SYNC_MESHCENTRAL, null);
 
         reconcileMock.assertIsSatisfied();
+        verify(reconciliationService).pruneStaleSourceRecords(
+                eq(SourceType.MESHCENTRAL), argThat(ids -> ids.containsAll(Set.of(10L, 11L))));
         List<Exchange> received = reconcileMock.getReceivedExchanges();
         AssetSnapshot first = received.get(0).getIn().getBody(AssetSnapshot.class);
         AssetSnapshot second = received.get(1).getIn().getBody(AssetSnapshot.class);

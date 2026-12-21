@@ -312,4 +312,18 @@ class ReconciliationServiceTest {
         assertThat(removed).isEqualTo(1);
         verify(machineRepository).deleteAll(List.of(orphan));
     }
+
+    @Test
+    void shouldReturnZeroWhenNoOrphanMachinesExistAndFalseWhenRemoveSourceRecordMissing() {
+        Machine active = machineWithId(62L, "ACTIVE-02");
+        SourceRecord ad = new SourceRecord(active, SourceType.AD, "ACTIVE", NOW, "{}", NOW);
+
+        when(machineRepository.findAll()).thenReturn(List.of(active));
+        when(sourceRecordRepository.findByMachineId(62L)).thenReturn(List.of(ad));
+        when(sourceRecordRepository.findByMachineIdAndSourceType(62L, SourceType.DNS))
+                .thenReturn(Optional.empty());
+
+        assertThat(service.cleanupOrphanMachines()).isZero();
+        assertThat(service.removeSourceRecord(62L, SourceType.DNS)).isFalse();
+    }
 }

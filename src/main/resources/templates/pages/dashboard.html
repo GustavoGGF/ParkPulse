@@ -11,10 +11,133 @@
             Senha atualizada com sucesso. Bem-vindo ao ParkPulse!
         </div>
 
-        <h1 class="text-2xl font-bold text-white">Painel de Reconciliação de Ativos</h1>
-        <p class="mt-2 text-sm text-slate-400">
-            Visão consolidada do parque computacional com cruzamento entre fontes corporativas (AD, DNS, GLPI e MeshCentral).
-        </p>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-white">Painel de Reconciliação de Ativos</h1>
+                <p class="mt-2 text-sm text-slate-400">
+                    Visão consolidada do parque computacional com cruzamento entre fontes corporativas (AD, DNS, GLPI e MeshCentral).
+                </p>
+            </div>
+            <span class="inline-flex w-fit shrink-0 items-center rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-300"
+                  th:text="'v' + ${appVersion}">vdev</span>
+        </div>
+
+        <div class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+                <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Total de Máquinas</p>
+                <p class="mt-2 text-3xl font-bold text-white" th:text="${summary.totalMachines}">0</p>
+            </div>
+            <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-5">
+                <p class="text-xs font-medium uppercase tracking-wide text-emerald-300">Ativas</p>
+                <p class="mt-2 text-3xl font-bold text-emerald-400"
+                   th:text="${summary.countByBand(T(com.parkpulse.domain.InactivityBand).ACTIVE)}">0</p>
+            </div>
+            <div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-5">
+                <p class="text-xs font-medium uppercase tracking-wide text-amber-300">Atenção</p>
+                <p class="mt-2 text-3xl font-bold text-amber-400"
+                   th:text="${summary.countByBand(T(com.parkpulse.domain.InactivityBand).WARNING)}">0</p>
+            </div>
+            <div class="rounded-xl border border-orange-500/30 bg-orange-500/5 p-5">
+                <p class="text-xs font-medium uppercase tracking-wide text-orange-300">Inativas</p>
+                <p class="mt-2 text-3xl font-bold text-orange-400"
+                   th:text="${summary.countByBand(T(com.parkpulse.domain.InactivityBand).INACTIVE)}">0</p>
+            </div>
+            <div class="rounded-xl border border-rose-500/30 bg-rose-500/5 p-5">
+                <p class="text-xs font-medium uppercase tracking-wide text-rose-300">Críticas</p>
+                <p class="mt-2 text-3xl font-bold text-rose-400"
+                   th:text="${summary.countByBand(T(com.parkpulse.domain.InactivityBand).CRITICAL)}">0</p>
+            </div>
+        </div>
+
+        <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-6">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-base font-semibold text-white">Divergências</h2>
+                        <p class="mt-1 text-xs text-slate-400">
+                            <span class="font-semibold text-slate-200" th:text="${summary.totalDivergentMachines}">0</span>
+                            máquinas com divergência ·
+                            <span class="font-semibold text-slate-200" th:text="${summary.totalDivergences}">0</span>
+                            apontamentos
+                        </p>
+                    </div>
+                    <span class="rounded-lg bg-slate-800 px-3 py-1 text-sm font-semibold text-white"
+                          th:text="${summary.totalDivergences}">0</span>
+                </div>
+
+                <dl class="mt-5 space-y-2.5 text-sm">
+                    <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                        <dt class="text-slate-300">No AD, fora do GLPI</dt>
+                        <dd class="font-semibold text-white"
+                            th:text="${summary.countByDivergenceType(T(com.parkpulse.domain.DivergenceType).IN_AD_MISSING_GLPI)}">0</dd>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                        <dt class="text-slate-300">No DNS, fora do AD</dt>
+                        <dd class="font-semibold text-white"
+                            th:text="${summary.countByDivergenceType(T(com.parkpulse.domain.DivergenceType).IN_DNS_MISSING_AD)}">0</dd>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                        <dt class="text-slate-300">Sem agente MeshCentral</dt>
+                        <dd class="font-semibold text-white"
+                            th:text="${summary.countByDivergenceType(T(com.parkpulse.domain.DivergenceType).MISSING_MESHCENTRAL_AGENT)}">0</dd>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                        <dt class="text-slate-300">Desativada no AD, ativa em outra fonte</dt>
+                        <dd class="font-semibold text-white"
+                            th:text="${summary.countByDivergenceType(T(com.parkpulse.domain.DivergenceType).DISABLED_IN_AD_ACTIVE_IN_OTHER)}">0</dd>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                        <dt class="text-slate-300">DNS duplicado (mesmo IP)</dt>
+                        <dd class="font-semibold text-white"
+                            th:text="${summary.countByDivergenceType(T(com.parkpulse.domain.DivergenceType).DNS_DUPLICATE_IP)}">0</dd>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <dt class="text-slate-300">DNS inalterado (&gt; 90 dias)</dt>
+                        <dd class="font-semibold text-white"
+                            th:text="${summary.countByDivergenceType(T(com.parkpulse.domain.DivergenceType).DNS_STALE)}">0</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-6">
+                <h2 class="text-base font-semibold text-white">Última Sincronização</h2>
+
+                <div th:if="${summary.lastSyncRun.present}" th:with="run=${summary.lastSyncRun.get()}" class="mt-4 space-y-4">
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="text-sm text-slate-300" th:text="${run.sourceLabel()}">Todas as fontes</span>
+                        <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                              th:classappend="${run.status.name() == 'SUCCESS' ? ' bg-emerald-500/15 text-emerald-300 border border-emerald-500/40' : (run.status.name() == 'FAILED' ? ' bg-rose-500/15 text-rose-300 border border-rose-500/40' : ' bg-amber-500/15 text-amber-300 border border-amber-500/40')}"
+                              th:text="${run.status.name()}">SUCCESS</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+                            <p class="text-xs text-slate-400">Processados</p>
+                            <p class="mt-1 text-xl font-semibold text-white" th:text="${run.processedCount}">0</p>
+                        </div>
+                        <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+                            <p class="text-xs text-slate-400">Erros</p>
+                            <p class="mt-1 text-xl font-semibold text-white" th:text="${run.errorCount}">0</p>
+                        </div>
+                    </div>
+
+                    <dl class="space-y-1.5 text-xs text-slate-400">
+                        <div class="flex justify-between">
+                            <dt>Início</dt>
+                            <dd class="text-slate-200" th:text="${run.formattedStartedAt()}">-</dd>
+                        </div>
+                        <div class="flex justify-between">
+                            <dt>Término</dt>
+                            <dd class="text-slate-200" th:text="${run.formattedFinishedAt()}">-</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <p th:unless="${summary.lastSyncRun.present}" class="mt-4 text-sm text-slate-400">
+                    Nenhuma sincronização executada até o momento.
+                </p>
+            </div>
+        </div>
 
         <div th:if="${role == 'ADMIN'}"
              class="mt-8 flex flex-col items-start justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900/70 p-6 sm:flex-row sm:items-center">

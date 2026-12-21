@@ -8,7 +8,7 @@ Documentação técnica viva **exclusivamente do que já está implementado** no
 
 ## 1. Visão Geral Técnica & Stack Atual
 
-- **Versão atual:** `1.1.0` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
+- **Versão atual:** `1.1.1` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
 - **Runtime & Frameworks:** Java 21, Spring Boot `3.4.2`, Apache Camel `4.9.0`.
 - **Banco de Dados:** PostgreSQL 16 + Spring Data JPA (`ddl-auto: validate`, `open-in-view: false`) + Flyway (`V1`–`V7`).
 - **Segurança & UI:** Spring Security + Thymeleaf + HTMX + Tailwind CSS.
@@ -171,7 +171,7 @@ Base path: `/settings/connectors/meshcentral` (todos `ROLE_ADMIN`).
 
 | Conector | Endpoint principal (`routeId`) | Sub-rotas internas |
 | :--- | :--- | :--- |
-| **Active Directory** | `direct:sync-ad` (`ad-ldap-connector`) | — |
+| **Active Directory** | `direct:sync-ad` (`ad-ldap-connector`) | Remove registros `AD` obsoletos (*prune* seguro) após coleta completa bem-sucedida (`ReconciliationService.pruneStaleSourceRecords`). |
 | **DNS** | `direct:sync-dns` (`dns-lookup-connector`) | — |
 | **GLPI** | `direct:sync-glpi` (`glpi-rest-connector`) | V1: `direct:glpi-init-session` (`glpi-init-session`), `direct:glpi-paginate` (`glpi-paginate`), `direct:glpi-fetch-computers-page` (`glpi-fetch-computers-page`), `direct:glpi-kill-session` (`glpi-kill-session`). V2: `direct:glpi-v2-token` (`glpi-v2-oauth-token`), `direct:glpi-v2-paginate` (`glpi-v2-paginate`), `direct:glpi-v2-fetch-computers-page` (`glpi-v2-fetch-computers-page`). |
 | **MeshCentral** | `direct:sync-meshcentral` (`meshcentral-websocket-connector`) | `direct:meshcentral-ws-fetch` (`meshcentral-ws-fetch`). |

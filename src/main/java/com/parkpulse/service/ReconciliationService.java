@@ -9,15 +9,23 @@ import com.parkpulse.repository.MachineRepository;
 import com.parkpulse.repository.SourceRecordRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Serviço responsável por reconciliar snapshots de ativos em máquinas e registros por fonte. */
 @Service
 public class ReconciliationService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ReconciliationService.class);
 
     private final MachineRepository machineRepository;
     private final SourceRecordRepository sourceRecordRepository;
@@ -78,6 +86,59 @@ public class ReconciliationService {
         Machine updatedMachine = machineRepository.save(persistedMachine);
 
         return new ReconciliationResult(updatedMachine, sourceRecord, machineCreated, sourceRecordCreated);
+    }
+
+    /**
+     * Remove registros obsoletos de uma fonte que não apareceram na coleta completa atual.
+     * Recalcula atividade das máquinas que ainda possuem outras fontes e remove máquinas sem nenhuma fonte restante.
+     * Por segurança (anti-wipeout), não remove registros quando {@code seenMachineIds} estiver vazio.
+     */
+    @Transactional
+    public int pruneStaleSourceRecords(SourceType sourceType, Set<Long> seenMachineIds) {
+        Objects.requireNonNull(sourceType, "sourceType must not be null");
+        if (seenMachineIds == null || seenMachineIds.isEmpty()) {
+            LOGGER.warn(
+                    "Skipping prune for source {} because no machines were reconciled in this sync run",
+                    sourceType);
+            return 0;
+        }
+
+        List<SourceRecord> existingRecords = sourceRecordRepository.findBySourceType(sourceType);
+        List<SourceRecord> staleRecords = new ArrayList<>();
+        Map<Long, Machine> affectedMachines = new LinkedHashMap<>();
+
+        for (SourceRecord record : existingRecords) {
+            Machine machine = record.getMachine();
+            if (machine != null && machine.getId() != null && !seenMachineIds.contains(machine.getId())) {
+                staleRecords.add(record);
+                affectedMachines.putIfAbsent(machine.getId(), machine);
+            }
+        }
+
+        if (staleRecords.isEmpty()) {
+            return 0;
+        }
+
+        sourceRecordRepository.deleteAll(staleRecords);
+        sourceRecordRepository.flush();
+
+        Instant now = clock.instant();
+        for (Machine machine : affectedMachines.values()) {
+            List<SourceRecord> remaining = sourceRecordRepository.findByMachineId(machine.getId());
+            if (remaining.isEmpty()) {
+                machineRepository.delete(machine);
+            } else {
+                Instant latestSeen = inactivityClassificationService.resolveLatestSeenAt(
+                        remaining, machine.getFirstSeenAt());
+                InactivityBand band = inactivityClassificationService.classify(latestSeen);
+                machine.updateActivity(band, latestSeen, now);
+                machineRepository.save(machine);
+            }
+        }
+
+        LOGGER.info("Pruned {} stale {} source record(s) across {} machine(s)",
+                staleRecords.size(), sourceType, affectedMachines.size());
+        return staleRecords.size();
     }
 
     private Machine createNewMachine(AssetSnapshot snapshot, Instant effectiveLastSeenAt, Instant now) {

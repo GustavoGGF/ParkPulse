@@ -15,12 +15,14 @@ import com.parkpulse.domain.SourceType;
 import com.parkpulse.integration.model.AssetSnapshot;
 import com.parkpulse.repository.MachineRepository;
 import com.parkpulse.repository.SourceRecordRepository;
+import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -163,6 +165,52 @@ class ReconciliationServiceTest {
         assertThat(existing.getFqdn()).isEqualTo("pc-ad-01.corp.local");
         assertThat(existing.getSerialNumber()).isEqualTo("SN-100");
         assertThat(existing.getMacAddress()).isEqualTo("00:11:22:33:44:55");
+    }
+
+    @Test
+    void shouldSkipPruneWhenSeenMachineIdsIsEmptyOrNull() {
+        assertThat(service.pruneStaleSourceRecords(SourceType.AD, Set.of())).isZero();
+        assertThat(service.pruneStaleSourceRecords(SourceType.AD, null)).isZero();
+    }
+
+    @Test
+    void shouldPruneStaleAdRecordAndRecalculateRemainingSourcesOrDeleteOrphanMachine() {
+        Instant oldSeen = NOW.minus(45, ChronoUnit.DAYS);
+        Machine kept = machineWithId(1L, "PC-KEEP");
+        Machine withDnsOnly = machineWithId(2L, "PC-DNS-ONLY");
+        Machine adOnly = machineWithId(3L, "PC-AD-ONLY");
+
+        SourceRecord keptAd = new SourceRecord(kept, SourceType.AD, "ACTIVE", NOW, "{}", NOW);
+        SourceRecord staleAdWithDns = new SourceRecord(withDnsOnly, SourceType.AD, "ACTIVE", NOW, "{}", NOW);
+        SourceRecord remainingDns = new SourceRecord(withDnsOnly, SourceType.DNS, "ACTIVE", oldSeen, "{}", oldSeen);
+        SourceRecord staleAdOnly = new SourceRecord(adOnly, SourceType.AD, "ACTIVE", NOW, "{}", NOW);
+
+        when(sourceRecordRepository.findBySourceType(SourceType.AD))
+                .thenReturn(List.of(keptAd, staleAdWithDns, staleAdOnly));
+        when(sourceRecordRepository.findByMachineId(2L)).thenReturn(List.of(remainingDns));
+        when(sourceRecordRepository.findByMachineId(3L)).thenReturn(List.of());
+
+        int pruned = service.pruneStaleSourceRecords(SourceType.AD, Set.of(1L));
+
+        assertThat(pruned).isEqualTo(2);
+        verify(sourceRecordRepository).deleteAll(List.of(staleAdWithDns, staleAdOnly));
+        verify(sourceRecordRepository).flush();
+        assertThat(withDnsOnly.getLastSeenAt()).isEqualTo(oldSeen);
+        assertThat(withDnsOnly.getInactivityBand()).isEqualTo(InactivityBand.WARNING);
+        verify(machineRepository).save(withDnsOnly);
+        verify(machineRepository).delete(adOnly);
+    }
+
+    private static Machine machineWithId(Long id, String hostname) {
+        Machine machine = new Machine(hostname, hostname, InactivityBand.ACTIVE, NOW);
+        try {
+            Field idField = Machine.class.getDeclaredField("id");
+            idField.setAccessible(true);
+            idField.set(machine, id);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+        return machine;
     }
 
     @Test

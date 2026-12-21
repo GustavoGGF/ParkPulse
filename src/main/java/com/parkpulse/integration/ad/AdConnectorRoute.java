@@ -4,8 +4,12 @@ import com.parkpulse.domain.SourceType;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
 import com.parkpulse.integration.orchestration.SyncSourceEndpoint;
 import com.parkpulse.service.AdConnectorConfigService;
+import com.parkpulse.service.ReconciliationResult;
+import com.parkpulse.service.ReconciliationService;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.apache.camel.builder.RouteBuilder;
 import org.springframework.stereotype.Component;
 
@@ -18,18 +22,22 @@ public class AdConnectorRoute extends RouteBuilder implements SyncSourceEndpoint
 
     public static final String DIRECT_SYNC_AD = "direct:sync-ad";
     public static final String ROUTE_ID_AD_SYNC = "ad-ldap-connector";
+    private static final String PROP_SEEN_MACHINE_IDS = "ParkPulseAdSeenMachineIds";
 
     private final AdConnectorConfigService configService;
     private final AdLdapClient ldapClient;
     private final AdSnapshotMapper snapshotMapper;
+    private final ReconciliationService reconciliationService;
 
     public AdConnectorRoute(
             AdConnectorConfigService configService,
             AdLdapClient ldapClient,
-            AdSnapshotMapper snapshotMapper) {
+            AdSnapshotMapper snapshotMapper,
+            ReconciliationService reconciliationService) {
         this.configService = configService;
         this.ldapClient = ldapClient;
         this.snapshotMapper = snapshotMapper;
+        this.reconciliationService = reconciliationService;
     }
 
     @Override
@@ -54,6 +62,8 @@ public class AdConnectorRoute extends RouteBuilder implements SyncSourceEndpoint
                 .routeId(ROUTE_ID_AD_SYNC)
                 .setHeader(SyncOrchestratorRoute.HEADER_SOURCE_TYPE, constant(SourceType.AD))
                 .process(exchange -> {
+                    Set<Long> seenMachineIds = ConcurrentHashMap.newKeySet();
+                    exchange.setProperty(PROP_SEEN_MACHINE_IDS, seenMachineIds);
                     Optional<AdConnectionSettings> settings = configService.resolveRuntimeSettings();
                     if (settings.isEmpty()) {
                         exchange.getIn().setBody(List.of());
@@ -63,6 +73,26 @@ public class AdConnectorRoute extends RouteBuilder implements SyncSourceEndpoint
                 })
                 .split(body())
                 .bean(snapshotMapper, "toSnapshot")
-                .to(SyncOrchestratorRoute.DIRECT_RECONCILE);
+                .to(SyncOrchestratorRoute.DIRECT_RECONCILE)
+                .process(exchange -> {
+                    Object body = exchange.getIn().getBody();
+                    if (body instanceof ReconciliationResult result
+                            && result.machine() != null
+                            && result.machine().getId() != null) {
+                        @SuppressWarnings("unchecked")
+                        Set<Long> seen = exchange.getProperty(PROP_SEEN_MACHINE_IDS, Set.class);
+                        if (seen != null) {
+                            seen.add(result.machine().getId());
+                        }
+                    }
+                })
+                .end()
+                .process(exchange -> {
+                    @SuppressWarnings("unchecked")
+                    Set<Long> seen = exchange.getProperty(PROP_SEEN_MACHINE_IDS, Set.class);
+                    if (seen != null && !seen.isEmpty()) {
+                        reconciliationService.pruneStaleSourceRecords(SourceType.AD, seen);
+                    }
+                });
     }
 }

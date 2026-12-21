@@ -123,7 +123,7 @@ mvn verify
   - Painel web completo em Thymeleaf + HTMX + Tailwind: Dashboard (`/`), Divergências (`/divergences`), Detalhe de Máquina (`/machines/{id}`), Sincronização (`/sync`) e Configurações (`/settings/connectors`).
   - Qualidade e CI/CD: testes unitários, `@WebMvcTest`, Camel mock e integração com gate JaCoCo (`>= 80%` linha / `>= 75%` branch), `Dockerfile`, `docker-compose.yml`, `Jenkinsfile`, `sonar-project.properties` e `deploy-portainer.sh`.
 
-> **Nota de governança:** `README.md`, `docs/ARCHITECTURE.md` e `docs/README.md` são os guias definitivos do projeto e devem ser mantidos sincronizados com o código a cada entrega.
+> **Nota de governança:** `README.md` e `docs/README.md` são os guias definitivos do projeto e devem ser mantidos sincronizados com o código a cada entrega.
 
 ---
 
@@ -159,7 +159,6 @@ mvn verify
 | Documento | Finalidade |
 | :--- | :--- |
 | [Referência Técnica (`docs/README.md`)](docs/README.md) | Catálogo técnico do que já existe: URLs, entradas/formulários, retornos/HTMX, rotas Camel, `AssetSnapshot`, schema Flyway e variáveis de ambiente. |
-| [Arquitetura (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md) | Visão arquitetural, fronteiras entre camadas e roadmap. |
 | [Histórico de Mudanças (`CHANGELOG.md`)](CHANGELOG.md) | Registro de versões e entregas. |
 | [Instruções para Agentes (`AGENTS.md`)](AGENTS.md) | Hierarquia de governança e fontes de verdade para agentes de IA. |
 

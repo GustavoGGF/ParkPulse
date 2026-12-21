@@ -3,11 +3,11 @@
 Operational sequence for `.agents/rules/agent-parkpulse-orchestrator.md`. Execute these steps in order for every request.
 
 ## Step 1 — Source-of-Truth Intake & Skill Load
-1. Read `README.md`, `docs/ARCHITECTURE.md`, and `docs/README.md` (technical reference for implemented behavior) to confirm current scope, phase, stack, contracts, and architectural rules.
+1. Read `README.md` and `docs/README.md` (technical reference for implemented behavior) to confirm current scope, phase, stack, contracts, and architectural rules.
 2. Load `.agents/skills/parkpulse-orchestrator/SKILL.md` for drift audit, delegation brief, and boundary-check templates.
 
 ## Step 2 — Repository State & Drift Audit
-1. Inspect the workspace to verify what actually exists versus what is marked `[x]` or `[ ]` in `README.md` and `docs/ARCHITECTURE.md`, and versus what is documented in `docs/README.md`.
+1. Inspect the workspace to verify what actually exists versus what is marked `[x]` or `[ ]` in `README.md`, and versus what is documented in `docs/README.md`.
 2. Apply the **Drift Audit Checklist** from `SKILL.md`.
 3. **If any divergence is found:**
    - Stop immediately.
@@ -15,7 +15,7 @@ Operational sequence for `.agents/rules/agent-parkpulse-orchestrator.md`. Execut
    - Wait for the user's decision before proceeding.
 
 ## Step 3 — Architectural Boundary & Roadmap Check
-1. Verify that the requested work aligns with the current roadmap phase in `docs/ARCHITECTURE.md`.
+1. Verify that the requested work aligns with the current scope and phase documented in `README.md` / `docs/README.md`.
 2. Validate that responsibilities respect the **3-layer boundary** (Camel vs. Spring Services vs. Thymeleaf/HTMX) using the matrix in `SKILL.md`.
 3. If the request introduces a new architectural pattern or violates a boundary, surface it to the user before delegating.
 
@@ -33,5 +33,5 @@ Operational sequence for `.agents/rules/agent-parkpulse-orchestrator.md`. Execut
 3. Ensure no unrequested `git commit` or `git push` was performed.
 
 ## Step 6 — Living Documentation Sync
-1. Update `README.md`, `docs/ARCHITECTURE.md` (e.g., `[ ]` -> `[x]`, "O que existe hoje", connector status), and `docs/README.md` (URLs, forms, HTMX fragments, Camel routes, schema, env vars) so all three remain accurate definitive guides.
+1. Update `README.md` and `docs/README.md` (URLs, forms, HTMX fragments, Camel routes, schema, env vars) so both remain accurate definitive guides.
 2. Report the completed work, verification results, and documentation updates to the user.

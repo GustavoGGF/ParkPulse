@@ -3,7 +3,7 @@
 Operational sequence for `.agents/rules/agent-parkpulse-camel-integrations.md`. Execute these steps in order for every delegated task.
 
 ## Step 1 — Intake & Skill Load
-1. Read the Delegation Brief from `parkpulse-orchestrator`, plus `docs/ARCHITECTURE.md` (Integration Flow and Connector table) and `docs/README.md` (implemented Camel routes, `AssetSnapshot`, and env vars). If any divergence is found between `docs/README.md` and the code, stop immediately and escalate to `parkpulse-orchestrator`.
+1. Read the Delegation Brief from `parkpulse-orchestrator`, plus `README.md` and `docs/README.md` (implemented Camel routes, `AssetSnapshot`, and env vars). If any divergence is found between `docs/README.md` and the code, stop immediately and escalate to `parkpulse-orchestrator`.
 2. Load `.agents/skills/parkpulse-camel-integrations/SKILL.md` for connector patterns, `AssetSnapshot` contract, DLC/retry templates, and mock testing rules.
 
 ## Step 2 — Isolation, Security & Contract Check

@@ -3,7 +3,7 @@
 Operational sequence for `.agents/rules/agent-parkpulse-backend-core.md`. Execute these steps in order for every delegated task.
 
 ## Step 1 — Intake & Skill Load
-1. Read the Delegation Brief from `parkpulse-orchestrator`, plus relevant sections of `README.md`, `docs/ARCHITECTURE.md`, and `docs/README.md` (technical reference for implemented schema, enums, configs, and contracts). If any divergence is found between `docs/README.md` and the code, stop immediately and escalate to `parkpulse-orchestrator`.
+1. Read the Delegation Brief from `parkpulse-orchestrator`, plus relevant sections of `README.md` and `docs/README.md` (technical reference for implemented schema, enums, configs, and contracts). If any divergence is found between `docs/README.md` and the code, stop immediately and escalate to `parkpulse-orchestrator`.
 2. Load `.agents/skills/parkpulse-backend-core/SKILL.md` for domain patterns, Flyway/JPA conventions, and Maven commands.
 
 ## Step 2 — Boundary, SOLID & Schema Check

@@ -58,7 +58,7 @@ For every source or test file created, modified, or analyzed:
 ## 5. Stopping Conditions
 
 - Technical questions about implemented Camel routes, `AssetSnapshot`, connector configs, or env vars must be checked against `docs/README.md`; if any divergence exists between `docs/README.md` and the actual code, **stop immediately and return/escalate** the divergence to `parkpulse-orchestrator` before proceeding.
-- Delegation Brief conflicts with `README.md`, `docs/ARCHITECTURE.md`, `docs/README.md`, or 3-layer boundaries (escalate to `parkpulse-orchestrator`).
+- Delegation Brief conflicts with `README.md`, `docs/README.md`, or 3-layer boundaries (escalate to `parkpulse-orchestrator`).
 - `AssetSnapshot` contract changes are required outside integration scope (coordinate with `parkpulse-orchestrator` and `parkpulse-backend-core`).
 - Source file exceeds 400/600 lines and requires user confirmation for refactoring.
 - TDD was skipped or JaCoCo coverage falls below thresholds (**>= 80% line / >= 75% branch**).

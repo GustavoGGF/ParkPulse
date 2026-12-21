@@ -9,7 +9,7 @@ description: >-
 
 # ParkPulse Camel Integrations Skill
 
-## 1. Connector Matrix (`docs/ARCHITECTURE.md`)
+## 1. Connector Matrix
 
 | Source | Camel Component | Collected Fields | Target Endpoint |
 | :--- | :--- | :--- | :--- |

@@ -40,4 +40,9 @@ public record DnsLookupResult(
         resolvedIps = resolvedIps == null ? List.of() : List.copyOf(resolvedIps);
         ptrHostnames = ptrHostnames == null ? List.of() : List.copyOf(ptrHostnames);
     }
+
+    /** Indica se a consulta DNS retornou dados reais (IPs resolvidos ou registros PTR). */
+    public boolean hasDnsData() {
+        return !resolvedIps.isEmpty() || !ptrHostnames.isEmpty();
+    }
 }

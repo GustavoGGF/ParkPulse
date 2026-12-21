@@ -256,4 +256,44 @@ class ReconciliationServiceTest {
         assertThat(result.machine().getLastSeenAt()).isEqualTo(meshRecentSeen);
         assertThat(result.machine().getInactivityBand()).isEqualTo(InactivityBand.ACTIVE);
     }
+
+    @Test
+    void shouldDeleteMachineWhenRemoveSourceRecordLeavesNoSources() {
+        Machine orphan = machineWithId(50L, "LP00-DCONT02");
+        SourceRecord dnsOnly = new SourceRecord(orphan, SourceType.DNS, "NOT_FOUND", NOW, "{\"ips\":[]}", NOW);
+
+        when(sourceRecordRepository.findByMachineIdAndSourceType(50L, SourceType.DNS))
+                .thenReturn(Optional.of(dnsOnly));
+        when(sourceRecordRepository.findByMachineId(50L)).thenReturn(List.of());
+        when(machineRepository.findById(50L)).thenReturn(Optional.of(orphan));
+
+        boolean deleted = service.removeSourceRecord(50L, SourceType.DNS);
+
+        assertThat(deleted).isTrue();
+        verify(sourceRecordRepository).delete(dnsOnly);
+        verify(sourceRecordRepository).flush();
+        verify(machineRepository).delete(orphan);
+    }
+
+    @Test
+    void shouldRecalculateActivityWhenRemoveSourceRecordLeavesOtherSources() {
+        Instant oldSeen = NOW.minus(45, ChronoUnit.DAYS);
+        Machine machine = machineWithId(51L, "PC-MULTI");
+        SourceRecord dns = new SourceRecord(machine, SourceType.DNS, "NOT_FOUND", NOW, "{\"ips\":[]}", NOW);
+        SourceRecord ad = new SourceRecord(machine, SourceType.AD, "ACTIVE", oldSeen, "{}", oldSeen);
+
+        when(sourceRecordRepository.findByMachineIdAndSourceType(51L, SourceType.DNS))
+                .thenReturn(Optional.of(dns));
+        when(sourceRecordRepository.findByMachineId(51L)).thenReturn(List.of(ad));
+        when(machineRepository.findById(51L)).thenReturn(Optional.of(machine));
+
+        boolean deleted = service.removeSourceRecord(51L, SourceType.DNS);
+
+        assertThat(deleted).isFalse();
+        verify(sourceRecordRepository).delete(dns);
+        verify(sourceRecordRepository).flush();
+        assertThat(machine.getLastSeenAt()).isEqualTo(oldSeen);
+        assertThat(machine.getInactivityBand()).isEqualTo(InactivityBand.WARNING);
+        verify(machineRepository).save(machine);
+    }
 }

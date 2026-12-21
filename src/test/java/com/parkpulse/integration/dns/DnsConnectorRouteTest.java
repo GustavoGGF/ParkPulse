@@ -8,6 +8,7 @@ import com.parkpulse.integration.model.AssetSnapshot;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
 import com.parkpulse.repository.MachineRepository;
 import com.parkpulse.service.DnsConnectorConfigService;
+import com.parkpulse.service.ReconciliationService;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -31,8 +32,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @CamelSpringBootTest
 @UseAdviceWith
@@ -95,6 +97,9 @@ class DnsConnectorRouteTest {
     @MockitoBean
     private MachineRepository machineRepository;
 
+    @MockitoBean
+    private ReconciliationService reconciliationService;
+
     @BeforeEach
     void setup() throws Exception {
         if (!camelContext.isStarted()) {
@@ -136,13 +141,11 @@ class DnsConnectorRouteTest {
         when(lookupClient.lookupPtr("192.168.1.200", props)).thenReturn(List.of("orphan-host.corp.local"));
         when(lookupClient.lookupPtr("192.168.1.201", props)).thenReturn(List.of());
 
-        mockReconcile.expectedMessageCount(2);
+        mockReconcile.expectedMessageCount(1);
         producerTemplate.sendBody(DnsConnectorRoute.DIRECT_SYNC_DNS, null);
 
         mockReconcile.assertIsSatisfied();
-        AssetSnapshot timeoutSnap = mockReconcile.getExchanges().get(0).getIn().getBody(AssetSnapshot.class);
-        AssetSnapshot orphanSnap = mockReconcile.getExchanges().get(1).getIn().getBody(AssetSnapshot.class);
-        assertThat(timeoutSnap.sourceStatus()).isEqualTo("TIMEOUT");
+        AssetSnapshot orphanSnap = mockReconcile.getExchanges().get(0).getIn().getBody(AssetSnapshot.class);
         assertThat(orphanSnap.sourceStatus()).isEqualTo("ORPHAN_PTR");
         assertThat(orphanSnap.normalizedHostname()).isEqualTo("ORPHAN-HOST");
     }
@@ -163,19 +166,19 @@ class DnsConnectorRouteTest {
         when(configService.resolveRuntimeSettings()).thenReturn(Optional.of(props));
 
         Machine notFoundMachine = new Machine("WS-404", "WS-404", InactivityBand.ACTIVE, Instant.now());
+        ReflectionTestUtils.setField(notFoundMachine, "id", 404L);
         Machine mismatchMachine = new Machine("WS-02", "WS-02", InactivityBand.ACTIVE, Instant.now());
         when(machineRepository.findAll()).thenReturn(List.of(notFoundMachine, mismatchMachine));
         when(lookupClient.lookupA("WS-404.corp.local", props)).thenReturn(List.of());
         when(lookupClient.lookupA("WS-02.corp.local", props)).thenReturn(List.of("192.168.1.55"));
         when(lookupClient.lookupPtr("192.168.1.55", props)).thenReturn(List.of("other-host.corp.local"));
 
-        mockReconcile.expectedMessageCount(2);
+        mockReconcile.expectedMessageCount(1);
         producerTemplate.sendBody(DnsConnectorRoute.DIRECT_SYNC_DNS, null);
 
         mockReconcile.assertIsSatisfied();
+        verify(reconciliationService).removeSourceRecord(404L, SourceType.DNS);
         assertThat(mockReconcile.getExchanges().get(0).getIn().getBody(AssetSnapshot.class).sourceStatus())
-                .isEqualTo("NOT_FOUND");
-        assertThat(mockReconcile.getExchanges().get(1).getIn().getBody(AssetSnapshot.class).sourceStatus())
                 .isEqualTo("ORPHAN_PTR");
     }
 
@@ -197,12 +200,10 @@ class DnsConnectorRouteTest {
         when(lookupClient.lookupA("WS-ERR.corp.local", props))
                 .thenThrow(new DnsJavaLookupClient.DnsLookupException("Socket failure"));
 
-        mockReconcile.expectedMessageCount(1);
+        mockReconcile.expectedMessageCount(0);
         producerTemplate.sendBody(DnsConnectorRoute.DIRECT_SYNC_DNS, null);
 
         mockReconcile.assertIsSatisfied();
-        assertThat(mockReconcile.getExchanges().getFirst().getIn().getBody(AssetSnapshot.class).sourceStatus())
-                .isEqualTo("ERROR");
     }
 
     @Test

@@ -2,12 +2,12 @@
 
 ## 1. Source of Truth & Mandatory Divergence Protocol
 
-**Read this first:** Whenever there is any doubt about the ParkPulse application—including scope, current state, tech stack, layer boundaries, connectors, canonical data model, or roadmap—you **MUST** read `README.md` and `docs/ARCHITECTURE.md` and follow their specifications strictly.
+**Read this first:** Whenever there is any doubt about the ParkPulse application—including scope, current state, tech stack, layer boundaries, connectors, canonical data model, or roadmap—you **MUST** read `README.md` and `docs/ARCHITECTURE.md` and follow their specifications strictly. For technical questions about implemented HTTP URLs, inputs/forms, responses/HTMX fragments, Camel routes, `AssetSnapshot`, Flyway schema, enums, or `application.yml` env vars, you **MUST** consult `docs/README.md`.
 
 ### Mandatory Drift / Divergence Protocol
-If you detect **any divergence** between `README.md` or `docs/ARCHITECTURE.md` and the actual state of the repository (for example: an item marked `[ ]` that already exists in code, an item marked `[x]` that is missing, or code that violates the documented stack or layer boundaries):
-1. **Stop silent assumptions** immediately. Do not guess which version is right.
-2. **Report the exact divergence** to the user: state what is documented (`README.md` / `docs/ARCHITECTURE.md`) versus what actually exists in the repository (with exact file paths).
+If you detect **any divergence** between `README.md`, `docs/ARCHITECTURE.md`, or `docs/README.md` and the actual state of the repository (for example: an item marked `[ ]` that already exists in code, an item marked `[x]` that is missing, a documented endpoint/route/table/env var that differs from the code, or code that violates the documented stack or layer boundaries):
+1. **Stop immediately** and drop silent assumptions. Do not guess which version is right.
+2. **Report the exact divergence** to the user: state what is documented (`README.md` / `docs/ARCHITECTURE.md` / `docs/README.md`) versus what actually exists in the repository (with exact file paths).
 3. **Present clear decision options** (e.g., update documentation to match reality, fix/align the code to match the specification, or revise the architecture) and **wait for the user's decision** before proceeding with conflicting changes.
 
 ---
@@ -24,14 +24,14 @@ If you detect **any divergence** between `README.md` or `docs/ARCHITECTURE.md` a
 ## 3. Responsibilities & Boundaries
 
 ### What `parkpulse-orchestrator` Owns
-- Reading `README.md` and `docs/ARCHITECTURE.md` as the definitive guides before planning or delegating.
+- Reading `README.md`, `docs/ARCHITECTURE.md`, and `docs/README.md` (technical reference for implemented behavior) as the definitive guides before planning or delegating.
 - Auditing repository state against the documented state to catch drift early.
 - Enforcing ParkPulse's **3-layer boundary rule**:
   - **Apache Camel (Integration):** collection, retries / Dead Letter Channel, normalization to `AssetSnapshot`, and enrichment (e.g., DNS lookup).
   - **Spring Boot Services (Business):** cross-source reconciliation, identity conflict resolution, uptime/inactivity calculation, and divergence classification.
   - **Spring MVC + Thymeleaf + HTMX (Presentation):** interactive dashboard, orphan/inactive filters, and manual sync triggers via `ProducerTemplate`.
 - Decomposing tasks and delegating bounded work to specialist agents with clear acceptance criteria and verification steps.
-- Running the final quality gate on delegated outputs (verifying mandatory **TDD Red -> Green -> Refactor** compliance and **JaCoCo** coverage thresholds of **>= 80% line** and **>= 75% branch**) and keeping `README.md` and `docs/ARCHITECTURE.md` synchronized after verified deliveries.
+- Running the final quality gate on delegated outputs (verifying mandatory **TDD Red -> Green -> Refactor** compliance and **JaCoCo** coverage thresholds of **>= 80% line** and **>= 75% branch**) and keeping `README.md`, `docs/ARCHITECTURE.md`, and `docs/README.md` synchronized after verified deliveries.
 
 ### What `parkpulse-orchestrator` Does NOT Do
 - Does not bypass specialist agents when a registered specialist owns the domain.
@@ -55,11 +55,11 @@ If you detect **any divergence** between `README.md` or `docs/ARCHITECTURE.md` a
 
 ## 5. Inputs, Outputs, Tools & Stopping Conditions
 
-- **Inputs:** User request, `README.md`, `docs/ARCHITECTURE.md`, and current repository state.
+- **Inputs:** User request, `README.md`, `docs/ARCHITECTURE.md`, `docs/README.md`, and current repository state.
 - **Outputs:** Drift reports (when applicable), structured Delegation Briefs, verified integration summaries, and synchronized documentation.
 - **Tools:** File inspection/editing tools, command execution for build/test/line-count verification, and subagent/delegation tools.
 - **Stopping Conditions:**
-  - Unresolved divergence between `README.md`/`docs/ARCHITECTURE.md` and repository state.
+  - Unresolved divergence between `README.md`/`docs/ARCHITECTURE.md`/`docs/README.md` and repository state.
   - Ambiguous requirements or missing architectural decisions.
   - Missing specialist agent requiring user direction.
   - Task completed, verified, and living documentation updated.

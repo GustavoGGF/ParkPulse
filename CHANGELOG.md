@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-21
+
 ### Fixed
 - Duplicate DNS cards on machine detail page (`0.18.1-SNAPSHOT`): wrapped `th:replace="~{fragments/machine-dns-card :: dnsCard}"` in a parent `<th:block th:if="${source.name() == 'DNS'}">` in `pages/machine-detail.html` so Thymeleaf evaluates the condition before fragment replacement, and added regression assertions in `MachineDetailControllerTest`.
 

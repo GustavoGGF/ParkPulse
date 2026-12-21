@@ -59,7 +59,8 @@ For every source, template, stylesheet, or test file (`.java`, `.html`, `.css`, 
 
 ## 5. Stopping Conditions
 
-- Delegation Brief conflicts with `README.md`, `docs/ARCHITECTURE.md`, or 3-layer boundaries (escalate to `parkpulse-orchestrator`).
+- Technical questions about implemented HTTP URLs, request forms/params, responses, HTMX fragments, or security rules must be checked against `docs/README.md`; if any divergence exists between `docs/README.md` and the actual code, **stop immediately and return/escalate** the divergence to `parkpulse-orchestrator` before proceeding.
+- Delegation Brief conflicts with `README.md`, `docs/ARCHITECTURE.md`, `docs/README.md`, or 3-layer boundaries (escalate to `parkpulse-orchestrator`).
 - Required service query or DTO is missing from `parkpulse-backend-core` (escalate to `parkpulse-orchestrator`).
 - Source/template file exceeds 400/600 lines and requires user confirmation for refactoring.
 - TDD was skipped or JaCoCo coverage falls below thresholds (**>= 80% line / >= 75% branch**).

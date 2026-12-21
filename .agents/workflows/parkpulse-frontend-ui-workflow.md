@@ -3,7 +3,7 @@
 Operational sequence for `.agents/rules/agent-parkpulse-frontend-ui.md`. Execute these steps in order for every delegated task.
 
 ## Step 1 — Intake & Skill Load
-1. Read the Delegation Brief from `parkpulse-orchestrator`, plus `docs/ARCHITECTURE.md` (Presentation layer & Dashboard requirements).
+1. Read the Delegation Brief from `parkpulse-orchestrator`, plus `docs/ARCHITECTURE.md` (Presentation layer & Dashboard requirements) and `docs/README.md` (implemented HTTP URLs, forms, responses, HTMX fragments, and security rules). If any divergence is found between `docs/README.md` and the code, stop immediately and escalate to `parkpulse-orchestrator`.
 2. Load `.agents/skills/parkpulse-frontend-ui/SKILL.md` for Thymeleaf directory structure, HTMX fragment swap patterns, Tailwind conventions, and `MockMvc` test templates.
 
 ## Step 2 — Boundary & Template Modularity Check

@@ -1,0 +1,271 @@
+# Referência Técnica — ParkPulse
+
+Documentação técnica viva **exclusivamente do que já está implementado** no repositório ParkPulse.
+
+> **Governança:** Em caso de dúvidas técnicas (URLs, parâmetros, formulários, retornos, fragmentos HTMX, rotas Apache Camel, contrato `AssetSnapshot`, tabelas Flyway ou variáveis de ambiente), consulte este documento. Se qualquer divergência for encontrada entre este arquivo e o código-fonte, **pare imediatamente** e reporte a divergência antes de prosseguir.
+
+---
+
+## 1. Visão Geral Técnica & Stack Atual
+
+- **Versão atual:** `1.0.0` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
+- **Runtime & Frameworks:** Java 21, Spring Boot `3.4.2`, Apache Camel `4.9.0`.
+- **Banco de Dados:** PostgreSQL 16 + Spring Data JPA (`ddl-auto: validate`, `open-in-view: false`) + Flyway (`V1`–`V7`).
+- **Segurança & UI:** Spring Security + Thymeleaf + HTMX + Tailwind CSS.
+- **Qualidade:** JUnit 5, Spring Boot Test, `@WebMvcTest`, `camel-test-spring-junit5`, H2 (modo PostgreSQL nos testes) e JaCoCo (`>= 80%` linha / `>= 75%` branch).
+
+### Estrutura de Pacotes (`src/main/java/com/parkpulse/`)
+
+```text
+├── config/         # ClockConfig, DivergenceProperties, InactivityProperties
+├── domain/         # Entidades JPA e enums de domínio
+├── integration/    # Conectores Apache Camel (ad, dns, glpi, meshcentral), model, normalization, orchestration
+├── repository/     # Repositórios Spring Data JPA
+├── security/       # SecurityConfig, ForcePasswordChangeFilter, DefaultAdminSeeder, SecretCipherService, UserDetails
+├── service/        # Reconciliação, inatividade, divergências, dashboard, detalhe de máquina, sync e configs de conectores
+└── web/            # 10 Controllers Spring MVC / HTMX e 5 DTOs de formulário (*Form)
+```
+
+### Recursos (`src/main/resources/`)
+
+- `application.yml` — configuração principal da aplicação e variáveis de ambiente.
+- `db/migration/` — migrations Flyway `V1` a `V7`.
+- `templates/layout/base.html` — layout base Thymeleaf.
+- `templates/pages/` — páginas completas (`login`, `change-password`, `dashboard`, `divergences`, `machine-detail`, `sync`, `settings-connectors`, `settings-ad`, `settings-glpi`, `settings-dns`, `settings-meshcentral`).
+- `templates/fragments/` — fragmentos reutilizáveis e alvos de swap HTMX (`navbar`, `settings-sidebar`, `divergence-table`, `machine-dns-card`, `sync-panel`, `ad-test-result`, `glpi-test-result`, `dns-test-result`, `meshcentral-test-result`).
+
+---
+
+## 2. Segurança, Sessão e Controle de Acesso
+
+### `SecurityConfig`
+
+| Regra | Caminhos | Comportamento |
+| :--- | :--- | :--- |
+| Público (`permitAll`) | `/login`, `/error`, `/css/**`, `/js/**`, `/images/**`, `/logout` | Acesso sem autenticação. |
+| Restrito (`ROLE_ADMIN`) | `/settings/**`, `/sync/**` | Exige usuário autenticado com perfil `ADMIN`. |
+| Autenticado | Demais rotas (`/`, `/divergences/**`, `/machines/**`, `/change-password`) | Exige usuário autenticado (`ADMIN` ou `VIEWER`). |
+
+- **Login por formulário:** página `/login`; sucesso redireciona para `/`.
+- **Logout:** `POST /logout`; sucesso redireciona para `/login?logout`.
+- **CSRF:** proteção CSRF padrão do Spring Security ativa para formulários e requisições `POST` HTMX.
+- **Hash de senha:** `BCryptPasswordEncoder`.
+
+### `ForcePasswordChangeFilter`
+
+Executado após `UsernamePasswordAuthenticationFilter`. Quando o usuário autenticado possui `mustChangePassword = true`, qualquer requisição fora da lista permitida (`/change-password`, `/logout`, `/login`, `/error`, `/css/**`, `/js/**`, `/images/**`) é redirecionada (`302`) para `/change-password`.
+
+### `DefaultAdminSeeder` e `SecretCipherService`
+
+- **`DefaultAdminSeeder`:** cria o usuário administrador inicial usando `parkpulse.security.admin.username` e `parkpulse.security.admin.initial-password` (com troca obrigatória de senha no 1º acesso).
+- **`SecretCipherService`:** criptografa e descriptografa credenciais dos conectores armazenadas no banco usando `parkpulse.security.encryption-key`.
+
+---
+
+## 3. Catálogo de URLs / Endpoints HTTP (23 rotas)
+
+> Todas as views retornam `text/html` renderizado pelo Thymeleaf. Endpoints marcados com **(HTMX)** retornam apenas o fragmento HTML indicado para substituição parcial na página.
+
+### 3.1 Autenticação e Troca de Senha (`AuthController` + Spring Security)
+
+| Método | URL | Acesso | O que faz | O que enviar | O que retorna |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/login` | Público | Exibe a tela de login (ou redireciona usuário já autenticado). | — | `pages/login` ou `302 redirect:/`. |
+| `POST` | `/login` | Público | Autentica sessão via Spring Security (`formLogin`). | Form: `username`, `password`, `_csrf`. | Sucesso: `302 redirect:/`. Erro: `302 redirect:/login?error`. |
+| `POST` | `/logout` | Público | Encerra a sessão atual. | Form/HTMX: `_csrf`. | `302 redirect:/login?logout`. |
+| `GET` | `/change-password` | Autenticado | Exibe o formulário de troca de senha. | — | `pages/change-password` (`form: ChangePasswordForm`, `mustChangePassword`). |
+| `POST` | `/change-password` | Autenticado | Altera a senha do usuário e atualiza o principal na sessão. | `ChangePasswordForm`: `currentPassword`, `newPassword`, `confirmPassword`, `_csrf`. | Sucesso: `302 redirect:/` (flash `passwordChanged=true`). Erro (`PasswordChangeException`): `pages/change-password` (`errorMessage`, `mustChangePassword`). |
+
+### 3.2 Dashboard (`DashboardController`)
+
+| Método | URL | Acesso | O que faz | O que enviar | O que retorna |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/` | Autenticado | Exibe o painel inicial com KPIs consolidados (`DashboardSummary`). | — | `pages/dashboard` (`username`, `role`, `activeNav="dashboard"`, `summary`, `appVersion`). |
+
+### 3.3 Divergências (`DivergenceController`)
+
+| Método | URL | Acesso | O que faz | O que enviar (Query Params) | O que retorna |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/divergences` | Autenticado | Exibe a página completa de divergências com filtros e tabela inicial. | `inactivityBand` (opcional, `InactivityBand`), `divergenceType` (opcional, `DivergenceType`), `sourceType` (opcional, `SourceType`), `hostname` (opcional, `String`), `page` (default `0`), `size` (default `20`). | `pages/divergences` (`username`, `role`, `activeNav="divergences"`, `inactivityBands`, `divergenceTypes`, `sourceTypes`, `divergencePage`, `selectedBand`, `selectedDivergence`, `selectedSource`, `hostname`). |
+| `GET` | `/divergences/table` **(HTMX)** | Autenticado | Retorna apenas a tabela paginada e filtrada de divergências. | Mesmos query params de `GET /divergences`. | `fragments/divergence-table :: table` (`divergencePage`, `selectedBand`, `selectedDivergence`, `selectedSource`, `hostname`). |
+
+### 3.4 Detalhe de Máquina (`MachineDetailController`)
+
+| Método | URL | Acesso | O que faz | O que enviar | O que retorna |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/machines/{id}` | Autenticado | Exibe os `SourceRecord` da máquina lado a lado (`AD`, `DNS`, `GLPI`, `MESHCENTRAL`). | Path: `id` (`Long`). | `pages/machine-detail` (`username`, `role`, `activeNav="divergences"`, `detail`, `displaySources`, `autoLoadDns`). **`404 Not Found`** se não existir. |
+| `POST` | `/machines/{id}/dns-check` **(HTMX)** | Autenticado | Executa verificação DNS/AD sob demanda e atualiza o registro DNS da máquina. | Path: `id` (`Long`), `_csrf`. | `fragments/machine-dns-card :: dnsCard` (`detail`, `rec`, `autoLoadDns=false`). **`404 Not Found`** se não existir. |
+
+### 3.5 Sincronização (`SyncController`)
+
+| Método | URL | Acesso | O que faz | O que enviar | O que retorna |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/sync` | `ROLE_ADMIN` | Exibe a tela de disparo manual e histórico recente de `SyncRun`. | — | `pages/sync` (`username`, `role`, `activeNav="sync"`, `syncRuns`, `pollingActive`). |
+| `POST` | `/sync/trigger` **(HTMX)** | `ROLE_ADMIN` | Dispara `direct:sync-all` de forma assíncrona via `ProducerTemplate.asyncSendBody`. | `_csrf`. | `fragments/sync-panel :: panel` (`syncRuns`, `feedbackSuccess`, `feedbackMessage`, `pollingActive`). |
+| `GET` | `/sync/history` **(HTMX)** | `ROLE_ADMIN` | Atualiza o histórico de execuções (polling). | — | `fragments/sync-panel :: panel` (`syncRuns`, `pollingActive`). |
+
+### 3.6 Configurações & Catálogo de Conectores (`SettingsController`)
+
+| Método | URL | Acesso | O que faz | O que enviar | O que retorna |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/settings` | `ROLE_ADMIN` | Redireciona para o catálogo de conectores. | — | `302 redirect:/settings/connectors`. |
+| `GET` | `/settings/connectors` | `ROLE_ADMIN` | Exibe o catálogo de conectores com o status configurado de AD, GLPI, DNS e MeshCentral. | — | `pages/settings-connectors` (`username`, `role`, `activeNav="settings"`, `activeSettingsTab="connectors"`, `adConfig`, `adConfigured`, `glpiConfig`, `glpiConfigured`, `dnsConfig`, `dnsConfigured`, `meshConfig`, `meshConfigured`). |
+
+### 3.7 Conector Active Directory (`AdConnectorController`)
+
+Base path: `/settings/connectors/ad` (todos `ROLE_ADMIN`).
+
+| Método | URL | O que faz | O que enviar (`AdConnectorForm` + `_csrf`) | O que retorna |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/settings/connectors/ad` | Exibe o formulário de configuração LDAP/AD. | — | `pages/settings-ad` (`form`, `hasSavedPassword`, `activeNav="settings"`, `activeSettingsTab="connectors"`). |
+| `POST` | `/settings/connectors/ad` | Valida e persiste a configuração do conector AD. | `enabled` (`boolean`), `ldapUrl` (`@NotBlank`), `baseDn` (`@NotBlank`), `bindDn` (`@NotBlank`), `bindPassword` (opcional; mantém salva se em branco), `searchFilter` (`@NotBlank`, default `(objectClass=computer)`), `connectionTimeoutMs` (`500..60000`, default `5000`), `readTimeoutMs` (`500..120000`, default `15000`), `pageSize` (`10..5000`, default `500`). | Sucesso: `302 redirect:/settings/connectors/ad` (flash `saved=true`). Erro de validação: `pages/settings-ad`. |
+| `POST` | `/settings/connectors/ad/test` **(HTMX)** | Testa conexão LDAP/AD com os dados atuais do formulário. | `AdConnectorForm` (sem `@Valid`) + `_csrf`. | `fragments/ad-test-result :: result` (`testResult: AdConnectionTestResult`). |
+
+### 3.8 Conector GLPI (`GlpiConnectorController`)
+
+Base path: `/settings/connectors/glpi` (todos `ROLE_ADMIN`).
+
+| Método | URL | O que faz | O que enviar (`GlpiConnectorForm` + `_csrf`) | O que retorna |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/settings/connectors/glpi` | Exibe o formulário de configuração GLPI (API V1 ou V2 / OAuth2). | — | `pages/settings-glpi` (`form`, `hasSavedTokens`, `hasSavedOauthSecrets`, `activeNav="settings"`, `activeSettingsTab="connectors"`). |
+| `POST` | `/settings/connectors/glpi` | Valida e persiste a configuração do conector GLPI. | `enabled` (`boolean`), `apiVersion` (`GlpiApiVersion`, default `V1`), `baseUrl` (`@NotBlank`), `appToken`, `userToken` (V1), `oauthClientId`, `oauthClientSecret`, `oauthUsername`, `oauthPassword`, `oauthScope` (default `api`, V2), `pageSize` (`>= 1`, default `200`), `connectTimeoutMs` (`>= 100`, default `5000`), `readTimeoutMs` (`>= 100`, default `15000`). | Sucesso: `302 redirect:/settings/connectors/glpi` (flash `saved=true`). Erro de validação: `pages/settings-glpi`. |
+| `POST` | `/settings/connectors/glpi/test` **(HTMX)** | Testa conexão com GLPI (V1 ou V2) usando os dados do formulário. | `GlpiConnectorForm` (sem `@Valid`) + `_csrf`. | `fragments/glpi-test-result :: result` (`testResult: GlpiConnectionTestResult`). |
+
+### 3.9 Conector DNS (`DnsConnectorController`)
+
+Base path: `/settings/connectors/dns` (todos `ROLE_ADMIN`).
+
+| Método | URL | O que faz | O que enviar (`DnsConnectorForm` + `_csrf`) | O que retorna |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/settings/connectors/dns` | Exibe o formulário de configuração DNS. | — | `pages/settings-dns` (`form`, `activeNav="settings"`, `activeSettingsTab="connectors"`). |
+| `POST` | `/settings/connectors/dns` | Valida e persiste a configuração do conector DNS. | `enabled` (`boolean`), `server` (`@NotBlank`), `port` (`1..65535`, default `53`), `defaultZone`, `reverseSubnets`, `timeoutMs` (`500..30000`, default `3000`). | Sucesso: `302 redirect:/settings/connectors/dns` (flash `saved=true`). Erro de validação: `pages/settings-dns`. |
+| `POST` | `/settings/connectors/dns/test` **(HTMX)** | Executa teste de conectividade DNS. | `DnsConnectorForm` (sem `@Valid`) + `_csrf`. | `fragments/dns-test-result :: result` (`testResult: DnsConnectionTestResult`). |
+
+### 3.10 Conector MeshCentral (`MeshCentralConnectorController`)
+
+Base path: `/settings/connectors/meshcentral` (todos `ROLE_ADMIN`).
+
+| Método | URL | O que faz | O que enviar (`MeshCentralConnectorForm` + `_csrf`) | O que retorna |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/settings/connectors/meshcentral` | Exibe o formulário de configuração MeshCentral (WebSocket). | — | `pages/settings-meshcentral` (`form`, `activeNav="settings"`, `activeSettingsTab="connectors"`). |
+| `POST` | `/settings/connectors/meshcentral` | Valida e persiste a configuração do conector MeshCentral. | `enabled` (`boolean`), `url` (`@NotBlank`), `authToken`, `username`, `password`, `connectTimeoutMs` (`>= 500`, default `5000`), `readTimeoutMs` (`>= 500`, default `15000`). | Sucesso: `302 redirect:/settings/connectors/meshcentral` (flash `saved=true`). Erro de validação: `pages/settings-meshcentral`. |
+| `POST` | `/settings/connectors/meshcentral/test` **(HTMX)** | Executa teste de conectividade WebSocket. | `MeshCentralConnectorForm` (sem `@Valid`) + `_csrf`. | `fragments/meshcentral-test-result :: result` (`testResult: MeshCentralConnectionTestResult`). |
+
+---
+
+## 4. Rotas Internas Apache Camel & Contrato `AssetSnapshot`
+
+### 4.1 Orquestração (`SyncOrchestratorRoute`)
+
+| Endpoint | `routeId` | Função |
+| :--- | :--- | :--- |
+| `timer:parkpulse-sync` | `sync-timer-trigger` | Disparador periódico (registrado apenas quando `parkpulse.sync.schedule.enabled=true`). Envia para `direct:sync-all`. |
+| `direct:sync-all` | `sync-orchestrator` | Resolve endpoints ativos via `SyncSourceRegistry.resolveActiveEndpoints` e executa em paralelo (`recipientList` + `parallelProcessing()`). |
+| `direct:reconcile` | `asset-reconcile` | Invoca `ReconciliationService.reconcile(AssetSnapshot)`. |
+| `direct:sync-dlq` | `sync-dead-letter-channel` | Dead Letter Channel (sem error handler próprio). Aciona `SyncDeadLetterProcessor`. |
+
+- **Header de contexto:** `ParkPulseSourceType`.
+- **Política de erro padrão:** `DeadLetterChannelBuilder` com retry exponencial (`maximumRedeliveries`, `redeliveryDelayMs`, `backOffMultiplier`, `maximumRedeliveryDelayMs`) registrado no `CamelContext`.
+
+### 4.2 Conectores Registrados
+
+| Conector | Endpoint principal (`routeId`) | Sub-rotas internas |
+| :--- | :--- | :--- |
+| **Active Directory** | `direct:sync-ad` (`ad-ldap-connector`) | — |
+| **DNS** | `direct:sync-dns` (`dns-lookup-connector`) | — |
+| **GLPI** | `direct:sync-glpi` (`glpi-rest-connector`) | V1: `direct:glpi-init-session` (`glpi-init-session`), `direct:glpi-paginate` (`glpi-paginate`), `direct:glpi-fetch-computers-page` (`glpi-fetch-computers-page`), `direct:glpi-kill-session` (`glpi-kill-session`). V2: `direct:glpi-v2-token` (`glpi-v2-oauth-token`), `direct:glpi-v2-paginate` (`glpi-v2-paginate`), `direct:glpi-v2-fetch-computers-page` (`glpi-v2-fetch-computers-page`). |
+| **MeshCentral** | `direct:sync-meshcentral` (`meshcentral-websocket-connector`) | `direct:meshcentral-ws-fetch` (`meshcentral-ws-fetch`). |
+
+> **Observação:** `ANTIVIRUS` existe apenas como constante no enum `SourceType`; não há conector/rota Camel implementado para ele.
+
+### 4.3 Contrato Canônico `AssetSnapshot`
+
+Record imutável publicado pelas rotas em `direct:reconcile`:
+
+| Campo | Tipo | Observação |
+| :--- | :--- | :--- |
+| `sourceType` | `SourceType` | Obrigatório (`Objects.requireNonNull`). |
+| `rawHostname` | `String` | Hostname bruto; em branco vira `null`. |
+| `normalizedHostname` | `String` | Maiúsculas, sem domínio (via `IdentityNormalizer`; usa `fqdn` como fallback). |
+| `fqdn` | `String` | Normalizado via `IdentityNormalizer`. |
+| `serialNumber` | `String` | Normalizado via `IdentityNormalizer`. |
+| `macAddress` | `String` | Normalizado (`AA:BB:CC:DD:EE:FF`). |
+| `operatingSystem` | `String` | Sistema operacional reportado. |
+| `sourceStatus` | `String` | Status na fonte de origem. |
+| `lastSeenAt` | `Instant` | Último contato observado na fonte. |
+| `rawPayload` | `String` | Payload JSON bruto; se `null`/vazio, assume `"{}"`. |
+
+---
+
+## 5. Banco de Dados (`V1`–`V7`) e Enums de Domínio
+
+### Migrations Flyway
+
+| Migration | Operação | Tabela(s) |
+| :--- | :--- | :--- |
+| `V1__create_users_table.sql` | `CREATE TABLE` | `users` |
+| `V2__create_canonical_asset_tables.sql` | `CREATE TABLE` | `machines`, `source_records`, `sync_runs` |
+| `V3__create_ad_connector_config_table.sql` | `CREATE TABLE` | `ad_connector_config` |
+| `V4__create_glpi_connector_config_table.sql` | `CREATE TABLE` | `glpi_connector_config` |
+| `V5__add_glpi_api_v2_columns.sql` | `ALTER TABLE` | `glpi_connector_config` (adiciona `api_version`, `oauth_client_id`, `oauth_client_secret_encrypted`, `oauth_username`, `oauth_password_encrypted`, `oauth_scope`) |
+| `V6__create_dns_connector_config_table.sql` | `CREATE TABLE` | `dns_connector_config` |
+| `V7__create_meshcentral_connector_config_table.sql` | `CREATE TABLE` | `meshcentral_connector_config` |
+
+### Enums de Domínio
+
+- **`SourceType`:** `AD`, `DNS`, `GLPI`, `MESHCENTRAL`, `ANTIVIRUS` *(apenas constante no enum; conector ainda não implementado)*.
+- **`InactivityBand`:** `ACTIVE`, `WARNING`, `INACTIVE`, `CRITICAL`.
+- **`DivergenceType`:** `IN_AD_MISSING_GLPI`, `IN_DNS_MISSING_AD`, `MISSING_MESHCENTRAL_AGENT`, `DISABLED_IN_AD_ACTIVE_IN_OTHER`, `DNS_DUPLICATE_IP`, `DNS_STALE`.
+- **`SyncStatus`:** `RUNNING`, `SUCCESS`, `PARTIAL_FAILURE`, `FAILED`.
+- **`UserRole`:** `ADMIN`, `VIEWER`.
+- **`GlpiApiVersion`:** `V1`, `V2`.
+
+---
+
+## 6. Variáveis de Ambiente e Configurações (`application.yml`)
+
+| Variável de Ambiente | Propriedade Spring | Valor Padrão |
+| :--- | :--- | :--- |
+| `SPRING_DATASOURCE_URL` | `spring.datasource.url` | `jdbc:postgresql://localhost:5432/parkpulse` |
+| `SPRING_DATASOURCE_USERNAME` | `spring.datasource.username` | `parkpulse` |
+| `SPRING_DATASOURCE_PASSWORD` | `spring.datasource.password` | `parkpulse` |
+| `PARKPULSE_ENCRYPTION_KEY` | `parkpulse.security.encryption-key` | `change-me-in-production-parkpulse-key` |
+| `PARKPULSE_ADMIN_USERNAME` | `parkpulse.security.admin.username` | `admin` |
+| `PARKPULSE_ADMIN_INITIAL_PASSWORD` | `parkpulse.security.admin.initial-password` | `admin` |
+| `PARKPULSE_INACTIVITY_WARNING_DAYS` | `parkpulse.inactivity.warning-days` | `30` |
+| `PARKPULSE_INACTIVITY_INACTIVE_DAYS` | `parkpulse.inactivity.inactive-days` | `60` |
+| `PARKPULSE_INACTIVITY_CRITICAL_DAYS` | `parkpulse.inactivity.critical-days` | `90` |
+| `PARKPULSE_DIVERGENCE_DNS_STALE_DAYS` | `parkpulse.divergence.dns-stale-days` | `90` |
+| `PARKPULSE_SYNC_SCHEDULE_ENABLED` | `parkpulse.sync.schedule.enabled` | `false` |
+| `PARKPULSE_SYNC_SCHEDULE_PERIOD_MS` | `parkpulse.sync.schedule.period-ms` | `900000` |
+| `PARKPULSE_SYNC_SCHEDULE_DELAY_MS` | `parkpulse.sync.schedule.delay-ms` | `10000` |
+| `PARKPULSE_SYNC_RETRY_MAX_REDELIVERIES` | `parkpulse.sync.retry.maximum-redeliveries` | `3` |
+| `PARKPULSE_SYNC_RETRY_DELAY_MS` | `parkpulse.sync.retry.redelivery-delay-ms` | `1000` |
+| `PARKPULSE_SYNC_RETRY_BACKOFF_MULTIPLIER` | `parkpulse.sync.retry.back-off-multiplier` | `2.0` |
+| `PARKPULSE_SYNC_RETRY_MAX_DELAY_MS` | `parkpulse.sync.retry.maximum-redelivery-delay-ms` | `10000` |
+| `PARKPULSE_GLPI_ENABLED` | `parkpulse.connectors.glpi.enabled` | `false` |
+| `PARKPULSE_GLPI_API_VERSION` | `parkpulse.connectors.glpi.api-version` | `V1` |
+| `PARKPULSE_GLPI_BASE_URL` | `parkpulse.connectors.glpi.base-url` | *(vazio)* |
+| `PARKPULSE_GLPI_APP_TOKEN` | `parkpulse.connectors.glpi.app-token` | *(vazio)* |
+| `PARKPULSE_GLPI_USER_TOKEN` | `parkpulse.connectors.glpi.user-token` | *(vazio)* |
+| `PARKPULSE_GLPI_OAUTH_CLIENT_ID` | `parkpulse.connectors.glpi.oauth-client-id` | *(vazio)* |
+| `PARKPULSE_GLPI_OAUTH_CLIENT_SECRET` | `parkpulse.connectors.glpi.oauth-client-secret` | *(vazio)* |
+| `PARKPULSE_GLPI_OAUTH_USERNAME` | `parkpulse.connectors.glpi.oauth-username` | *(vazio)* |
+| `PARKPULSE_GLPI_OAUTH_PASSWORD` | `parkpulse.connectors.glpi.oauth-password` | *(vazio)* |
+| `PARKPULSE_GLPI_OAUTH_SCOPE` | `parkpulse.connectors.glpi.oauth-scope` | `api` |
+| `PARKPULSE_GLPI_PAGE_SIZE` | `parkpulse.connectors.glpi.page-size` | `200` |
+| `PARKPULSE_GLPI_CONNECT_TIMEOUT_MS` | `parkpulse.connectors.glpi.connect-timeout-ms` | `5000` |
+| `PARKPULSE_GLPI_READ_TIMEOUT_MS` | `parkpulse.connectors.glpi.read-timeout-ms` | `15000` |
+| `PARKPULSE_DNS_ENABLED` | `parkpulse.connectors.dns.enabled` | `false` |
+| `PARKPULSE_DNS_SERVER` | `parkpulse.connectors.dns.server` | *(vazio)* |
+| `PARKPULSE_DNS_PORT` | `parkpulse.connectors.dns.port` | `53` |
+| `PARKPULSE_DNS_DEFAULT_ZONE` | `parkpulse.connectors.dns.default-zone` | *(vazio)* |
+| `PARKPULSE_DNS_REVERSE_SUBNETS` | `parkpulse.connectors.dns.reverse-subnets` | *(vazio)* |
+| `PARKPULSE_DNS_TIMEOUT_MS` | `parkpulse.connectors.dns.timeout-ms` | `3000` |
+| `PARKPULSE_MESHCENTRAL_ENABLED` | `parkpulse.connectors.meshcentral.enabled` | `false` |
+| `PARKPULSE_MESHCENTRAL_URL` | `parkpulse.connectors.meshcentral.url` | *(vazio)* |
+| `PARKPULSE_MESHCENTRAL_AUTH_TOKEN` | `parkpulse.connectors.meshcentral.auth-token` | *(vazio)* |
+| `PARKPULSE_MESHCENTRAL_USERNAME` | `parkpulse.connectors.meshcentral.username` | *(vazio)* |
+| `PARKPULSE_MESHCENTRAL_PASSWORD` | `parkpulse.connectors.meshcentral.password` | *(vazio)* |
+| `PARKPULSE_MESHCENTRAL_CONNECT_TIMEOUT_MS` | `parkpulse.connectors.meshcentral.connect-timeout-ms` | `5000` |
+| `PARKPULSE_MESHCENTRAL_READ_TIMEOUT_MS` | `parkpulse.connectors.meshcentral.read-timeout-ms` | `15000` |

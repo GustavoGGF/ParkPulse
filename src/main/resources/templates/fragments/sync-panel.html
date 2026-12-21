@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div id="sync-panel" th:fragment="panel"
+     th:attr="hx-get=${pollingActive} ? @{/sync/history} : null,
+              hx-trigger=${pollingActive} ? 'every 5s' : null,
+              hx-swap=${pollingActive} ? 'outerHTML' : null"
+     class="space-y-6">
+
+    <div th:if="${feedbackMessage != null}"
+         th:classappend="${feedbackSuccess}
+             ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+             : 'border-rose-500/40 bg-rose-500/10 text-rose-300'"
+         class="rounded-lg border px-4 py-3 text-sm font-medium"
+         th:text="${feedbackMessage}">
+        Feedback da sincronização
+    </div>
+
+    <div class="rounded-xl border border-slate-800 bg-slate-900/70">
+        <div class="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+            <h2 class="text-sm font-semibold text-white">Histórico de Execuções (SyncRun)</h2>
+            <span th:if="${pollingActive}" class="text-xs text-emerald-400">
+                Atualização automática ativa a cada 5s...
+            </span>
+        </div>
+
+        <div th:if="${#lists.isEmpty(syncRuns)}" class="px-5 py-10 text-center text-sm text-slate-400">
+            Nenhuma sincronização registrada até o momento.
+        </div>
+
+        <div th:unless="${#lists.isEmpty(syncRuns)}" class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-800 text-left text-sm">
+                <thead class="bg-slate-900 text-xs uppercase tracking-wide text-slate-400">
+                    <tr>
+                        <th class="px-5 py-3 font-medium">Fonte</th>
+                        <th class="px-5 py-3 font-medium">Status</th>
+                        <th class="px-5 py-3 font-medium">Início</th>
+                        <th class="px-5 py-3 font-medium">Término</th>
+                        <th class="px-5 py-3 text-right font-medium">Processados</th>
+                        <th class="px-5 py-3 text-right font-medium">Erros</th>
+                        <th class="px-5 py-3 font-medium">Falhas</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/70 text-slate-200">
+                    <tr th:each="run : ${syncRuns}" class="hover:bg-slate-800/30">
+                        <td class="whitespace-nowrap px-5 py-3 font-medium text-white" th:text="${run.sourceLabel()}">GLPI</td>
+                        <td class="whitespace-nowrap px-5 py-3">
+                            <span th:switch="${run.status().name()}">
+                                <span th:case="'SUCCESS'"
+                                      class="inline-flex rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">SUCCESS</span>
+                                <span th:case="'PARTIAL_FAILURE'"
+                                      class="inline-flex rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-300">PARTIAL_FAILURE</span>
+                                <span th:case="'FAILED'"
+                                      class="inline-flex rounded-full bg-rose-500/15 px-2.5 py-0.5 text-xs font-medium text-rose-300">FAILED</span>
+                                <span th:case="'RUNNING'"
+                                      class="inline-flex rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-medium text-sky-300">RUNNING</span>
+                                <span th:case="*"
+                                      class="inline-flex rounded-full bg-slate-700 px-2.5 py-0.5 text-xs font-medium text-slate-300"
+                                      th:text="${run.status().name()}">OTHER</span>
+                            </span>
+                        </td>
+                        <td class="whitespace-nowrap px-5 py-3 text-slate-300" th:text="${run.formattedStartedAt()}">-</td>
+                        <td class="whitespace-nowrap px-5 py-3 text-slate-300" th:text="${run.formattedFinishedAt()}">-</td>
+                        <td class="whitespace-nowrap px-5 py-3 text-right font-mono" th:text="${run.processedCount()}">0</td>
+                        <td class="whitespace-nowrap px-5 py-3 text-right font-mono" th:text="${run.errorCount()}">0</td>
+                        <td class="max-w-xs truncate px-5 py-3 text-xs text-rose-300"
+                            th:text="${run.errorSummary() != null ? run.errorSummary() : '-'}"
+                            th:title="${run.errorSummary()}">-</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

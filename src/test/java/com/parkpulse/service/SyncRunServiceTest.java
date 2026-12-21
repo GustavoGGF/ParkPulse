@@ -108,4 +108,27 @@ class SyncRunServiceTest {
         assertThat(failedResult.getProcessedCount()).isZero();
         assertThat(failedResult.getErrorCount()).isEqualTo(1);
     }
+
+    @Test
+    void shouldFindRecentRunsMappedToSummaries() {
+        SyncRun completed = new SyncRun(SourceType.AD, NOW.minusSeconds(60));
+        completed.finish(SyncStatus.PARTIAL_FAILURE, 10, 2, "timeout", NOW);
+        when(syncRunRepository.findTop10ByOrderByStartedAtDesc()).thenReturn(List.of(completed));
+
+        List<SyncRunSummary> summaries = service.findRecentRuns();
+
+        assertThat(summaries).hasSize(1);
+        assertThat(summaries.get(0).sourceType()).isEqualTo(SourceType.AD);
+        assertThat(summaries.get(0).status()).isEqualTo(SyncStatus.PARTIAL_FAILURE);
+        assertThat(summaries.get(0).processedCount()).isEqualTo(10);
+        assertThat(summaries.get(0).errorCount()).isEqualTo(2);
+        assertThat(summaries.get(0).errorSummary()).isEqualTo("timeout");
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoRecentRunsExist() {
+        when(syncRunRepository.findTop10ByOrderByStartedAtDesc()).thenReturn(List.of());
+
+        assertThat(service.findRecentRuns()).isEmpty();
+    }
 }

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Manual async sync trigger & `SyncRun` history UI (`0.17.0-SNAPSHOT`, #14): `SyncController` (`/sync`, `POST /sync/trigger` via `ProducerTemplate.asyncSendBody("direct:sync-all", null)`, `GET /sync/history`), `ROLE_ADMIN` restriction in `SecurityConfig`, `SyncRunService.findRecentRuns()`, `pages/sync.html` & `fragments/sync-panel.html` with conditional HTMX polling, navbar link, and `@WebMvcTest` suite.
 - Settings & Connectors UI (`0.9.0-SNAPSHOT`): unified navigation bar (`navbar.html`), Settings sidebar (`settings-sidebar.html`), Connectors catalog (`/settings/connectors`) with Active Directory status and upcoming connectors, integrated Active Directory (LDAP) settings layout, and Dashboard quick-action card.
 - Configurable inactivity band classification (`0.5.0-SNAPSHOT`, #5): `InactivityProperties` (`parkpulse.inactivity.*`), `InactivityClassificationService` (consolidating `max(lastSeenAt)` across `SourceRecord`s), integration into `ReconciliationService`, and boundary/divergent-source unit and integration tests.
 - Reconciliation engine and cross-source matching (`0.4.0-SNAPSHOT`, #4): `MachineMatcher` (primary `hostname` + secondary `FQDN`/`serialNumber`/`macAddress` tie-breakers), idempotent `ReconciliationService` (`Machine` and `SourceRecord` `JSONB` upsert), `SyncRunService` lifecycle management, `ClockConfig`, and unit/integration tests.

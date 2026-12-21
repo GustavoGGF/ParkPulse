@@ -64,6 +64,17 @@ public class Machine {
         this.updatedAt = seenAt;
     }
 
+    /** Atualiza os identificadores primários (hostname e FQDN) quando provenientes da fonte principal (AD). */
+    public void updatePrimaryIdentity(String hostname, String fqdn, Instant now) {
+        if (hostname != null && !hostname.isBlank()) {
+            this.hostname = hostname;
+        }
+        if (fqdn != null && !fqdn.isBlank()) {
+            this.fqdn = fqdn;
+        }
+        this.updatedAt = now;
+    }
+
     /** Atualiza os identificadores secundários usados em desempate e reconciliação. */
     public void updateSecondaryIdentifiers(String fqdn, String serialNumber, String macAddress, Instant now) {
         this.fqdn = fqdn;

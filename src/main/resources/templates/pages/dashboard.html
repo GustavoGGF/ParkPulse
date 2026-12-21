@@ -11,6 +11,15 @@
             Senha atualizada com sucesso. Bem-vindo ao ParkPulse!
         </div>
 
+        <div th:if="${adPrimaryReady == false}"
+             class="mb-6 flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200 sm:flex-row sm:items-center sm:justify-between">
+            <span>O conector principal (<strong>Active Directory</strong>) não está configurado ou habilitado. A sincronização e a detecção de órfãos dependem dele como referência.</span>
+            <a th:if="${role == 'ADMIN'}" th:href="@{/settings/connectors/ad}"
+               class="w-fit shrink-0 font-semibold text-amber-100 underline decoration-amber-400/60 underline-offset-2 hover:text-white">
+                Configurar AD
+            </a>
+        </div>
+
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h1 class="text-2xl font-bold text-white">Painel de Reconciliação de Ativos</h1>
@@ -75,6 +84,16 @@
                         <dt class="text-slate-300">No DNS, fora do AD</dt>
                         <dd class="font-semibold text-white"
                             th:text="${summary.countByDivergenceType(T(com.parkpulse.domain.DivergenceType).IN_DNS_MISSING_AD)}">0</dd>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                        <dt class="text-slate-300">No GLPI, fora do AD</dt>
+                        <dd class="font-semibold text-white"
+                            th:text="${summary.countByDivergenceType(T(com.parkpulse.domain.DivergenceType).IN_GLPI_MISSING_AD)}">0</dd>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                        <dt class="text-slate-300">No MeshCentral, fora do AD</dt>
+                        <dd class="font-semibold text-white"
+                            th:text="${summary.countByDivergenceType(T(com.parkpulse.domain.DivergenceType).IN_MESHCENTRAL_MISSING_AD)}">0</dd>
                     </div>
                     <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
                         <dt class="text-slate-300">Sem agente MeshCentral</dt>

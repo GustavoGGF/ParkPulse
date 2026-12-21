@@ -132,6 +132,12 @@ public class DivergenceDetectionService {
         if (dns != null && ad == null) {
             divergences.add(DivergenceType.IN_DNS_MISSING_AD);
         }
+        if (glpi != null && ad == null) {
+            divergences.add(DivergenceType.IN_GLPI_MISSING_AD);
+        }
+        if (mesh != null && ad == null) {
+            divergences.add(DivergenceType.IN_MESHCENTRAL_MISSING_AD);
+        }
         if ((isActiveRecord(ad) || isActiveRecord(glpi)) && mesh == null) {
             divergences.add(DivergenceType.MISSING_MESHCENTRAL_AGENT);
         }

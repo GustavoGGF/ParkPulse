@@ -141,6 +141,31 @@ class ReconciliationServiceTest {
     }
 
     @Test
+    void shouldLetAdOverwritePrimaryIdentityFromSecondaryConnector() {
+        Instant initialSeen = Instant.parse("2026-12-01T10:00:00Z");
+        Instant adSeen = Instant.parse("2026-12-17T14:00:00Z");
+        Machine existing = new Machine("SN-100", "OLD-GLPI-NAME", InactivityBand.WARNING, initialSeen);
+        existing.updateSecondaryIdentifiers("old-glpi.local", "SN-100", "00:11:22:33:44:55", initialSeen);
+
+        AssetSnapshot adSnapshot = AssetSnapshot.of(
+                SourceType.AD, "pc-ad-01.corp.local", "pc-ad-01.corp.local", null, null,
+                "Windows 11", "ACTIVE", adSeen, "{}");
+
+        when(machineMatcher.findMatch(adSnapshot)).thenReturn(Optional.of(existing));
+        when(machineRepository.save(existing)).thenReturn(existing);
+        when(sourceRecordRepository.findByMachineIdAndSourceType(existing.getId(), SourceType.AD))
+                .thenReturn(Optional.empty());
+        when(sourceRecordRepository.save(any(SourceRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.reconcile(adSnapshot);
+
+        assertThat(existing.getHostname()).isEqualTo("PC-AD-01");
+        assertThat(existing.getFqdn()).isEqualTo("pc-ad-01.corp.local");
+        assertThat(existing.getSerialNumber()).isEqualTo("SN-100");
+        assertThat(existing.getMacAddress()).isEqualTo("00:11:22:33:44:55");
+    }
+
+    @Test
     void shouldFallbackToClockWhenLastSeenAtIsNullAndRejectNullSnapshot() {
         AssetSnapshot snapshot = AssetSnapshot.of(
                 SourceType.DNS, "PC-DNS-01", "pc-dns-01.corp.local", null, null,

@@ -18,6 +18,7 @@ import com.parkpulse.domain.SyncStatus;
 import com.parkpulse.domain.UserRole;
 import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.security.SecurityConfig;
+import com.parkpulse.service.AdConnectorConfigService;
 import com.parkpulse.service.DashboardSummary;
 import com.parkpulse.service.DashboardSummaryService;
 import com.parkpulse.service.SyncRunSummary;
@@ -41,6 +42,9 @@ class DashboardControllerTest {
     @MockitoBean
     private DashboardSummaryService dashboardSummaryService;
 
+    @MockitoBean
+    private AdConnectorConfigService adConnectorConfigService;
+
     @Test
     void unauthenticatedUserRedirectsToLogin() throws Exception {
         mockMvc.perform(get("/"))
@@ -55,6 +59,7 @@ class DashboardControllerTest {
         DashboardSummary empty = new DashboardSummary(
                 0L, Map.of(), 0L, 0L, Map.of(), Optional.empty());
         when(dashboardSummaryService.getSummary()).thenReturn(empty);
+        when(adConnectorConfigService.getForm()).thenReturn(new AdConnectorForm());
 
         mockMvc.perform(get("/").with(user(details)))
                 .andExpect(status().isOk())
@@ -62,7 +67,9 @@ class DashboardControllerTest {
                 .andExpect(model().attribute("username", "admin"))
                 .andExpect(model().attribute("role", "ADMIN"))
                 .andExpect(model().attribute("appVersion", "dev"))
+                .andExpect(model().attribute("adPrimaryReady", false))
                 .andExpect(content().string(containsString("vdev")))
+                .andExpect(content().string(containsString("Active Directory")))
                 .andExpect(content().string(containsString("Nenhuma sincronização executada até o momento.")));
     }
 
@@ -86,6 +93,10 @@ class DashboardControllerTest {
                         DivergenceType.IN_AD_MISSING_GLPI, 3L,
                         DivergenceType.MISSING_MESHCENTRAL_AGENT, 4L),
                 Optional.of(lastRun));
+        AdConnectorForm adForm = new AdConnectorForm();
+        adForm.setEnabled(true);
+        adForm.setLdapUrl("ldap://dc01.corp.local:389");
+        when(adConnectorConfigService.getForm()).thenReturn(adForm);
         when(dashboardSummaryService.getSummary()).thenReturn(populated);
 
         mockMvc.perform(get("/").with(user(details)))
@@ -93,6 +104,7 @@ class DashboardControllerTest {
                 .andExpect(view().name("pages/dashboard"))
                 .andExpect(model().attribute("username", "operator"))
                 .andExpect(model().attribute("role", "VIEWER"))
+                .andExpect(model().attribute("adPrimaryReady", true))
                 .andExpect(content().string(containsString("42")))
                 .andExpect(content().string(containsString("GLPI")))
                 .andExpect(content().string(containsString("SUCCESS")));

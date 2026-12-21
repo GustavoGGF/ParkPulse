@@ -17,12 +17,16 @@ import org.springframework.stereotype.Component;
 public class SyncOrchestratorRoute extends RouteBuilder {
 
     public static final String DIRECT_SYNC_ALL = "direct:sync-all";
+    public static final String DIRECT_SYNC_PRIMARY = "direct:sync-primary";
+    public static final String DIRECT_SYNC_SECONDARY = "direct:sync-secondary";
     public static final String DIRECT_RECONCILE = "direct:reconcile";
     public static final String DIRECT_SYNC_DLQ = "direct:sync-dlq";
     public static final String HEADER_SOURCE_TYPE = "ParkPulseSourceType";
 
     public static final String ROUTE_ID_TIMER = "sync-timer-trigger";
     public static final String ROUTE_ID_ORCHESTRATOR = "sync-orchestrator";
+    public static final String ROUTE_ID_SYNC_PRIMARY = "sync-primary-stage";
+    public static final String ROUTE_ID_SYNC_SECONDARY = "sync-secondary-stage";
     public static final String ROUTE_ID_RECONCILE = "asset-reconcile";
     public static final String ROUTE_ID_DLQ = "sync-dead-letter-channel";
 
@@ -84,7 +88,16 @@ public class SyncOrchestratorRoute extends RouteBuilder {
 
         from(DIRECT_SYNC_ALL)
                 .routeId(ROUTE_ID_ORCHESTRATOR)
-                .recipientList(method(syncSourceRegistry, "resolveActiveEndpoints"))
+                .multicast()
+                .to(DIRECT_SYNC_PRIMARY, DIRECT_SYNC_SECONDARY);
+
+        from(DIRECT_SYNC_PRIMARY)
+                .routeId(ROUTE_ID_SYNC_PRIMARY)
+                .recipientList(method(syncSourceRegistry, "resolvePrimaryEndpoints"));
+
+        from(DIRECT_SYNC_SECONDARY)
+                .routeId(ROUTE_ID_SYNC_SECONDARY)
+                .recipientList(method(syncSourceRegistry, "resolveSecondaryEndpoints"))
                 .parallelProcessing();
 
         from(DIRECT_RECONCILE)

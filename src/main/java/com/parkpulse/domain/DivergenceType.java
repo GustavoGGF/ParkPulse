@@ -6,6 +6,10 @@ public enum DivergenceType {
     IN_AD_MISSING_GLPI,
     /** Registro presente no DNS sem máquina correspondente no AD. */
     IN_DNS_MISSING_AD,
+    /** Máquina presente no GLPI sem correspondência no AD. */
+    IN_GLPI_MISSING_AD,
+    /** Dispositivo presente no MeshCentral sem correspondência no AD. */
+    IN_MESHCENTRAL_MISSING_AD,
     /** Máquina presente no AD ou GLPI sem agente MeshCentral. */
     MISSING_MESHCENTRAL_AGENT,
     /** Máquina desativada no AD, mas ainda ativa no GLPI ou MeshCentral. */

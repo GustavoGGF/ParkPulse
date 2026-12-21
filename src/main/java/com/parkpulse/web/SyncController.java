@@ -3,6 +3,7 @@ package com.parkpulse.web;
 import com.parkpulse.domain.SyncStatus;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
 import com.parkpulse.security.ParkPulseUserDetails;
+import com.parkpulse.service.AdConnectorConfigService;
 import com.parkpulse.service.SyncRunService;
 import com.parkpulse.service.SyncRunSummary;
 import java.util.List;
@@ -21,21 +22,32 @@ public class SyncController {
 
     private final ProducerTemplate producerTemplate;
     private final SyncRunService syncRunService;
+    private final AdConnectorConfigService adConnectorConfigService;
 
-    public SyncController(ProducerTemplate producerTemplate, SyncRunService syncRunService) {
+    public SyncController(
+            ProducerTemplate producerTemplate,
+            SyncRunService syncRunService,
+            AdConnectorConfigService adConnectorConfigService) {
         this.producerTemplate = producerTemplate;
         this.syncRunService = syncRunService;
+        this.adConnectorConfigService = adConnectorConfigService;
     }
 
     /** Exibe a página de disparo manual e histórico recente de {@code SyncRun}. */
     @GetMapping
     public String syncPage(@AuthenticationPrincipal ParkPulseUserDetails userDetails, Model model) {
         List<SyncRunSummary> syncRuns = syncRunService.findRecentRuns();
+        AdConnectorForm adForm = adConnectorConfigService.getForm();
+        boolean adPrimaryReady = adForm != null
+                && adForm.isEnabled()
+                && adForm.getLdapUrl() != null
+                && !adForm.getLdapUrl().isBlank();
         model.addAttribute("username", userDetails.getUsername());
         model.addAttribute("role", userDetails.getRole().name());
         model.addAttribute("activeNav", "sync");
         model.addAttribute("syncRuns", syncRuns);
         model.addAttribute("pollingActive", hasRunningSync(syncRuns));
+        model.addAttribute("adPrimaryReady", adPrimaryReady);
         return "pages/sync";
     }
 

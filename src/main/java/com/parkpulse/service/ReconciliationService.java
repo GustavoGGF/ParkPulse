@@ -185,6 +185,28 @@ public class ReconciliationService {
         return false;
     }
 
+    /**
+     * Remove todas as máquinas órfãs que não possuem nenhum {@link SourceRecord} associado.
+     *
+     * @return quantidade de máquinas removidas
+     */
+    @Transactional
+    public int cleanupOrphanMachines() {
+        List<Machine> allMachines = machineRepository.findAll();
+        List<Machine> orphans = new ArrayList<>();
+        for (Machine machine : allMachines) {
+            if (machine.getId() != null && sourceRecordRepository.findByMachineId(machine.getId()).isEmpty()) {
+                orphans.add(machine);
+            }
+        }
+        if (orphans.isEmpty()) {
+            return 0;
+        }
+        machineRepository.deleteAll(orphans);
+        LOGGER.info("Deleted {} orphan machine(s) with no remaining source records", orphans.size());
+        return orphans.size();
+    }
+
     private Machine createNewMachine(AssetSnapshot snapshot, Instant effectiveLastSeenAt, Instant now) {
         String canonicalKey = machineMatcher.resolveCanonicalKey(snapshot);
         String hostname = snapshot.normalizedHostname() != null ? snapshot.normalizedHostname() : canonicalKey;

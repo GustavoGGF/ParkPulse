@@ -160,7 +160,8 @@ Base path: `/settings/connectors/meshcentral` (todos `ROLE_ADMIN`).
 | Endpoint | `routeId` | Função |
 | :--- | :--- | :--- |
 | `timer:parkpulse-sync` | `sync-timer-trigger` | Disparador periódico (registrado apenas quando `parkpulse.sync.schedule.enabled=true`). Envia para `direct:sync-all`. |
-| `direct:sync-all` | `sync-orchestrator` | Executa primeiro o conector principal (`AD`, via `SyncSourceRegistry.resolvePrimaryEndpoints`) e, em seguida, dispara os conectores secundários em paralelo (`resolveSecondaryEndpoints` + `parallelProcessing()`). |
+| `direct:sync-all` | `sync-orchestrator` | Executa primeiro o conector principal (`AD`, via `SyncSourceRegistry.resolvePrimaryEndpoints`), em seguida dispara os conectores secundários em paralelo (`resolveSecondaryEndpoints` + `parallelProcessing()`) e, por fim, executa `direct:sync-cleanup`. |
+| `direct:sync-cleanup` | `sync-cleanup-stage` | Invoca `ReconciliationService.cleanupOrphanMachines()` para remover máquinas que ficaram sem nenhum `SourceRecord`. |
 | `direct:reconcile` | `asset-reconcile` | Invoca `ReconciliationService.reconcile(AssetSnapshot)`. |
 | `direct:sync-dlq` | `sync-dead-letter-channel` | Dead Letter Channel (sem error handler próprio). Aciona `SyncDeadLetterProcessor`. |
 
@@ -173,8 +174,8 @@ Base path: `/settings/connectors/meshcentral` (todos `ROLE_ADMIN`).
 | :--- | :--- | :--- |
 | **Active Directory** | `direct:sync-ad` (`ad-ldap-connector`) | Remove registros `AD` obsoletos (*prune* seguro) após coleta completa bem-sucedida (`ReconciliationService.pruneStaleSourceRecords`). |
 | **DNS** | `direct:sync-dns` (`dns-lookup-connector`) | Reconcilia apenas resultados com dados reais (`hasDnsData()`). Em `NOT_FOUND`, remove o registro `DNS` e exclui máquinas órfãs sem outras fontes (`ReconciliationService.removeSourceRecord`); em `TIMEOUT`/`ERROR`, ignora sem alterar o registro existente. |
-| **GLPI** | `direct:sync-glpi` (`glpi-rest-connector`) | V1: `direct:glpi-init-session` (`glpi-init-session`), `direct:glpi-paginate` (`glpi-paginate`), `direct:glpi-fetch-computers-page` (`glpi-fetch-computers-page`), `direct:glpi-kill-session` (`glpi-kill-session`). V2: `direct:glpi-v2-token` (`glpi-v2-oauth-token`), `direct:glpi-v2-paginate` (`glpi-v2-paginate`), `direct:glpi-v2-fetch-computers-page` (`glpi-v2-fetch-computers-page`). |
-| **MeshCentral** | `direct:sync-meshcentral` (`meshcentral-websocket-connector`) | `direct:meshcentral-ws-fetch` (`meshcentral-ws-fetch`). |
+| **GLPI** | `direct:sync-glpi` (`glpi-rest-connector`) | Remove registros `GLPI` obsoletos (*prune* seguro) após coleta bem-sucedida (`ReconciliationService.pruneStaleSourceRecords`). V1: `direct:glpi-init-session` (`glpi-init-session`), `direct:glpi-paginate` (`glpi-paginate`), `direct:glpi-fetch-computers-page` (`glpi-fetch-computers-page`), `direct:glpi-kill-session` (`glpi-kill-session`). V2: `direct:glpi-v2-token` (`glpi-v2-oauth-token`), `direct:glpi-v2-paginate` (`glpi-v2-paginate`), `direct:glpi-v2-fetch-computers-page` (`glpi-v2-fetch-computers-page`). |
+| **MeshCentral** | `direct:sync-meshcentral` (`meshcentral-websocket-connector`) | `direct:meshcentral-ws-fetch` (`meshcentral-ws-fetch`). Remove registros `MESHCENTRAL` obsoletos (*prune* seguro) após coleta bem-sucedida (`ReconciliationService.pruneStaleSourceRecords`). |
 
 > **Observação:** `ANTIVIRUS` existe apenas como constante no enum `SourceType`; não há conector/rota Camel implementado para ele.
 
@@ -197,7 +198,7 @@ Record imutável publicado pelas rotas em `direct:reconcile`:
 
 ---
 
-## 5. Banco de Dados (`V1`–`V7`) e Enums de Domínio
+## 5. Banco de Dados (`V1`–`V8`) e Enums de Domínio
 
 ### Migrations Flyway
 
@@ -210,6 +211,7 @@ Record imutável publicado pelas rotas em `direct:reconcile`:
 | `V5__add_glpi_api_v2_columns.sql` | `ALTER TABLE` | `glpi_connector_config` (adiciona `api_version`, `oauth_client_id`, `oauth_client_secret_encrypted`, `oauth_username`, `oauth_password_encrypted`, `oauth_scope`) |
 | `V6__create_dns_connector_config_table.sql` | `CREATE TABLE` | `dns_connector_config` |
 | `V7__create_meshcentral_connector_config_table.sql` | `CREATE TABLE` | `meshcentral_connector_config` |
+| `V8__cleanup_empty_dns_records_and_orphan_machines.sql` | `DELETE` | `source_records` (remove `DNS` com status `NOT_FOUND`/`TIMEOUT`/`ERROR`), `machines` (remove máquinas sem nenhum `SourceRecord`) |
 
 ### Enums de Domínio
 

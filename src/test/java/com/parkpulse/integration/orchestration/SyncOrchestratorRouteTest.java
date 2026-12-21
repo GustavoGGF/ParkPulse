@@ -99,6 +99,19 @@ class SyncOrchestratorRouteTest {
     }
 
     @Test
+    void shouldCleanupOrphanMachinesDuringSyncAll() {
+        ENABLE_TEST_SOURCES.set(false);
+        machineRepository.save(new com.parkpulse.domain.Machine(
+                "ORPHAN-01", "ORPHAN-01", com.parkpulse.domain.InactivityBand.ACTIVE,
+                Instant.parse("2026-12-17T10:00:00Z")));
+        assertThat(machineRepository.findAll()).hasSize(1);
+
+        producerTemplate.sendBody(SyncOrchestratorRoute.DIRECT_SYNC_ALL, null);
+
+        assertThat(machineRepository.findAll()).isEmpty();
+    }
+
+    @Test
     void shouldIsolateFailingSourceViaRetriesAndDeadLetterChannelWithoutBlockingHealthySource() {
         ENABLE_TEST_SOURCES.set(true);
         FAIL_AD_SOURCE.set(true);

@@ -296,4 +296,20 @@ class ReconciliationServiceTest {
         assertThat(machine.getInactivityBand()).isEqualTo(InactivityBand.WARNING);
         verify(machineRepository).save(machine);
     }
+
+    @Test
+    void shouldCleanupOrphanMachinesAndPreserveMachinesWithSources() {
+        Machine orphan = machineWithId(60L, "ORPHAN-01");
+        Machine active = machineWithId(61L, "ACTIVE-01");
+        SourceRecord ad = new SourceRecord(active, SourceType.AD, "ACTIVE", NOW, "{}", NOW);
+
+        when(machineRepository.findAll()).thenReturn(List.of(orphan, active));
+        when(sourceRecordRepository.findByMachineId(60L)).thenReturn(List.of());
+        when(sourceRecordRepository.findByMachineId(61L)).thenReturn(List.of(ad));
+
+        int removed = service.cleanupOrphanMachines();
+
+        assertThat(removed).isEqualTo(1);
+        verify(machineRepository).deleteAll(List.of(orphan));
+    }
 }

@@ -4,7 +4,11 @@ import com.parkpulse.domain.SourceType;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
 import com.parkpulse.integration.orchestration.SyncSourceEndpoint;
 import com.parkpulse.service.MeshCentralConnectorConfigService;
+import com.parkpulse.service.ReconciliationResult;
+import com.parkpulse.service.ReconciliationService;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.apache.camel.builder.RouteBuilder;
 import org.springframework.stereotype.Component;
 
@@ -24,18 +28,22 @@ public class MeshCentralConnectorRoute extends RouteBuilder implements SyncSourc
     public static final String HEADER_MESH_AUTH = "x-meshauth";
     public static final String PROP_RUNTIME_SETTINGS = "meshCentralRuntimeSettings";
     public static final String PAYLOAD_LIST_NODES = "{\"action\":\"nodes\"}";
+    private static final String PROP_SEEN_MACHINE_IDS = "ParkPulseMeshCentralSeenMachineIds";
 
     private final MeshCentralConnectorConfigService configService;
     private final MeshCentralResponseParser responseParser;
     private final MeshCentralSnapshotMapper snapshotMapper;
+    private final ReconciliationService reconciliationService;
 
     public MeshCentralConnectorRoute(
             MeshCentralConnectorConfigService configService,
             MeshCentralResponseParser responseParser,
-            MeshCentralSnapshotMapper snapshotMapper) {
+            MeshCentralSnapshotMapper snapshotMapper,
+            ReconciliationService reconciliationService) {
         this.configService = configService;
         this.responseParser = responseParser;
         this.snapshotMapper = snapshotMapper;
+        this.reconciliationService = reconciliationService;
     }
 
     @Override
@@ -60,6 +68,7 @@ public class MeshCentralConnectorRoute extends RouteBuilder implements SyncSourc
                 .routeId(ROUTE_ID_MESHCENTRAL_SYNC)
                 .setHeader(SyncOrchestratorRoute.HEADER_SOURCE_TYPE, constant(SourceType.MESHCENTRAL))
                 .process(exchange -> {
+                    exchange.setProperty(PROP_SEEN_MACHINE_IDS, ConcurrentHashMap.newKeySet());
                     Optional<MeshCentralProperties> settings = configService.resolveRuntimeSettings();
                     exchange.setProperty(PROP_RUNTIME_SETTINGS, settings.orElse(null));
                 })
@@ -69,7 +78,26 @@ public class MeshCentralConnectorRoute extends RouteBuilder implements SyncSourc
                     .split(body())
                         .bean(snapshotMapper, "toSnapshot")
                         .to(SyncOrchestratorRoute.DIRECT_RECONCILE)
+                        .process(exchange -> {
+                            Object body = exchange.getIn().getBody();
+                            if (body instanceof ReconciliationResult result
+                                    && result.machine() != null
+                                    && result.machine().getId() != null) {
+                                @SuppressWarnings("unchecked")
+                                Set<Long> seen = exchange.getProperty(PROP_SEEN_MACHINE_IDS, Set.class);
+                                if (seen != null) {
+                                    seen.add(result.machine().getId());
+                                }
+                            }
+                        })
                     .end()
+                    .process(exchange -> {
+                        @SuppressWarnings("unchecked")
+                        Set<Long> seen = exchange.getProperty(PROP_SEEN_MACHINE_IDS, Set.class);
+                        if (seen != null && !seen.isEmpty()) {
+                            reconciliationService.pruneStaleSourceRecords(SourceType.MESHCENTRAL, seen);
+                        }
+                    })
                 .end();
 
         from(DIRECT_MESHCENTRAL_WS_FETCH)

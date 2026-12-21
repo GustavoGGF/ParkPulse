@@ -8,8 +8,8 @@ Plataforma de reconciliação de inventário de ativos de TI que cruza dados de 
 
 ![Versão](https://img.shields.io/badge/versão-1.1.1-0f766e?style=for-the-badge)
 ![Java 21](https://img.shields.io/badge/Java-21-ed8b00?style=for-the-badge&logo=openjdk&logoColor=white)
-![Spring Boot 3.4](https://img.shields.io/badge/Spring%20Boot-3.4.2-6db33f?style=for-the-badge&logo=springboot&logoColor=white)
-![Apache Camel 4.9](https://img.shields.io/badge/Apache%20Camel-4.9.0-f26522?style=for-the-badge)
+![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5.16-6db33f?style=for-the-badge&logo=springboot&logoColor=white)
+![Apache Camel 4.14](https://img.shields.io/badge/Apache%20Camel-4.14.9-f26522?style=for-the-badge)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Licença](https://img.shields.io/badge/Licença-Proprietária%20(Não%20Comercial)-b91c1c?style=for-the-badge)
 
@@ -119,7 +119,7 @@ mvn verify
 - **Versão atual:** `1.1.1` (fonte única de verdade em `pom.xml`)
 - **Fase atual:** **Fase 1 (Core, Conectores e UI Web) implementada.**
 - **O que já está entregue:**
-  - Base Spring Boot 3.4.2 (Java 21), PostgreSQL 16 + Flyway (`V1`–`V7`), Spring Security (`ADMIN` / `VIEWER`), troca obrigatória de senha no 1º acesso e criptografia de credenciais.
+  - Base Spring Boot 3.5.16 (Java 21), PostgreSQL 16 + Flyway (`V1`–`V7`), Spring Security (`ADMIN` / `VIEWER`), troca obrigatória de senha no 1º acesso e criptografia de credenciais.
   - Modelo canônico (`machines`, `source_records`, `sync_runs`), `AssetSnapshot`, `IdentityNormalizer`, motor de reconciliação, classificação de inatividade e detecção dos 6 tipos de divergência.
   - Todos os 4 conectores da Fase 1 com configuração pela UI e teste de conexão: **Active Directory (LDAP)**, **GLPI (v1 e v2 / OAuth2)**, **DNS (A/PTR)** e **MeshCentral (WebSocket)**.
   - Painel web completo em Thymeleaf + HTMX + Tailwind: Dashboard (`/`), Divergências (`/divergences`), Detalhe de Máquina (`/machines/{id}`), Sincronização (`/sync`) e Configurações (`/settings/connectors`).
@@ -149,7 +149,7 @@ mvn verify
 
 | Camada | Tecnologias |
 | :--- | :--- |
-| **Core & Integração** | Java 21 (LTS), Spring Boot 3.4.2, Apache Camel 4.9.0 (`camel-spring-boot-starter`, `camel-http`, `camel-dns`, `camel-vertx-websocket`) |
+| **Core & Integração** | Java 21 (LTS), Spring Boot 3.5.16, Apache Camel 4.14.9 (`camel-spring-boot-starter`, `camel-http`, `camel-dns`, `camel-vertx-websocket`) |
 | **Banco de Dados** | PostgreSQL 16, Spring Data JPA, Flyway (`V1`–`V7`) |
 | **Segurança & UI** | Spring Security, Thymeleaf, HTMX, Tailwind CSS |
 | **Qualidade & CI/CD** | JUnit 5, Spring Boot Test, `@WebMvcTest`, Camel Test, JaCoCo, SonarQube, Jenkins, Docker / Docker Compose |

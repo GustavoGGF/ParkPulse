@@ -7,19 +7,19 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.4.2</version>
+        <version>3.5.16</version>
         <relativePath/>
     </parent>
 
     <groupId>com.parkpulse</groupId>
     <artifactId>parkpulse</artifactId>
-    <version>1.1.4</version>
+    <version>1.1.5</version>
     <name>ParkPulse</name>
     <description>IT Asset Inventory Reconciliation &amp; Hygiene Platform</description>
 
     <properties>
         <java.version>21</java.version>
-        <camel.version>4.9.0</camel.version>
+        <camel.version>4.14.9</camel.version>
         <jacoco.version>0.8.12</jacoco.version>
     </properties>
 

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-12-21
+
+### Security
+- Upgraded `spring-boot-starter-parent` from `3.4.2` to `3.5.16` and Apache Camel from `4.9.0` to `4.14.9` to remediate critical/high SCA dependency vulnerabilities (`postgresql`, `tomcat-embed-core`, `tomcat-embed-websocket`, `thymeleaf-spring6`, `spring-boot-autoconfigure`, `jackson`, `logback`, `spring-framework`, `spring-security`) tracked in #1.
+
 ## [1.1.4] - 2026-12-21
 
 ### Fixed

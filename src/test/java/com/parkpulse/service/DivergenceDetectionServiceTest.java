@@ -163,6 +163,25 @@ class DivergenceDetectionServiceTest {
     }
 
     @Test
+    void shouldIgnoreEmptyNotFoundDnsRecordInPresentSourcesAndDivergences() {
+        Machine m1 = machineWithId(25L, "LP00-DCONT02", InactivityBand.ACTIVE);
+        SourceRecord emptyDns = record(
+                m1,
+                SourceType.DNS,
+                "NOT_FOUND",
+                NOW,
+                "{\"ips\":[],\"orphan\":false,\"status\":\"NOT_FOUND\",\"ptrHostnames\":[]}");
+        when(machineRepository.findById(25L)).thenReturn(Optional.of(m1));
+        when(sourceRecordRepository.findByMachineId(25L)).thenReturn(List.of(emptyDns));
+        when(sourceRecordRepository.findBySourceType(SourceType.DNS)).thenReturn(List.of(emptyDns));
+
+        Optional<MachineDivergence> found = service.detectForMachine(25L);
+        assertThat(found).isPresent();
+        assertThat(found.get().presentSources()).isEmpty();
+        assertThat(found.get().divergences()).isEmpty();
+    }
+
+    @Test
     void shouldFilterByHostnameAndFqdnCaseInsensitively() {
         Machine m1 = machineWithId(30L, "PC-FIN-01", InactivityBand.ACTIVE);
         m1.updateSecondaryIdentifiers("pc-fin-01.corp.local", null, null, NOW);

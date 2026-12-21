@@ -141,6 +141,50 @@ public class ReconciliationService {
         return staleRecords.size();
     }
 
+    /**
+     * Remove o registro de uma fonte específica para uma máquina.
+     * Caso a máquina fique sem nenhuma fonte restante, ela é removida automaticamente.
+     * Caso ainda possua outras fontes, recalcula sua atividade consolidada.
+     *
+     * @return {@code true} se a máquina foi removida por não possuir mais fontes; {@code false} caso contrário
+     */
+    @Transactional
+    public boolean removeSourceRecord(Long machineId, SourceType sourceType) {
+        Objects.requireNonNull(machineId, "machineId must not be null");
+        Objects.requireNonNull(sourceType, "sourceType must not be null");
+
+        Optional<SourceRecord> existingRecord =
+                sourceRecordRepository.findByMachineIdAndSourceType(machineId, sourceType);
+        boolean deleted = existingRecord.isPresent();
+        if (deleted) {
+            sourceRecordRepository.delete(existingRecord.get());
+            sourceRecordRepository.flush();
+        }
+
+        List<SourceRecord> remaining = sourceRecordRepository.findByMachineId(machineId);
+        if (remaining.isEmpty()) {
+            Optional<Machine> machineOpt = machineRepository.findById(machineId);
+            if (machineOpt.isPresent()) {
+                machineRepository.delete(machineOpt.get());
+                LOGGER.info("Deleted machine {} ({}) because no source records remain after removing {}",
+                        machineId, machineOpt.get().getHostname(), sourceType);
+                return true;
+            }
+            return false;
+        }
+
+        if (deleted) {
+            machineRepository.findById(machineId).ifPresent(machine -> {
+                Instant latestSeen = inactivityClassificationService.resolveLatestSeenAt(
+                        remaining, machine.getFirstSeenAt());
+                InactivityBand band = inactivityClassificationService.classify(latestSeen);
+                machine.updateActivity(band, latestSeen, clock.instant());
+                machineRepository.save(machine);
+            });
+        }
+        return false;
+    }
+
     private Machine createNewMachine(AssetSnapshot snapshot, Instant effectiveLastSeenAt, Instant now) {
         String canonicalKey = machineMatcher.resolveCanonicalKey(snapshot);
         String hostname = snapshot.normalizedHostname() != null ? snapshot.normalizedHostname() : canonicalKey;

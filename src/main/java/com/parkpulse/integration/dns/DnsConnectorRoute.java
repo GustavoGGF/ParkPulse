@@ -6,6 +6,7 @@ import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
 import com.parkpulse.integration.orchestration.SyncSourceEndpoint;
 import com.parkpulse.repository.MachineRepository;
 import com.parkpulse.service.DnsConnectorConfigService;
+import com.parkpulse.service.ReconciliationService;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -33,18 +34,21 @@ public class DnsConnectorRoute extends RouteBuilder implements SyncSourceEndpoin
     private final DnsMachineLookupService machineLookupService;
     private final MachineRepository machineRepository;
     private final DnsSnapshotMapper snapshotMapper;
+    private final ReconciliationService reconciliationService;
 
     public DnsConnectorRoute(
             DnsConnectorConfigService configService,
             DnsLookupClient lookupClient,
             DnsMachineLookupService machineLookupService,
             MachineRepository machineRepository,
-            DnsSnapshotMapper snapshotMapper) {
+            DnsSnapshotMapper snapshotMapper,
+            ReconciliationService reconciliationService) {
         this.configService = configService;
         this.lookupClient = lookupClient;
         this.machineLookupService = machineLookupService;
         this.machineRepository = machineRepository;
         this.snapshotMapper = snapshotMapper;
+        this.reconciliationService = reconciliationService;
     }
 
     @Override
@@ -88,8 +92,15 @@ public class DnsConnectorRoute extends RouteBuilder implements SyncSourceEndpoin
 
         for (Machine machine : machineRepository.findAll()) {
             DnsLookupResult result = machineLookupService.lookupMachine(machine, settings, checkedIps);
-            if (result != null) {
+            if (result == null) {
+                continue;
+            }
+            if (result.hasDnsData()) {
                 results.add(result);
+            } else if ("NOT_FOUND".equalsIgnoreCase(result.status())) {
+                if (machine.getId() != null) {
+                    reconciliationService.removeSourceRecord(machine.getId(), SourceType.DNS);
+                }
             }
         }
 

@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class DivergenceDetectionService {
 
     private static final Set<String> DISABLED_STATUSES = Set.of("DISABLED", "INACTIVE", "DECOMMISSIONED");
+    private static final Set<String> EMPTY_DNS_STATUSES = Set.of("NOT_FOUND", "TIMEOUT", "ERROR");
 
     private final MachineRepository machineRepository;
     private final SourceRecordRepository sourceRecordRepository;
@@ -119,7 +120,10 @@ public class DivergenceDetectionService {
     /** Avalia as regras da matriz de divergências para uma máquina a partir de seus registros de fonte. */
     public Set<DivergenceType> evaluate(
             Machine machine, List<SourceRecord> records, Set<String> duplicateDnsIps) {
-        Map<SourceType, SourceRecord> byType = indexLatestBySourceType(records);
+        List<SourceRecord> effectiveRecords = records == null
+                ? List.of()
+                : records.stream().filter(this::isEffectiveRecord).toList();
+        Map<SourceType, SourceRecord> byType = indexLatestBySourceType(effectiveRecords);
         SourceRecord ad = byType.get(SourceType.AD);
         SourceRecord dns = byType.get(SourceType.DNS);
         SourceRecord glpi = byType.get(SourceType.GLPI);
@@ -155,11 +159,29 @@ public class DivergenceDetectionService {
 
     private MachineDivergence toMachineDivergence(
             Machine machine, List<SourceRecord> records, Set<String> duplicateDnsIps) {
-        Set<SourceType> presentSources = records.stream()
+        List<SourceRecord> effectiveRecords = records == null
+                ? List.of()
+                : records.stream().filter(this::isEffectiveRecord).toList();
+        Set<SourceType> presentSources = effectiveRecords.stream()
                 .map(SourceRecord::getSourceType)
                 .collect(Collectors.toUnmodifiableSet());
-        Set<DivergenceType> divergences = evaluate(machine, records, duplicateDnsIps);
+        Set<DivergenceType> divergences = evaluate(machine, effectiveRecords, duplicateDnsIps);
         return new MachineDivergence(machine, presentSources, divergences);
+    }
+
+    private boolean isEffectiveRecord(SourceRecord record) {
+        if (record == null) {
+            return false;
+        }
+        if (record.getSourceType() == SourceType.DNS) {
+            String status = record.getSourceStatus();
+            if (status != null
+                    && EMPTY_DNS_STATUSES.contains(status.trim().toUpperCase(Locale.ROOT))
+                    && dnsPayloadIpExtractor.extractIps(record.getRawPayload()).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private Map<SourceType, SourceRecord> indexLatestBySourceType(List<SourceRecord> records) {

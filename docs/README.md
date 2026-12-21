@@ -94,7 +94,7 @@ Executado após `UsernamePasswordAuthenticationFilter`. Quando o usuário autent
 | Método | URL | Acesso | O que faz | O que enviar | O que retorna |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/machines/{id}` | Autenticado | Exibe os `SourceRecord` da máquina lado a lado (`AD`, `DNS`, `GLPI`, `MESHCENTRAL`). | Path: `id` (`Long`). | `pages/machine-detail` (`username`, `role`, `activeNav="divergences"`, `detail`, `displaySources`, `autoLoadDns`). **`404 Not Found`** se não existir. |
-| `POST` | `/machines/{id}/dns-check` **(HTMX)** | Autenticado | Resolve `A`/`PTR` e consulta o timestamp DNS no AD (`dnsRecord` `dwTimeStamp` com fallback para `whenChanged`/`createTimeStamp`/`whenCreated` em `DomainDnsZones`, `ForestDnsZones` e `CN=System`), atualizando o registro DNS da máquina. | Path: `id` (`Long`), `_csrf`. | `fragments/machine-dns-card :: dnsCard` (`detail`, `rec`, `autoLoadDns=false`). **`404 Not Found`** se não existir. |
+| `POST` | `/machines/{id}/dns-check` **(HTMX)** | Autenticado | Resolve `A`/`PTR` e consulta o timestamp DNS no AD (`dnsRecord` `dwTimeStamp` com fallback para `whenChanged`/`createTimeStamp`/`whenCreated` em `DomainDnsZones`, `ForestDnsZones` e `CN=System`), atualizando o registro DNS da máquina. Em `NOT_FOUND` (sem IPs/PTR), remove o registro `DNS` e exclui a máquina se não restarem outras fontes. | Path: `id` (`Long`), `_csrf`. | `fragments/machine-dns-card :: dnsCard` (`detail`, `rec`, `autoLoadDns=false`). **`404 Not Found`** (com header `HX-Redirect: /divergences`) se não existir ou tiver sido removida. |
 
 ### 3.5 Sincronização (`SyncController`)
 
@@ -172,7 +172,7 @@ Base path: `/settings/connectors/meshcentral` (todos `ROLE_ADMIN`).
 | Conector | Endpoint principal (`routeId`) | Sub-rotas internas |
 | :--- | :--- | :--- |
 | **Active Directory** | `direct:sync-ad` (`ad-ldap-connector`) | Remove registros `AD` obsoletos (*prune* seguro) após coleta completa bem-sucedida (`ReconciliationService.pruneStaleSourceRecords`). |
-| **DNS** | `direct:sync-dns` (`dns-lookup-connector`) | — |
+| **DNS** | `direct:sync-dns` (`dns-lookup-connector`) | Reconcilia apenas resultados com dados reais (`hasDnsData()`). Em `NOT_FOUND`, remove o registro `DNS` e exclui máquinas órfãs sem outras fontes (`ReconciliationService.removeSourceRecord`); em `TIMEOUT`/`ERROR`, ignora sem alterar o registro existente. |
 | **GLPI** | `direct:sync-glpi` (`glpi-rest-connector`) | V1: `direct:glpi-init-session` (`glpi-init-session`), `direct:glpi-paginate` (`glpi-paginate`), `direct:glpi-fetch-computers-page` (`glpi-fetch-computers-page`), `direct:glpi-kill-session` (`glpi-kill-session`). V2: `direct:glpi-v2-token` (`glpi-v2-oauth-token`), `direct:glpi-v2-paginate` (`glpi-v2-paginate`), `direct:glpi-v2-fetch-computers-page` (`glpi-v2-fetch-computers-page`). |
 | **MeshCentral** | `direct:sync-meshcentral` (`meshcentral-websocket-connector`) | `direct:meshcentral-ws-fetch` (`meshcentral-ws-fetch`). |
 

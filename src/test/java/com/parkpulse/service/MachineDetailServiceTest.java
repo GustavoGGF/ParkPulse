@@ -140,4 +140,51 @@ class MachineDetailServiceTest {
 
         assertThat(machineDetailService.refreshDns(999L)).isEmpty();
     }
+
+    @Test
+    void refreshDnsRemovesDnsRecordWhenNotFoundAndSkipsReconcile() {
+        Instant now = Instant.parse("2026-12-21T10:00:00Z");
+        Machine machine = new Machine("LP00-DCONT02", "LP00-DCONT02", InactivityBand.ACTIVE, now);
+        DnsProperties props = new DnsProperties(true, "10.1.1.1", 53, "corp.local", null, 3000);
+        DnsLookupResult lookupResult = new DnsLookupResult(
+                "LP00-DCONT02", "LP00-DCONT02.corp.local", List.of(), List.of(),
+                false, "NOT_FOUND", null, null);
+
+        when(machineRepository.findById(10L)).thenReturn(Optional.of(machine));
+        when(dnsConnectorConfigService.resolveRuntimeSettings()).thenReturn(Optional.of(props));
+        when(dnsMachineLookupService.lookupMachine(machine, props)).thenReturn(lookupResult);
+        when(divergenceDetectionService.detectForMachine(10L)).thenReturn(Optional.empty());
+
+        Optional<MachineDetail> result = machineDetailService.refreshDns(10L);
+
+        assertThat(result).isEmpty();
+        verify(reconciliationService).removeSourceRecord(10L, SourceType.DNS);
+        verify(reconciliationService, org.mockito.Mockito.never())
+                .reconcile(org.mockito.ArgumentMatchers.any(AssetSnapshot.class));
+    }
+
+    @Test
+    void refreshDnsDoesNotReconcileOrRemoveWhenTimeout() {
+        Instant now = Instant.parse("2026-12-21T10:00:00Z");
+        Machine machine = new Machine("PC-02", "PC-02", InactivityBand.ACTIVE, now);
+        DnsProperties props = new DnsProperties(true, "10.1.1.1", 53, "corp.local", null, 3000);
+        DnsLookupResult lookupResult = new DnsLookupResult(
+                "PC-02", "PC-02.corp.local", List.of(), List.of(),
+                false, "TIMEOUT", "Timeout", null);
+        MachineDivergence md = new MachineDivergence(machine, Set.of(SourceType.AD), Set.of());
+
+        when(machineRepository.findById(11L)).thenReturn(Optional.of(machine));
+        when(dnsConnectorConfigService.resolveRuntimeSettings()).thenReturn(Optional.of(props));
+        when(dnsMachineLookupService.lookupMachine(machine, props)).thenReturn(lookupResult);
+        when(divergenceDetectionService.detectForMachine(11L)).thenReturn(Optional.of(md));
+        when(sourceRecordRepository.findByMachineId(11L)).thenReturn(List.of());
+
+        Optional<MachineDetail> result = machineDetailService.refreshDns(11L);
+
+        assertThat(result).isPresent();
+        verify(reconciliationService, org.mockito.Mockito.never())
+                .reconcile(org.mockito.ArgumentMatchers.any(AssetSnapshot.class));
+        verify(reconciliationService, org.mockito.Mockito.never())
+                .removeSourceRecord(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
 }

@@ -83,8 +83,12 @@ public class MachineDetailService {
         if (settingsOpt.isPresent()) {
             DnsLookupResult result = dnsMachineLookupService.lookupMachine(machineOpt.get(), settingsOpt.get());
             if (result != null) {
-                AssetSnapshot snapshot = dnsSnapshotMapper.toSnapshot(result);
-                reconciliationService.reconcile(snapshot);
+                if (result.hasDnsData()) {
+                    AssetSnapshot snapshot = dnsSnapshotMapper.toSnapshot(result);
+                    reconciliationService.reconcile(snapshot);
+                } else if ("NOT_FOUND".equalsIgnoreCase(result.status())) {
+                    reconciliationService.removeSourceRecord(machineId, SourceType.DNS);
+                }
             }
         }
         return findDetail(machineId);

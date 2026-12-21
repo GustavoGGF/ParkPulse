@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-21
+
+### Fixed
+- Prevented `DNS` `NOT_FOUND`, `TIMEOUT`, and `ERROR` lookups (empty IPs/PTR) from persisting phantom `DNS` `SourceRecord`s in `DnsConnectorRoute` and `MachineDetailService.refreshDns()`.
+- Added `ReconciliationService.removeSourceRecord(machineId, SourceType.DNS)` so confirmed `NOT_FOUND` lookups remove stale `DNS` records, recalculate `lastSeenAt`/`inactivityBand` when other sources remain, and automatically delete machines left with zero sources (with `HX-Redirect: /divergences` on `POST /machines/{id}/dns-check`).
+- Added defensive filtering in `DivergenceDetectionService` to ignore legacy empty `DNS` `NOT_FOUND`/`TIMEOUT`/`ERROR` records in `presentSources` and divergence evaluation.
+
 ## [1.1.1] - 2026-12-21
 
 ### Fixed

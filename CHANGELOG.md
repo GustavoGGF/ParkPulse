@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-21
+
+### Fixed
+- Safe post-sync pruning for Active Directory (`ReconciliationService.pruneStaleSourceRecords` wired into `AdConnectorRoute`): removes stale `AD` `SourceRecord`s absent from a completed non-empty AD collection, recalculates `lastSeenAt`/`inactivityBand` for machines still present in other sources (so they are detected as `IN_DNS_MISSING_AD` / `IN_GLPI_MISSING_AD` / `IN_MESHCENTRAL_MISSING_AD`), and deletes machines with no remaining source records. Includes anti-wipeout guard skipping prune when `seenMachineIds` is empty.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added

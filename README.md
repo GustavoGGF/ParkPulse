@@ -6,7 +6,7 @@
 
 Plataforma de reconciliação de inventário de ativos de TI que cruza dados de **Active Directory**, **GLPI**, **DNS** e **MeshCentral** para revelar máquinas órfãs, registros desatualizados, lacunas de cobertura e dispositivos inativos — tudo em um único painel.
 
-![Versão](https://img.shields.io/badge/versão-1.1.0-0f766e?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-1.1.1-0f766e?style=for-the-badge)
 ![Java 21](https://img.shields.io/badge/Java-21-ed8b00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot 3.4](https://img.shields.io/badge/Spring%20Boot-3.4.2-6db33f?style=for-the-badge&logo=springboot&logoColor=white)
 ![Apache Camel 4.9](https://img.shields.io/badge/Apache%20Camel-4.9.0-f26522?style=for-the-badge)
@@ -116,7 +116,7 @@ mvn verify
 
 ## Estado Atual do Projeto
 
-- **Versão atual:** `1.1.0` (fonte única de verdade em `pom.xml`)
+- **Versão atual:** `1.1.1` (fonte única de verdade em `pom.xml`)
 - **Fase atual:** **Fase 1 (Core, Conectores e UI Web) implementada.**
 - **O que já está entregue:**
   - Base Spring Boot 3.4.2 (Java 21), PostgreSQL 16 + Flyway (`V1`–`V7`), Spring Security (`ADMIN` / `VIEWER`), troca obrigatória de senha no 1º acesso e criptografia de credenciais.

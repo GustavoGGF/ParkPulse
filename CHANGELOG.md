@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-21
+
+### Fixed
+- AD-integrated DNS timestamp resolution in `JndiAdDnsTimestampClient`: set `Context.REFERRAL=ignore` and `java.naming.ldap.attributes.binary=dnsRecord`, search across `DomainDnsZones`, `ForestDnsZones`, and `CN=System` (trying zone-scoped `DC=<zone>,<partition>` first), exclude tombstoned nodes (`!(dNSTombstoned=TRUE)`), and parse dynamic `dnsRecord` `dwTimeStamp` (preferring `A` records) with fallback to `whenChanged`, `createTimeStamp`, and `whenCreated`.
+
 ## [1.0.0] - 2026-12-21
 
 ### Fixed

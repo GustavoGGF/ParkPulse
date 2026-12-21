@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-21
+
+### Added
+- Active Directory (AD) as the primary connector (#37):
+  - Two-stage `direct:sync-all` orchestration using sequential `multicast()` between `direct:sync-primary` (AD) and `direct:sync-secondary` (parallel fan-out for GLPI, DNS, and MeshCentral) with isolated sub-exchanges so DLQ handling on AD does not block secondary connectors.
+  - `SyncSourceRegistry.resolvePrimaryEndpoints()` and `SyncSourceRegistry.resolveSecondaryEndpoints()`.
+  - New orphan divergence types `IN_GLPI_MISSING_AD` and `IN_MESHCENTRAL_MISSING_AD` in `DivergenceType`, `DivergenceDetectionService`, and the Dashboard summary card.
+  - AD primary identity precedence (`Machine.updatePrimaryIdentity`) in `ReconciliationService`: AD overwrites `hostname` and `fqdn`, while secondary connectors preserve AD values when an AD `SourceRecord` exists and continue populating `serialNumber` and `macAddress`.
+  - UI visibility: "Conector Principal" badge on the AD card in `/settings/connectors` and amber alert banners on `/` and `/sync` when the AD connector is not configured or enabled (`adPrimaryReady == false`).
+
 ## [1.0.1] - 2026-12-21
 
 ### Fixed

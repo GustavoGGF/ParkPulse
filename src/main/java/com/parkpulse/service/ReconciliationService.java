@@ -3,6 +3,7 @@ package com.parkpulse.service;
 import com.parkpulse.domain.InactivityBand;
 import com.parkpulse.domain.Machine;
 import com.parkpulse.domain.SourceRecord;
+import com.parkpulse.domain.SourceType;
 import com.parkpulse.integration.model.AssetSnapshot;
 import com.parkpulse.repository.MachineRepository;
 import com.parkpulse.repository.SourceRecordRepository;
@@ -90,10 +91,20 @@ public class ReconciliationService {
 
     private Machine updateExistingMachine(
             Machine machine, AssetSnapshot snapshot, Instant effectiveLastSeenAt, Instant now) {
-        String mergedFqdn = snapshot.fqdn() != null ? snapshot.fqdn() : machine.getFqdn();
         String mergedSerial = snapshot.serialNumber() != null ? snapshot.serialNumber() : machine.getSerialNumber();
         String mergedMac = snapshot.macAddress() != null ? snapshot.macAddress() : machine.getMacAddress();
-        machine.updateSecondaryIdentifiers(mergedFqdn, mergedSerial, mergedMac, now);
+
+        if (snapshot.sourceType() == SourceType.AD) {
+            machine.updatePrimaryIdentity(snapshot.normalizedHostname(), snapshot.fqdn(), now);
+            machine.updateSecondaryIdentifiers(machine.getFqdn(), mergedSerial, mergedMac, now);
+        } else {
+            boolean hasAdRecord = machine.getId() != null
+                    && sourceRecordRepository.findByMachineIdAndSourceType(machine.getId(), SourceType.AD).isPresent();
+            String mergedFqdn = hasAdRecord
+                    ? machine.getFqdn()
+                    : (snapshot.fqdn() != null ? snapshot.fqdn() : machine.getFqdn());
+            machine.updateSecondaryIdentifiers(mergedFqdn, mergedSerial, mergedMac, now);
+        }
 
         if (effectiveLastSeenAt.isAfter(machine.getLastSeenAt())) {
             machine.updateActivity(machine.getInactivityBand(), effectiveLastSeenAt, now);

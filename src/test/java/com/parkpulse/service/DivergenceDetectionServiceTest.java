@@ -72,6 +72,21 @@ class DivergenceDetectionServiceTest {
     }
 
     @Test
+    void shouldDetectInGlpiAndMeshCentralMissingAd() {
+        Machine machine = machineWithId(20L, "PC-20", InactivityBand.ACTIVE);
+        SourceRecord glpi = record(machine, SourceType.GLPI, "ACTIVE", NOW, "{}");
+        SourceRecord mesh = record(machine, SourceType.MESHCENTRAL, "ONLINE", NOW, "{}");
+
+        Set<DivergenceType> glpiOnly = service.evaluate(machine, List.of(glpi));
+        assertThat(glpiOnly).containsExactlyInAnyOrder(
+                DivergenceType.IN_GLPI_MISSING_AD, DivergenceType.MISSING_MESHCENTRAL_AGENT);
+
+        Set<DivergenceType> glpiAndMesh = service.evaluate(machine, List.of(glpi, mesh));
+        assertThat(glpiAndMesh).containsExactlyInAnyOrder(
+                DivergenceType.IN_GLPI_MISSING_AD, DivergenceType.IN_MESHCENTRAL_MISSING_AD);
+    }
+
+    @Test
     void shouldDetectDisabledInAdActiveInOther() {
         Machine machine = machineWithId(3L, "PC-03", InactivityBand.INACTIVE);
         SourceRecord ad = record(machine, SourceType.AD, "DISABLED", NOW, "{}");

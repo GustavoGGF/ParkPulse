@@ -19,6 +19,10 @@ class SyncSourceRegistryTest {
         var props = new SyncOrchestrationProperties(null, null, List.of("direct:collect-mesh", "direct:collect-ad"));
         var registry = new SyncSourceRegistry(List.of(ad, disabledGlpi, duplicateAd, blankEndpoint), props);
 
+        assertThat(registry.resolvePrimaryEndpoints())
+                .containsExactly("direct:collect-ad");
+        assertThat(registry.resolveSecondaryEndpoints())
+                .containsExactly("direct:collect-mesh", "direct:collect-ad");
         assertThat(registry.resolveActiveEndpoints())
                 .containsExactly("direct:collect-ad", "direct:collect-mesh");
     }

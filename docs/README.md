@@ -8,7 +8,7 @@ Documentação técnica viva **exclusivamente do que já está implementado** no
 
 ## 1. Visão Geral Técnica & Stack Atual
 
-- **Versão atual:** `1.0.0` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
+- **Versão atual:** `1.1.0` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
 - **Runtime & Frameworks:** Java 21, Spring Boot `3.4.2`, Apache Camel `4.9.0`.
 - **Banco de Dados:** PostgreSQL 16 + Spring Data JPA (`ddl-auto: validate`, `open-in-view: false`) + Flyway (`V1`–`V7`).
 - **Segurança & UI:** Spring Security + Thymeleaf + HTMX + Tailwind CSS.
@@ -160,7 +160,7 @@ Base path: `/settings/connectors/meshcentral` (todos `ROLE_ADMIN`).
 | Endpoint | `routeId` | Função |
 | :--- | :--- | :--- |
 | `timer:parkpulse-sync` | `sync-timer-trigger` | Disparador periódico (registrado apenas quando `parkpulse.sync.schedule.enabled=true`). Envia para `direct:sync-all`. |
-| `direct:sync-all` | `sync-orchestrator` | Resolve endpoints ativos via `SyncSourceRegistry.resolveActiveEndpoints` e executa em paralelo (`recipientList` + `parallelProcessing()`). |
+| `direct:sync-all` | `sync-orchestrator` | Executa primeiro o conector principal (`AD`, via `SyncSourceRegistry.resolvePrimaryEndpoints`) e, em seguida, dispara os conectores secundários em paralelo (`resolveSecondaryEndpoints` + `parallelProcessing()`). |
 | `direct:reconcile` | `asset-reconcile` | Invoca `ReconciliationService.reconcile(AssetSnapshot)`. |
 | `direct:sync-dlq` | `sync-dead-letter-channel` | Dead Letter Channel (sem error handler próprio). Aciona `SyncDeadLetterProcessor`. |
 
@@ -215,7 +215,7 @@ Record imutável publicado pelas rotas em `direct:reconcile`:
 
 - **`SourceType`:** `AD`, `DNS`, `GLPI`, `MESHCENTRAL`, `ANTIVIRUS` *(apenas constante no enum; conector ainda não implementado)*.
 - **`InactivityBand`:** `ACTIVE`, `WARNING`, `INACTIVE`, `CRITICAL`.
-- **`DivergenceType`:** `IN_AD_MISSING_GLPI`, `IN_DNS_MISSING_AD`, `MISSING_MESHCENTRAL_AGENT`, `DISABLED_IN_AD_ACTIVE_IN_OTHER`, `DNS_DUPLICATE_IP`, `DNS_STALE`.
+- **`DivergenceType`:** `IN_AD_MISSING_GLPI`, `IN_DNS_MISSING_AD`, `IN_GLPI_MISSING_AD`, `IN_MESHCENTRAL_MISSING_AD`, `MISSING_MESHCENTRAL_AGENT`, `DISABLED_IN_AD_ACTIVE_IN_OTHER`, `DNS_DUPLICATE_IP`, `DNS_STALE`.
 - **`SyncStatus`:** `RUNNING`, `SUCCESS`, `PARTIAL_FAILURE`, `FAILED`.
 - **`UserRole`:** `ADMIN`, `VIEWER`.
 - **`GlpiApiVersion`:** `V1`, `V2`.

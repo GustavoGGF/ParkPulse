@@ -21,6 +21,7 @@ import com.parkpulse.domain.UserRole;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
 import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.security.SecurityConfig;
+import com.parkpulse.service.AdConnectorConfigService;
 import com.parkpulse.service.SyncRunService;
 import com.parkpulse.service.SyncRunSummary;
 import java.time.Instant;
@@ -45,6 +46,9 @@ class SyncControllerTest {
 
     @MockitoBean
     private SyncRunService syncRunService;
+
+    @MockitoBean
+    private AdConnectorConfigService adConnectorConfigService;
 
     private ParkPulseUserDetails admin() {
         return new ParkPulseUserDetails(
@@ -92,12 +96,15 @@ class SyncControllerTest {
     @Test
     void adminSeesEmptySyncPage() throws Exception {
         when(syncRunService.findRecentRuns()).thenReturn(List.of());
+        when(adConnectorConfigService.getForm()).thenReturn(new AdConnectorForm());
 
         mockMvc.perform(get("/sync").with(user(admin())))
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/sync"))
                 .andExpect(model().attribute("activeNav", "sync"))
                 .andExpect(model().attribute("pollingActive", false))
+                .andExpect(model().attribute("adPrimaryReady", false))
+                .andExpect(content().string(containsString("Active Directory")))
                 .andExpect(content().string(containsString("Nenhuma sincronização registrada até o momento.")));
     }
 
@@ -108,12 +115,17 @@ class SyncControllerTest {
                 SourceType.AD, SyncStatus.PARTIAL_FAILURE, now.minusSeconds(120), now, 15, 2, "LDAP timeout");
         SyncRunSummary running = new SyncRunSummary(
                 SourceType.GLPI, SyncStatus.RUNNING, now.minusSeconds(10), null, 0, 0, null);
+        AdConnectorForm adForm = new AdConnectorForm();
+        adForm.setEnabled(true);
+        adForm.setLdapUrl("ldap://dc01.corp.local:389");
+        when(adConnectorConfigService.getForm()).thenReturn(adForm);
         when(syncRunService.findRecentRuns()).thenReturn(List.of(running, partial));
 
         mockMvc.perform(get("/sync").with(user(admin())))
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/sync"))
                 .andExpect(model().attribute("pollingActive", true))
+                .andExpect(model().attribute("adPrimaryReady", true))
                 .andExpect(content().string(containsString("PARTIAL_FAILURE")))
                 .andExpect(content().string(containsString("LDAP timeout")))
                 .andExpect(content().string(containsString("hx-trigger=\"every 5s\"")));

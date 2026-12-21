@@ -6,7 +6,7 @@
 
 Plataforma de reconciliação de inventário de ativos de TI que cruza dados de **Active Directory**, **GLPI**, **DNS** e **MeshCentral** para revelar máquinas órfãs, registros desatualizados, lacunas de cobertura e dispositivos inativos — tudo em um único painel.
 
-![Versão](https://img.shields.io/badge/versão-1.0.0-0f766e?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-1.1.0-0f766e?style=for-the-badge)
 ![Java 21](https://img.shields.io/badge/Java-21-ed8b00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot 3.4](https://img.shields.io/badge/Spring%20Boot-3.4.2-6db33f?style=for-the-badge&logo=springboot&logoColor=white)
 ![Apache Camel 4.9](https://img.shields.io/badge/Apache%20Camel-4.9.0-f26522?style=for-the-badge)
@@ -62,9 +62,11 @@ flowchart LR
 - **Conectores configuráveis pela interface web (`/settings/connectors`):**
   - **Active Directory (LDAP)**, **GLPI (API v1 e v2 / OAuth2)**, **DNS (A/PTR)** e **MeshCentral (WebSocket)**.
   - Teste de conectividade em **1 clique** diretamente na tela e credenciais armazenadas com criptografia (`SecretCipherService`).
-- **Motor de reconciliação com 6 tipos de divergência:**
+- **Motor de reconciliação com 8 tipos de divergência (Active Directory como conector principal):**
   - `IN_AD_MISSING_GLPI` — ativa no AD, ausente no GLPI.
   - `IN_DNS_MISSING_AD` — registro no DNS sem máquina correspondente no AD.
+  - `IN_GLPI_MISSING_AD` — máquina no GLPI sem correspondência no AD.
+  - `IN_MESHCENTRAL_MISSING_AD` — dispositivo no MeshCentral sem correspondência no AD.
   - `MISSING_MESHCENTRAL_AGENT` — presente no AD/GLPI sem agente MeshCentral.
   - `DISABLED_IN_AD_ACTIVE_IN_OTHER` — desativada no AD, mas ainda ativa no GLPI ou MeshCentral.
   - `DNS_DUPLICATE_IP` — computadores diferentes compartilhando o mesmo endereço IP no DNS.
@@ -114,7 +116,7 @@ mvn verify
 
 ## Estado Atual do Projeto
 
-- **Versão atual:** `1.0.0` (fonte única de verdade em `pom.xml`)
+- **Versão atual:** `1.1.0` (fonte única de verdade em `pom.xml`)
 - **Fase atual:** **Fase 1 (Core, Conectores e UI Web) implementada.**
 - **O que já está entregue:**
   - Base Spring Boot 3.4.2 (Java 21), PostgreSQL 16 + Flyway (`V1`–`V7`), Spring Security (`ADMIN` / `VIEWER`), troca obrigatória de senha no 1º acesso e criptografia de credenciais.

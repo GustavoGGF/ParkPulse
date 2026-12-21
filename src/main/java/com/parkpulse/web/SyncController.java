@@ -1,0 +1,79 @@
+package com.parkpulse.web;
+
+import com.parkpulse.domain.SyncStatus;
+import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
+import com.parkpulse.security.ParkPulseUserDetails;
+import com.parkpulse.service.SyncRunService;
+import com.parkpulse.service.SyncRunSummary;
+import java.util.List;
+import org.apache.camel.ProducerTemplate;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+/** Controlador MVC para disparo manual de sincronizações via Camel e histórico de execuções. */
+@Controller
+@RequestMapping("/sync")
+public class SyncController {
+
+    private final ProducerTemplate producerTemplate;
+    private final SyncRunService syncRunService;
+
+    public SyncController(ProducerTemplate producerTemplate, SyncRunService syncRunService) {
+        this.producerTemplate = producerTemplate;
+        this.syncRunService = syncRunService;
+    }
+
+    /** Exibe a página de disparo manual e histórico recente de {@code SyncRun}. */
+    @GetMapping
+    public String syncPage(@AuthenticationPrincipal ParkPulseUserDetails userDetails, Model model) {
+        List<SyncRunSummary> syncRuns = syncRunService.findRecentRuns();
+        model.addAttribute("username", userDetails.getUsername());
+        model.addAttribute("role", userDetails.getRole().name());
+        model.addAttribute("activeNav", "sync");
+        model.addAttribute("syncRuns", syncRuns);
+        model.addAttribute("pollingActive", hasRunningSync(syncRuns));
+        return "pages/sync";
+    }
+
+    /** Dispara a rota {@code direct:sync-all} de forma assíncrona e retorna o fragmento HTMX atualizado. */
+    @PostMapping("/trigger")
+    public String triggerSync(Model model) {
+        boolean success;
+        String message;
+        try {
+            producerTemplate.asyncSendBody(SyncOrchestratorRoute.DIRECT_SYNC_ALL, null);
+            success = true;
+            message = "Sincronização iniciada em segundo plano. O histórico será atualizado automaticamente.";
+        } catch (RuntimeException ex) {
+            success = false;
+            String detail = ex.getMessage() != null && !ex.getMessage().isBlank()
+                    ? ex.getMessage()
+                    : ex.getClass().getSimpleName();
+            message = "Falha ao disparar sincronização: " + detail;
+        }
+
+        List<SyncRunSummary> syncRuns = syncRunService.findRecentRuns();
+        model.addAttribute("syncRuns", syncRuns);
+        model.addAttribute("feedbackSuccess", success);
+        model.addAttribute("feedbackMessage", message);
+        model.addAttribute("pollingActive", success || hasRunningSync(syncRuns));
+        return "fragments/sync-panel :: panel";
+    }
+
+    /** Retorna o fragmento HTMX com o histórico atualizado de execuções de sincronização. */
+    @GetMapping("/history")
+    public String syncHistory(Model model) {
+        List<SyncRunSummary> syncRuns = syncRunService.findRecentRuns();
+        model.addAttribute("syncRuns", syncRuns);
+        model.addAttribute("pollingActive", hasRunningSync(syncRuns));
+        return "fragments/sync-panel :: panel";
+    }
+
+    private boolean hasRunningSync(List<SyncRunSummary> syncRuns) {
+        return syncRuns.stream().anyMatch(run -> run.status() == SyncStatus.RUNNING);
+    }
+}

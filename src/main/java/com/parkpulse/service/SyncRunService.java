@@ -29,6 +29,14 @@ public class SyncRunService {
         this.clock = clock;
     }
 
+    /** Lista as 10 execuções de sincronização mais recentes convertidas para resumo de tela. */
+    @Transactional(readOnly = true)
+    public List<SyncRunSummary> findRecentRuns() {
+        return syncRunRepository.findTop10ByOrderByStartedAtDesc().stream()
+                .map(SyncRunSummary::from)
+                .toList();
+    }
+
     /** Inicia uma nova execução de sincronização com status {@code RUNNING}. */
     @Transactional
     public SyncRun startRun(SourceType sourceType) {

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: html(pageTitle='Sincronização', content=~{::main})}">
+<body>
+<main class="min-h-screen">
+    <header th:replace="~{fragments/navbar :: header('sync', ${username}, ${role})}"></header>
+
+    <section class="mx-auto max-w-6xl px-6 py-10">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-white">Sincronização de Fontes</h1>
+                <p class="mt-2 text-sm text-slate-400">
+                    Dispare uma coleta manual assíncrona em todas as fontes ativas e acompanhe o histórico recente de execuções.
+                </p>
+            </div>
+            <button type="button"
+                    th:attr="hx-post=@{/sync/trigger}"
+                    hx-target="#sync-panel"
+                    hx-swap="outerHTML"
+                    hx-indicator="#sync-spinner"
+                    class="inline-flex w-fit items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-400/60">
+                <svg id="sync-spinner" class="htmx-indicator h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+                <span>Sincronizar Agora</span>
+            </button>
+        </div>
+
+        <div class="mt-8">
+            <div th:replace="~{fragments/sync-panel :: panel}"></div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

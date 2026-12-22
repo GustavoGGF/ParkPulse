@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.7] - 2026-12-22
+
+### Fixed
+- Removed `.sslContext(...)` and `.hostnameVerifier(...)` overrides in `WinRmDnsManagerClient` so `winrm4j-client 0.12.3` preserves the `TLSClientParameters` (trust-all `TrustManager` and `disableCNCheck`) configured by `.disableCertificateChecks(true)` when **Aceitar certificado interno** is enabled (#45).
+- Extracted `WinRmDnsManagerClient.createToolBuilder(...)` and added `createToolBuilderUsesDisableCertificateChecksWithoutOverridingTlsParameters()` in `WinRmDnsManagerClientTest` to prevent regressions.
+
 ## [1.6.6] - 2026-12-22
 
 ### Changed

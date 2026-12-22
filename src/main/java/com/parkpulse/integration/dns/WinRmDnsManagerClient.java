@@ -7,9 +7,6 @@ import com.parkpulse.service.AdConnectorConfigService;
 import io.cloudsoft.winrm4j.client.WinRmClientContext;
 import io.cloudsoft.winrm4j.winrm.WinRmTool;
 import io.cloudsoft.winrm4j.winrm.WinRmToolResponse;
-import java.security.GeneralSecurityException;
-import java.security.SecureRandom;
-import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -19,9 +16,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
 import org.apache.http.client.config.AuthSchemes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -134,18 +128,7 @@ public class WinRmDnsManagerClient implements DnsManagerClient {
         WinRmClientContext context = WinRmClientContext.newInstance();
         try {
             ParsedUsername parsed = parseDomainAndUsername(username);
-            WinRmTool.Builder builder = WinRmTool.Builder.builder(
-                            settings.server().trim(), parsed.domain(), parsed.username(), password)
-                    .port(settings.effectiveWinrmPort())
-                    .useHttps(settings.winrmUseHttps())
-                    .disableCertificateChecks(settings.winrmTrustAllCerts())
-                    .authenticationScheme(AuthSchemes.NTLM)
-                    .context(context);
-            if (settings.winrmUseHttps() && settings.winrmTrustAllCerts()) {
-                builder.sslContext(createTrustAllSslContext())
-                        .hostnameVerifier((hostname, session) -> true);
-            }
-            WinRmTool tool = builder.build();
+            WinRmTool tool = createToolBuilder(settings, parsed, password, context).build();
             WinRmToolResponse response = tool.executePs(script);
             return new WinRmCommandResult(
                     response.getStatusCode(),
@@ -157,35 +140,22 @@ public class WinRmDnsManagerClient implements DnsManagerClient {
     }
 
     /**
-     * Cria um {@link SSLContext} que aceita qualquer certificado do servidor para conexões
-     * WinRM HTTPS quando {@code winrmTrustAllCerts} está habilitado.
+     * Cria o {@link WinRmTool.Builder} sem sobrescrever {@code sslContext} nem {@code hostnameVerifier},
+     * pois no {@code winrm4j-client 0.12.3} esses campos substituem o {@code TLSClientParameters}
+     * configurado por {@code disableCertificateChecks(true)}.
      */
-    static SSLContext createTrustAllSslContext() {
-        TrustManager[] trustAll = new TrustManager[] {
-            new X509TrustManager() {
-                @Override
-                public X509Certificate[] getAcceptedIssuers() {
-                    return new X509Certificate[0];
-                }
-
-                @Override
-                public void checkClientTrusted(X509Certificate[] certs, String authType) {
-                    // Aceita qualquer certificado quando trust-all está explicitamente habilitado.
-                }
-
-                @Override
-                public void checkServerTrusted(X509Certificate[] certs, String authType) {
-                    // Aceita qualquer certificado quando trust-all está explicitamente habilitado.
-                }
-            }
-        };
-        try {
-            SSLContext sslContext = SSLContext.getInstance("TLS");
-            sslContext.init(null, trustAll, new SecureRandom());
-            return sslContext;
-        } catch (GeneralSecurityException ex) {
-            throw new DnsManagerException("Falha ao inicializar contexto SSL trust-all para WinRM: " + ex.getMessage(), ex);
-        }
+    WinRmTool.Builder createToolBuilder(
+            DnsProperties settings,
+            ParsedUsername parsed,
+            String password,
+            WinRmClientContext context) {
+        return WinRmTool.Builder.builder(
+                        settings.server().trim(), parsed.domain(), parsed.username(), password)
+                .port(settings.effectiveWinrmPort())
+                .useHttps(settings.winrmUseHttps())
+                .disableCertificateChecks(settings.winrmTrustAllCerts())
+                .authenticationScheme(AuthSchemes.NTLM)
+                .context(context);
     }
 
     /** Retorna a mensagem da causa raiz mais profunda de uma exceção. */

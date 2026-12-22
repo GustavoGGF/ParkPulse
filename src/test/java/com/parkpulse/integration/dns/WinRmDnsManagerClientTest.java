@@ -5,12 +5,12 @@ import com.parkpulse.integration.ad.AdConnectionSettings;
 import com.parkpulse.service.AdConnectorConfigService;
 import io.cloudsoft.winrm4j.client.WinRmClientContext;
 import io.cloudsoft.winrm4j.winrm.WinRmTool;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import javax.net.ssl.SSLContext;
 import javax.xml.bind.DatatypeConverter;
 import javax.xml.soap.MessageFactory;
 import javax.xml.soap.SOAPConstants;
@@ -145,17 +145,12 @@ class WinRmDnsManagerClientTest {
         assertThat(MessageFactory.newInstance()).isNotNull();
         assertThat(MessageFactory.newInstance(SOAPConstants.SOAP_1_2_PROTOCOL)).isNotNull();
 
-        SSLContext trustAll = WinRmDnsManagerClient.createTrustAllSslContext();
-        assertThat(trustAll).isNotNull();
-
         WinRmClientContext context = WinRmClientContext.newInstance();
         try {
             WinRmTool tool = WinRmTool.Builder.builder("127.0.0.1", "user", "pass")
                     .port(5986)
                     .useHttps(true)
                     .disableCertificateChecks(true)
-                    .sslContext(trustAll)
-                    .hostnameVerifier((hostname, session) -> true)
                     .authenticationScheme(AuthSchemes.NTLM)
                     .context(context)
                     .build();
@@ -163,6 +158,39 @@ class WinRmDnsManagerClientTest {
         } finally {
             context.shutdown();
         }
+    }
+
+    @Test
+    void createToolBuilderUsesDisableCertificateChecksWithoutOverridingTlsParameters() throws Exception {
+        WinRmDnsManagerClient client = new WinRmDnsManagerClient(adConfigService, objectMapper);
+        WinRmDnsManagerClient.ParsedUsername parsed = new WinRmDnsManagerClient.ParsedUsername("CORP", "svc");
+
+        WinRmClientContext context = WinRmClientContext.newInstance();
+        try {
+            DnsProperties trustAllProps = new DnsProperties(
+                    true, "10.1.1.18", 53, "corp.local", null, 3000,
+                    true, 5986, true, "CORP\\svc", "secret", true);
+            WinRmTool.Builder trustAllBuilder = client.createToolBuilder(trustAllProps, parsed, "secret", context);
+            assertThat(readField(trustAllBuilder, "disableCertificateChecks")).isEqualTo(true);
+            assertThat(readField(trustAllBuilder, "sslContext")).isNull();
+            assertThat(readField(trustAllBuilder, "hostnameVerifier")).isNull();
+
+            DnsProperties strictProps = new DnsProperties(
+                    true, "10.1.1.18", 53, "corp.local", null, 3000,
+                    true, 5986, true, "CORP\\svc", "secret", false);
+            WinRmTool.Builder strictBuilder = client.createToolBuilder(strictProps, parsed, "secret", context);
+            assertThat(readField(strictBuilder, "disableCertificateChecks")).isEqualTo(false);
+            assertThat(readField(strictBuilder, "sslContext")).isNull();
+            assertThat(readField(strictBuilder, "hostnameVerifier")).isNull();
+        } finally {
+            context.shutdown();
+        }
+    }
+
+    private static Object readField(Object target, String name) throws Exception {
+        Field field = target.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(target);
     }
 
     @Test

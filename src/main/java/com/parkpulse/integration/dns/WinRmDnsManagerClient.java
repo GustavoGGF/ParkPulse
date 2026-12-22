@@ -140,7 +140,9 @@ public class WinRmDnsManagerClient implements DnsManagerClient {
             String script) {
         WinRmClientContext context = WinRmClientContext.newInstance();
         try {
-            WinRmTool.Builder builder = WinRmTool.Builder.builder(settings.server().trim(), username, password)
+            ParsedUsername parsed = parseDomainAndUsername(username);
+            WinRmTool.Builder builder = WinRmTool.Builder.builder(
+                            settings.server().trim(), parsed.domain(), parsed.username(), password)
                     .port(settings.effectiveWinrmPort())
                     .useHttps(settings.winrmUseHttps())
                     .disableCertificateChecks(settings.winrmTrustAllCerts())
@@ -349,13 +351,39 @@ public class WinRmDnsManagerClient implements DnsManagerClient {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    /** Resultado simplificado de execução PowerShell via WinRM. */
-    record WinRmCommandResult(int statusCode, String stdOut, String stdErr) {
+    /** Separa domínio e usuário para autenticação NTLM nos formatos {@code DOMINIO\\usuario} ou {@code usuario@dominio}. */
+    static ParsedUsername parseDomainAndUsername(String rawUsername) {
+        String trimmed = trimToNull(rawUsername);
+        if (trimmed == null) {
+            return new ParsedUsername(null, "");
+        }
+        int slash = trimmed.indexOf('\\');
+        if (slash > 0 && slash < trimmed.length() - 1) {
+            String domain = trimToNull(trimmed.substring(0, slash));
+            String user = trimToNull(trimmed.substring(slash + 1));
+            if (domain != null && user != null) {
+                return new ParsedUsername(domain, user);
+            }
+        }
+        int at = trimmed.indexOf('@');
+        if (at > 0 && at < trimmed.length() - 1) {
+            String user = trimToNull(trimmed.substring(0, at));
+            String domain = trimToNull(trimmed.substring(at + 1));
+            if (domain != null && user != null) {
+                return new ParsedUsername(domain, user);
+            }
+        }
+        return new ParsedUsername(null, trimmed);
     }
 
+    /** Par domínio/usuário extraído para o builder do WinRM NTLM. */
+    record ParsedUsername(String domain, String username) {}
+
+    /** Resultado simplificado de execução PowerShell via WinRM. */
+    record WinRmCommandResult(int statusCode, String stdOut, String stdErr) {}
+
     /** Credenciais efetivas utilizadas na autenticação WinRM. */
-    record Credentials(String username, String password) {
-    }
+    record Credentials(String username, String password) {}
 
     /** Exceção lançada em falhas de consulta ou parsing do DNS Manager via WinRM. */
     public static class DnsManagerException extends RuntimeException {

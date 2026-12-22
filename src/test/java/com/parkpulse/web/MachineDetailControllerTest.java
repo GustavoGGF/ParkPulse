@@ -21,6 +21,7 @@ import com.parkpulse.domain.SourceType;
 import com.parkpulse.domain.UserRole;
 import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.security.SecurityConfig;
+import com.parkpulse.service.DnsOfflineEstimate;
 import com.parkpulse.service.DnsRecordSummary;
 import com.parkpulse.service.MachineDetail;
 import com.parkpulse.service.MachineDetailService;
@@ -79,6 +80,46 @@ class MachineDetailControllerTest {
         assertEquals(1, countOccurrences(html, "Verificar DNS"));
         assertEquals(4, countOccurrences(html, "<article"));
         assertEquals(0, countOccurrences(html, "Abrir no GLPI"));
+        assertEquals(0, countOccurrences(html, "Sem registro no DNS há aproximadamente"));
+    }
+
+    @Test
+    void authenticatedUserSeesDnsOfflineEstimateWhenDnsMissingAndAdLastSeenExists() throws Exception {
+        Instant adLastSeen = Instant.parse("2026-12-19T06:00:00Z");
+        Machine machine = new Machine("PC-FIN-01", "PC-FIN-01", InactivityBand.WARNING, adLastSeen);
+        ReflectionTestUtils.setField(machine, "id", 10L);
+        SourceRecord ad = new SourceRecord(machine, SourceType.AD, "ACTIVE", adLastSeen, "{\"os\":\"Win11\"}", adLastSeen);
+        DnsOfflineEstimate estimate = new DnsOfflineEstimate(adLastSeen, "2 dias e 4 horas");
+        MachineDetail detail = new MachineDetail(
+                machine, Set.of(), Map.of(SourceType.AD, ad), null, null, estimate);
+
+        when(machineDetailService.findDetail(10L)).thenReturn(Optional.of(detail));
+
+        mockMvc.perform(get("/machines/10").with(user(viewer())))
+                .andExpect(status().isOk())
+                .andExpect(view().name("pages/machine-detail"))
+                .andExpect(content().string(containsString("Nenhum registro encontrado para esta máquina na fonte informada.")))
+                .andExpect(content().string(containsString("Sem registro no DNS há aproximadamente")))
+                .andExpect(content().string(containsString("2 dias e 4 horas")));
+    }
+
+    @Test
+    void checkDnsEndpointShowsOfflineEstimateWhenDnsRemainsMissing() throws Exception {
+        Instant adLastSeen = Instant.parse("2026-12-19T06:00:00Z");
+        Machine machine = new Machine("PC-FIN-01", "PC-FIN-01", InactivityBand.WARNING, adLastSeen);
+        ReflectionTestUtils.setField(machine, "id", 10L);
+        SourceRecord ad = new SourceRecord(machine, SourceType.AD, "ACTIVE", adLastSeen, "{}", adLastSeen);
+        DnsOfflineEstimate estimate = new DnsOfflineEstimate(adLastSeen, "2 dias e 4 horas");
+        MachineDetail detail = new MachineDetail(
+                machine, Set.of(), Map.of(SourceType.AD, ad), null, null, estimate);
+
+        when(machineDetailService.refreshDns(10L)).thenReturn(Optional.of(detail));
+
+        mockMvc.perform(post("/machines/10/dns-check").with(user(viewer())).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("fragments/machine-dns-card :: dnsCard"))
+                .andExpect(content().string(containsString("Sem registro no DNS há aproximadamente")))
+                .andExpect(content().string(containsString("2 dias e 4 horas")));
     }
 
     @Test

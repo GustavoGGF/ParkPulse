@@ -58,8 +58,8 @@ class MachineDetailServiceTest {
     @BeforeEach
     void setUp() {
         ObjectMapper objectMapper = new ObjectMapper();
-        DnsSnapshotMapper snapshotMapper = new DnsSnapshotMapper(
-                objectMapper, Clock.fixed(Instant.parse("2026-12-21T10:00:00Z"), ZoneOffset.UTC));
+        Clock fixedClock = Clock.fixed(Instant.parse("2026-12-21T10:00:00Z"), ZoneOffset.UTC);
+        DnsSnapshotMapper snapshotMapper = new DnsSnapshotMapper(objectMapper, fixedClock);
         machineDetailService = new MachineDetailService(
                 divergenceDetectionService,
                 sourceRecordRepository,
@@ -71,7 +71,8 @@ class MachineDetailServiceTest {
                 new DnsPayloadIpExtractor(objectMapper),
                 glpiConnectorConfigService,
                 new GlpiMachineUrlBuilder(objectMapper),
-                objectMapper);
+                objectMapper,
+                fixedClock);
     }
 
     @Test
@@ -143,6 +144,58 @@ class MachineDetailServiceTest {
 
         assertThat(result).isPresent();
         assertThat(result.get().glpiMachineUrl()).isNull();
+    }
+
+    @Test
+    void findDetailComputesDnsOfflineEstimateFromAdWhenDnsIsMissing() {
+        Instant adLastSeen = Instant.parse("2026-12-19T06:00:00Z");
+        Machine machine = new Machine("PC-01", "PC-01", InactivityBand.WARNING, adLastSeen);
+        MachineDivergence md = new MachineDivergence(machine, Set.of(SourceType.AD), Set.of());
+        SourceRecord ad = new SourceRecord(machine, SourceType.AD, "ACTIVE", adLastSeen, "{}", adLastSeen);
+
+        when(divergenceDetectionService.detectForMachine(1L)).thenReturn(Optional.of(md));
+        when(sourceRecordRepository.findByMachineId(1L)).thenReturn(List.of(ad));
+
+        Optional<MachineDetail> result = machineDetailService.findDetail(1L);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().dnsOfflineEstimate()).isNotNull();
+        assertThat(result.get().dnsOfflineEstimate().adLastSeenAt()).isEqualTo(adLastSeen);
+        assertThat(result.get().dnsOfflineEstimate().formattedElapsed()).isEqualTo("2 dias e 4 horas");
+    }
+
+    @Test
+    void findDetailLeavesDnsOfflineEstimateNullWhenAdHasNoLastSeenAt() {
+        Instant now = Instant.parse("2026-12-21T10:00:00Z");
+        Machine machine = new Machine("PC-01", "PC-01", InactivityBand.WARNING, now);
+        MachineDivergence md = new MachineDivergence(machine, Set.of(SourceType.AD), Set.of());
+        SourceRecord ad = new SourceRecord(machine, SourceType.AD, "ACTIVE", null, "{}", now);
+
+        when(divergenceDetectionService.detectForMachine(1L)).thenReturn(Optional.of(md));
+        when(sourceRecordRepository.findByMachineId(1L)).thenReturn(List.of(ad));
+
+        Optional<MachineDetail> result = machineDetailService.findDetail(1L);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().dnsOfflineEstimate()).isNull();
+    }
+
+    @Test
+    void findDetailLeavesDnsOfflineEstimateNullWhenDnsRecordExists() {
+        Instant adLastSeen = Instant.parse("2026-12-19T06:00:00Z");
+        Instant now = Instant.parse("2026-12-21T10:00:00Z");
+        Machine machine = new Machine("PC-01", "PC-01", InactivityBand.ACTIVE, now);
+        MachineDivergence md = new MachineDivergence(machine, Set.of(SourceType.AD, SourceType.DNS), Set.of());
+        SourceRecord ad = new SourceRecord(machine, SourceType.AD, "ACTIVE", adLastSeen, "{}", now);
+        SourceRecord dns = new SourceRecord(machine, SourceType.DNS, "RESOLVED", now, "{\"ip\":\"10.0.0.1\"}", now);
+
+        when(divergenceDetectionService.detectForMachine(1L)).thenReturn(Optional.of(md));
+        when(sourceRecordRepository.findByMachineId(1L)).thenReturn(List.of(ad, dns));
+
+        Optional<MachineDetail> result = machineDetailService.findDetail(1L);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().dnsOfflineEstimate()).isNull();
     }
 
     @Test

@@ -13,6 +13,7 @@ import com.parkpulse.integration.dns.DnsSnapshotMapper;
 import com.parkpulse.integration.model.AssetSnapshot;
 import com.parkpulse.repository.MachineRepository;
 import com.parkpulse.repository.SourceRecordRepository;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.EnumMap;
@@ -37,6 +38,7 @@ public class MachineDetailService {
     private final GlpiConnectorConfigService glpiConnectorConfigService;
     private final GlpiMachineUrlBuilder glpiMachineUrlBuilder;
     private final ObjectMapper objectMapper;
+    private final Clock clock;
 
     public MachineDetailService(
             DivergenceDetectionService divergenceDetectionService,
@@ -49,7 +51,8 @@ public class MachineDetailService {
             DnsPayloadIpExtractor dnsPayloadIpExtractor,
             GlpiConnectorConfigService glpiConnectorConfigService,
             GlpiMachineUrlBuilder glpiMachineUrlBuilder,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            Clock clock) {
         this.divergenceDetectionService = divergenceDetectionService;
         this.sourceRecordRepository = sourceRecordRepository;
         this.machineRepository = machineRepository;
@@ -61,6 +64,7 @@ public class MachineDetailService {
         this.glpiConnectorConfigService = glpiConnectorConfigService;
         this.glpiMachineUrlBuilder = glpiMachineUrlBuilder;
         this.objectMapper = objectMapper;
+        this.clock = clock;
     }
 
     /** Busca os detalhes, divergências e resumo DNS de uma máquina pelo seu identificador. */
@@ -80,12 +84,20 @@ public class MachineDetailService {
                     : glpiConnectorConfigService.resolveBaseUrl()
                             .map(baseUrl -> glpiMachineUrlBuilder.buildUrl(baseUrl, glpiRecord))
                             .orElse(null);
+            DnsOfflineEstimate dnsOfflineEstimate = null;
+            if (byType.get(SourceType.DNS) == null) {
+                SourceRecord adRecord = byType.get(SourceType.AD);
+                if (adRecord != null && adRecord.getLastSeenAt() != null) {
+                    dnsOfflineEstimate = DnsOfflineEstimate.from(adRecord.getLastSeenAt(), Instant.now(clock));
+                }
+            }
             return new MachineDetail(
                     machineDivergence.machine(),
                     machineDivergence.divergences(),
                     Map.copyOf(byType),
                     dnsSummary,
-                    glpiMachineUrl);
+                    glpiMachineUrl,
+                    dnsOfflineEstimate);
         });
     }
 

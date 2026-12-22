@@ -10,6 +10,7 @@ import com.parkpulse.service.ReconciliationService;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.apache.camel.builder.RouteBuilder;
@@ -18,8 +19,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Rota Apache Camel isolada para resolução DNS direta ({@code A}) e reversa ({@code PTR})
- * com publicação de {@code AssetSnapshot} em {@code direct:reconcile}.
+ * Rota Apache Camel isolada para resolução DNS direta ({@code A}) via DNS Manager (WinRM)
+ * e reversa ({@code PTR}) com publicação de {@code AssetSnapshot} em {@code direct:reconcile}.
  */
 @Component
 public class DnsConnectorRoute extends RouteBuilder implements SyncSourceEndpoint {
@@ -31,6 +32,7 @@ public class DnsConnectorRoute extends RouteBuilder implements SyncSourceEndpoin
 
     private final DnsConnectorConfigService configService;
     private final DnsLookupClient lookupClient;
+    private final DnsManagerClient dnsManagerClient;
     private final DnsMachineLookupService machineLookupService;
     private final MachineRepository machineRepository;
     private final DnsSnapshotMapper snapshotMapper;
@@ -39,12 +41,14 @@ public class DnsConnectorRoute extends RouteBuilder implements SyncSourceEndpoin
     public DnsConnectorRoute(
             DnsConnectorConfigService configService,
             DnsLookupClient lookupClient,
+            DnsManagerClient dnsManagerClient,
             DnsMachineLookupService machineLookupService,
             MachineRepository machineRepository,
             DnsSnapshotMapper snapshotMapper,
             ReconciliationService reconciliationService) {
         this.configService = configService;
         this.lookupClient = lookupClient;
+        this.dnsManagerClient = dnsManagerClient;
         this.machineLookupService = machineLookupService;
         this.machineRepository = machineRepository;
         this.snapshotMapper = snapshotMapper;
@@ -89,9 +93,13 @@ public class DnsConnectorRoute extends RouteBuilder implements SyncSourceEndpoin
     private List<DnsLookupResult> executeDnsSync(DnsProperties settings) {
         List<DnsLookupResult> results = new ArrayList<>();
         Set<String> checkedIps = new LinkedHashSet<>();
+        Map<String, List<DnsManagerRecord>> zoneRecords = null;
+        if (settings.winrmEnabled()) {
+            zoneRecords = dnsManagerClient.fetchZoneARecords(settings);
+        }
 
         for (Machine machine : machineRepository.findAll()) {
-            DnsLookupResult result = machineLookupService.lookupMachine(machine, settings, checkedIps);
+            DnsLookupResult result = machineLookupService.lookupMachine(machine, settings, checkedIps, zoneRecords);
             if (result == null) {
                 continue;
             }

@@ -37,6 +37,24 @@ public class DnsConnectorConfig {
     @Column(name = "timeout_ms", nullable = false)
     private int timeoutMs = 3000;
 
+    @Column(name = "winrm_enabled", nullable = false)
+    private boolean winrmEnabled = true;
+
+    @Column(name = "winrm_port", nullable = false)
+    private int winrmPort = 5986;
+
+    @Column(name = "winrm_use_https", nullable = false)
+    private boolean winrmUseHttps = true;
+
+    @Column(name = "winrm_username", length = 255)
+    private String winrmUsername;
+
+    @Column(name = "winrm_password", length = 255)
+    private String winrmPassword;
+
+    @Column(name = "winrm_trust_all_certs", nullable = false)
+    private boolean winrmTrustAllCerts = true;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -51,23 +69,23 @@ public class DnsConnectorConfig {
             String reverseSubnets,
             int timeoutMs,
             Instant updatedAt) {
-        this.enabled = enabled;
-        this.server = server;
-        this.port = port;
-        this.defaultZone = defaultZone;
-        this.reverseSubnets = reverseSubnets;
-        this.timeoutMs = timeoutMs;
-        this.updatedAt = updatedAt;
+        this(enabled, server, port, defaultZone, reverseSubnets, timeoutMs,
+                true, 5986, true, null, null, true, updatedAt);
     }
 
-    /** Atualiza os parâmetros de conexão e zonas do conector DNS. */
-    public void update(
+    public DnsConnectorConfig(
             boolean enabled,
             String server,
             int port,
             String defaultZone,
             String reverseSubnets,
             int timeoutMs,
+            boolean winrmEnabled,
+            int winrmPort,
+            boolean winrmUseHttps,
+            String winrmUsername,
+            String winrmPassword,
+            boolean winrmTrustAllCerts,
             Instant updatedAt) {
         this.enabled = enabled;
         this.server = server;
@@ -75,6 +93,42 @@ public class DnsConnectorConfig {
         this.defaultZone = defaultZone;
         this.reverseSubnets = reverseSubnets;
         this.timeoutMs = timeoutMs;
+        this.winrmEnabled = winrmEnabled;
+        this.winrmPort = winrmPort;
+        this.winrmUseHttps = winrmUseHttps;
+        this.winrmUsername = winrmUsername;
+        this.winrmPassword = winrmPassword;
+        this.winrmTrustAllCerts = winrmTrustAllCerts;
+        this.updatedAt = updatedAt;
+    }
+
+    /** Atualiza os parâmetros de conexão, zonas e WinRM do conector DNS. */
+    public void update(
+            boolean enabled,
+            String server,
+            int port,
+            String defaultZone,
+            String reverseSubnets,
+            int timeoutMs,
+            boolean winrmEnabled,
+            int winrmPort,
+            boolean winrmUseHttps,
+            String winrmUsername,
+            String winrmPassword,
+            boolean winrmTrustAllCerts,
+            Instant updatedAt) {
+        this.enabled = enabled;
+        this.server = server;
+        this.port = port;
+        this.defaultZone = defaultZone;
+        this.reverseSubnets = reverseSubnets;
+        this.timeoutMs = timeoutMs;
+        this.winrmEnabled = winrmEnabled;
+        this.winrmPort = winrmPort;
+        this.winrmUseHttps = winrmUseHttps;
+        this.winrmUsername = winrmUsername;
+        this.winrmPassword = winrmPassword;
+        this.winrmTrustAllCerts = winrmTrustAllCerts;
         this.updatedAt = updatedAt;
     }
 
@@ -104,6 +158,30 @@ public class DnsConnectorConfig {
 
     public int getTimeoutMs() {
         return timeoutMs;
+    }
+
+    public boolean isWinrmEnabled() {
+        return winrmEnabled;
+    }
+
+    public int getWinrmPort() {
+        return winrmPort;
+    }
+
+    public boolean isWinrmUseHttps() {
+        return winrmUseHttps;
+    }
+
+    public String getWinrmUsername() {
+        return winrmUsername;
+    }
+
+    public String getWinrmPassword() {
+        return winrmPassword;
+    }
+
+    public boolean isWinrmTrustAllCerts() {
+        return winrmTrustAllCerts;
     }
 
     public Instant getUpdatedAt() {

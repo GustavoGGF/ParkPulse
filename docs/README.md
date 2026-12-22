@@ -94,7 +94,7 @@ Executado após `UsernamePasswordAuthenticationFilter`. Quando o usuário autent
 | Método | URL | Acesso | O que faz | O que enviar | O que retorna |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/machines/{id}` | Autenticado | Exibe os `SourceRecord` da máquina lado a lado (`AD`, `DNS`, `GLPI`, `MESHCENTRAL`). Quando há registro `GLPI` com `id` válido e `baseUrl` configurada, renderiza o link `Abrir no GLPI` (`<GLPI_WEB_BASE_URL>/front/computer.form.php?id=<id>`, em nova aba). Quando `DNS` está ausente e `AD` possui `lastSeenAt`, exibe estimativa amigável do tempo sem registro no DNS (`detail.dnsOfflineEstimate`) calculada com o `Clock` injetado. | Path: `id` (`Long`). | `pages/machine-detail` (`username`, `role`, `activeNav="divergences"`, `detail` incluindo `glpiMachineUrl` e `dnsOfflineEstimate`, `displaySources`, `autoLoadDns`). **`404 Not Found`** se não existir. |
-| `POST` | `/machines/{id}/dns-check` **(HTMX)** | Autenticado | Resolve `A`/`PTR` e consulta o timestamp DNS no AD (`dnsRecord` `dwTimeStamp` com fallback para `whenChanged`/`createTimeStamp`/`whenCreated` em `DomainDnsZones`, `ForestDnsZones` e `CN=System`), atualizando o registro DNS da máquina. Em `NOT_FOUND` (sem IPs/PTR), remove o registro `DNS` e exclui a máquina se não restarem outras fontes. Se o `DNS` permanecer ausente e o `AD` possuir `lastSeenAt`, retorna também `detail.dnsOfflineEstimate`. | Path: `id` (`Long`), `_csrf`. | `fragments/machine-dns-card :: dnsCard` (`detail`, `rec`, `autoLoadDns=false`). **`404 Not Found`** (com header `HX-Redirect: /divergences`) se não existir ou tiver sido removida. |
+| `POST` | `/machines/{id}/dns-check` **(HTMX)** | Autenticado | Consulta registros `A` e `Timestamp` diretamente no **DNS Manager** via WinRM HTTPS (`Get-DnsServerResourceRecord`, ou fallback `dnsjava` quando WinRM está desabilitado) e resolve `PTR` via porta 53, atualizando o registro DNS da máquina. Em `NOT_FOUND` (sem IPs/PTR), remove o registro `DNS` e exclui a máquina se não restarem outras fontes. Se o `DNS` permanecer ausente e o `AD` possuir `lastSeenAt`, retorna também `detail.dnsOfflineEstimate`. | Path: `id` (`Long`), `_csrf`. | `fragments/machine-dns-card :: dnsCard` (`detail`, `rec`, `autoLoadDns=false`). **`404 Not Found`** (com header `HX-Redirect: /divergences`) se não existir ou tiver sido removida. |
 
 ### 3.5 Sincronização (`SyncController`)
 
@@ -138,8 +138,8 @@ Base path: `/settings/connectors/dns` (todos `ROLE_ADMIN`).
 | Método | URL | O que faz | O que enviar (`DnsConnectorForm` + `_csrf`) | O que retorna |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/settings/connectors/dns` | Exibe o formulário de configuração DNS. | — | `pages/settings-dns` (`form`, `activeNav="settings"`, `activeSettingsTab="connectors"`). |
-| `POST` | `/settings/connectors/dns` | Valida e persiste a configuração do conector DNS. | `enabled` (`boolean`), `server` (`@NotBlank`), `port` (`1..65535`, default `53`), `defaultZone`, `reverseSubnets`, `timeoutMs` (`500..30000`, default `3000`). | Sucesso: `302 redirect:/settings/connectors/dns` (flash `saved=true`). Erro de validação: `pages/settings-dns`. |
-| `POST` | `/settings/connectors/dns/test` **(HTMX)** | Executa teste de conectividade DNS. | `DnsConnectorForm` (sem `@Valid`) + `_csrf`. | `fragments/dns-test-result :: result` (`testResult: DnsConnectionTestResult`). |
+| `POST` | `/settings/connectors/dns` | Valida e persiste a configuração do conector DNS. | `enabled` (`boolean`), `server` (`@NotBlank`), `port` (`1..65535`, default `53`), `defaultZone`, `reverseSubnets`, `timeoutMs` (`500..30000`, default `3000`), `winrmEnabled` (`boolean`, default `true`), `winrmPort` (`1..65535`, default `5986`), `winrmUseHttps` (`boolean`, default `true`), `winrmUsername` (opcional; fallback AD), `winrmPassword` (opcional; mantém salva quando vazia), `winrmTrustAllCerts` (`boolean`, default `true`). | Sucesso: `302 redirect:/settings/connectors/dns` (flash `saved=true`). Erro de validação: `pages/settings-dns`. |
+| `POST` | `/settings/connectors/dns/test` **(HTMX)** | Executa teste de conectividade no DNS Manager via WinRM (quando `winrmEnabled=true`) ou no servidor DNS porta 53. | `DnsConnectorForm` (sem `@Valid`) + `_csrf`. | `fragments/dns-test-result :: result` (`testResult: DnsConnectionTestResult`). |
 
 ### 3.10 Conector MeshCentral (`MeshCentralConnectorController`)
 
@@ -173,7 +173,7 @@ Base path: `/settings/connectors/meshcentral` (todos `ROLE_ADMIN`).
 | Conector | Endpoint principal (`routeId`) | Sub-rotas internas |
 | :--- | :--- | :--- |
 | **Active Directory** | `direct:sync-ad` (`ad-ldap-connector`) | Remove registros `AD` obsoletos (*prune* seguro) após coleta completa bem-sucedida (`ReconciliationService.pruneStaleSourceRecords`). |
-| **DNS** | `direct:sync-dns` (`dns-lookup-connector`) | Reconcilia apenas resultados com dados reais (`hasDnsData()`). Em `NOT_FOUND`, remove o registro `DNS` e exclui máquinas órfãs sem outras fontes (`ReconciliationService.removeSourceRecord`); em `TIMEOUT`/`ERROR`, ignora sem alterar o registro existente. |
+| **DNS** | `direct:sync-dns` (`dns-lookup-connector`) | Quando `winrmEnabled=true`, carrega os registros `A` da zona **1 única vez por sync** no DNS Manager via WinRM HTTPS e cruza em memória apenas com as máquinas do ParkPulse (`machineRepository.findAll()`). Reconcilia apenas resultados com dados reais (`hasDnsData()`). Em `NOT_FOUND`, remove o registro `DNS` e exclui máquinas órfãs sem outras fontes (`ReconciliationService.removeSourceRecord`); em `TIMEOUT`/`ERROR`, ignora sem alterar o registro existente. |
 | **GLPI** | `direct:sync-glpi` (`glpi-rest-connector`) | Remove registros `GLPI` obsoletos (*prune* seguro) após coleta bem-sucedida (`ReconciliationService.pruneStaleSourceRecords`). V1: `direct:glpi-init-session` (`glpi-init-session`), `direct:glpi-paginate` (`glpi-paginate`), `direct:glpi-fetch-computers-page` (`glpi-fetch-computers-page`), `direct:glpi-kill-session` (`glpi-kill-session`). V2: `direct:glpi-v2-token` (`glpi-v2-oauth-token`), `direct:glpi-v2-paginate` (`glpi-v2-paginate`), `direct:glpi-v2-fetch-computers-page` (`glpi-v2-fetch-computers-page`). |
 | **MeshCentral** | `direct:sync-meshcentral` (`meshcentral-websocket-connector`) | `direct:meshcentral-ws-fetch` (`meshcentral-ws-fetch`). Remove registros `MESHCENTRAL` obsoletos (*prune* seguro) após coleta bem-sucedida (`ReconciliationService.pruneStaleSourceRecords`). |
 
@@ -198,7 +198,7 @@ Record imutável publicado pelas rotas em `direct:reconcile`:
 
 ---
 
-## 5. Banco de Dados (`V1`–`V8`) e Enums de Domínio
+## 5. Banco de Dados (`V1`–`V9`) e Enums de Domínio
 
 ### Migrations Flyway
 
@@ -212,6 +212,7 @@ Record imutável publicado pelas rotas em `direct:reconcile`:
 | `V6__create_dns_connector_config_table.sql` | `CREATE TABLE` | `dns_connector_config` |
 | `V7__create_meshcentral_connector_config_table.sql` | `CREATE TABLE` | `meshcentral_connector_config` |
 | `V8__cleanup_empty_dns_records_and_orphan_machines.sql` | `DELETE` | `source_records` (remove `DNS` com status `NOT_FOUND`/`TIMEOUT`/`ERROR`), `machines` (remove máquinas sem nenhum `SourceRecord`) |
+| `V9__add_dns_winrm_columns.sql` | `ALTER TABLE` | `dns_connector_config` (`winrm_enabled`, `winrm_port`, `winrm_use_https`, `winrm_username`, `winrm_password`, `winrm_trust_all_certs`) |
 
 ### Enums de Domínio
 
@@ -264,6 +265,12 @@ Record imutável publicado pelas rotas em `direct:reconcile`:
 | `PARKPULSE_DNS_DEFAULT_ZONE` | `parkpulse.connectors.dns.default-zone` | *(vazio)* |
 | `PARKPULSE_DNS_REVERSE_SUBNETS` | `parkpulse.connectors.dns.reverse-subnets` | *(vazio)* |
 | `PARKPULSE_DNS_TIMEOUT_MS` | `parkpulse.connectors.dns.timeout-ms` | `3000` |
+| `PARKPULSE_DNS_WINRM_ENABLED` | `parkpulse.connectors.dns.winrm-enabled` | `true` |
+| `PARKPULSE_DNS_WINRM_PORT` | `parkpulse.connectors.dns.winrm-port` | `5986` |
+| `PARKPULSE_DNS_WINRM_USE_HTTPS` | `parkpulse.connectors.dns.winrm-use-https` | `true` |
+| `PARKPULSE_DNS_WINRM_USERNAME` | `parkpulse.connectors.dns.winrm-username` | *(vazio — fallback AD)* |
+| `PARKPULSE_DNS_WINRM_PASSWORD` | `parkpulse.connectors.dns.winrm-password` | *(vazio — fallback AD)* |
+| `PARKPULSE_DNS_WINRM_TRUST_ALL_CERTS` | `parkpulse.connectors.dns.winrm-trust-all-certs` | `true` |
 | `PARKPULSE_MESHCENTRAL_ENABLED` | `parkpulse.connectors.meshcentral.enabled` | `false` |
 | `PARKPULSE_MESHCENTRAL_URL` | `parkpulse.connectors.meshcentral.url` | *(vazio)* |
 | `PARKPULSE_MESHCENTRAL_AUTH_TOKEN` | `parkpulse.connectors.meshcentral.auth-token` | *(vazio)* |

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-22
+
+### Changed
+- Switched DNS data collection from Active Directory integrated DNS (LDAP/JNDI) to direct **Windows DNS Manager** queries over **WinRM HTTPS (port 5986, NTLM)** (#45):
+  - Added `io.cloudsoft.windows:winrm4j:0.12.3` dependency and Flyway migration `V9__add_dns_winrm_columns.sql` (`winrm_enabled`, `winrm_port`, `winrm_use_https`, `winrm_username`, `winrm_password`, `winrm_trust_all_certs`).
+  - Added `DnsManagerClient`, `DnsManagerRecord`, and `WinRmDnsManagerClient` executing `Get-DnsServerResourceRecord` with strict zone/hostname sanitization, JSON array/object parsing, and fallback to AD connector credentials when WinRM credentials are blank.
+  - Updated `DnsConnectorRoute` to fetch zone `A` records once per sync and match only machines registered in ParkPulse, and updated `DnsMachineLookupService` to use `DnsManagerClient` (with fallback to `dnsjava` when WinRM is disabled) while keeping `PTR` lookups for `ORPHAN_PTR` detection.
+  - Removed legacy `AdDnsTimestampClient`, `JndiAdDnsTimestampClient`, and `JndiAdDnsTimestampClientTest`.
+  - Updated `/settings/connectors/dns` UI (`settings-dns.html`), `application.yml` (`PARKPULSE_DNS_WINRM_*`), `README.md`, and `docs/README.md`.
+
 ## [1.5.0] - 2026-12-22
 
 ### Added

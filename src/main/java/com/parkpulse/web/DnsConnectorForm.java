@@ -26,6 +26,22 @@ public class DnsConnectorForm {
     @Max(value = 30000, message = "Timeout máximo é 30000 ms.")
     private int timeoutMs = 3000;
 
+    private boolean winrmEnabled = true;
+
+    @Min(value = 1, message = "Porta WinRM deve ser entre 1 e 65535.")
+    @Max(value = 65535, message = "Porta WinRM deve ser entre 1 e 65535.")
+    private int winrmPort = 5986;
+
+    private boolean winrmUseHttps = true;
+
+    private String winrmUsername = "";
+
+    private String winrmPassword = "";
+
+    private boolean winrmTrustAllCerts = true;
+
+    private boolean hasSavedWinrmPassword;
+
     public boolean isEnabled() {
         return enabled;
     }
@@ -72,5 +88,61 @@ public class DnsConnectorForm {
 
     public void setTimeoutMs(int timeoutMs) {
         this.timeoutMs = timeoutMs;
+    }
+
+    public boolean isWinrmEnabled() {
+        return winrmEnabled;
+    }
+
+    public void setWinrmEnabled(boolean winrmEnabled) {
+        this.winrmEnabled = winrmEnabled;
+    }
+
+    public int getWinrmPort() {
+        return winrmPort;
+    }
+
+    public void setWinrmPort(int winrmPort) {
+        this.winrmPort = winrmPort;
+    }
+
+    public boolean isWinrmUseHttps() {
+        return winrmUseHttps;
+    }
+
+    public void setWinrmUseHttps(boolean winrmUseHttps) {
+        this.winrmUseHttps = winrmUseHttps;
+    }
+
+    public String getWinrmUsername() {
+        return winrmUsername;
+    }
+
+    public void setWinrmUsername(String winrmUsername) {
+        this.winrmUsername = winrmUsername;
+    }
+
+    public String getWinrmPassword() {
+        return winrmPassword;
+    }
+
+    public void setWinrmPassword(String winrmPassword) {
+        this.winrmPassword = winrmPassword;
+    }
+
+    public boolean isWinrmTrustAllCerts() {
+        return winrmTrustAllCerts;
+    }
+
+    public void setWinrmTrustAllCerts(boolean winrmTrustAllCerts) {
+        this.winrmTrustAllCerts = winrmTrustAllCerts;
+    }
+
+    public boolean isHasSavedWinrmPassword() {
+        return hasSavedWinrmPassword;
+    }
+
+    public void setHasSavedWinrmPassword(boolean hasSavedWinrmPassword) {
+        this.hasSavedWinrmPassword = hasSavedWinrmPassword;
     }
 }

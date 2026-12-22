@@ -76,6 +76,13 @@
     <p th:unless="${rec != null}" class="mt-4 text-xs text-slate-500">
         Nenhum registro encontrado para esta máquina na fonte informada.
     </p>
+    <div th:if="${rec == null and detail.dnsOfflineEstimate != null}"
+         class="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+        Sem registro no DNS há aproximadamente
+        <strong class="font-semibold text-amber-100" th:text="${detail.dnsOfflineEstimate.formattedElapsed}">2 dias</strong>
+        (baseado no último contato no AD em
+        <span th:text="${#temporals.format(detail.dnsOfflineEstimate.adLastSeenAt, 'dd/MM/yyyy HH:mm')}">19/12/2026 10:00</span>).
+    </div>
 </article>
 </body>
 </html>

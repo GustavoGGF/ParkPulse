@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-22
+
+### Added
+- Display estimated DNS offline time based on the last AD contact (`lastSeenAt`) when no DNS record exists (#46):
+  - Added `DnsOfflineEstimate` record with friendly Portuguese duration formatting (`menos de 1 hora`, `N hora(s)`, `N dia(s)`, `N dia(s) e M hora(s)`).
+  - Added `dnsOfflineEstimate` to `MachineDetail` and injected `Clock` into `MachineDetailService` to compute the elapsed time deterministically during `findDetail()` (and automatically on `refreshDns()`).
+  - Rendered an amber informative block in `fragments/machine-dns-card.html` below the default absence message when `rec == null` and `detail.dnsOfflineEstimate != null`, covering both `GET /machines/{id}` and HTMX `POST /machines/{id}/dns-check`.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added

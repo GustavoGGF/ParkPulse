@@ -17,7 +17,6 @@ Plataforma de reconciliação de inventário de ativos de TI que cruza dados de 
 [Como Funciona](#-como-funciona) •
 [Recursos](#-principais-recursos) •
 [Como Usar](#-como-executar-e-usar) •
-[Estado Atual](#-estado-atual-do-projeto) •
 [Documentação](#-documentação) •
 [Licença](#-licença)
 
@@ -111,37 +110,6 @@ mvn test
 # Build completo com validação de cobertura JaCoCo (>= 80% linha / >= 75% branch)
 mvn verify
 ```
-
----
-
-## Estado Atual do Projeto
-
-- **Versão atual:** `1.1.1` (fonte única de verdade em `pom.xml`)
-- **Fase atual:** **Fase 1 (Core, Conectores e UI Web) implementada.**
-- **O que já está entregue:**
-  - Base Spring Boot 3.5.16 (Java 21), PostgreSQL 16 + Flyway (`V1`–`V7`), Spring Security (`ADMIN` / `VIEWER`), troca obrigatória de senha no 1º acesso e criptografia de credenciais.
-  - Modelo canônico (`machines`, `source_records`, `sync_runs`), `AssetSnapshot`, `IdentityNormalizer`, motor de reconciliação, classificação de inatividade e detecção dos 6 tipos de divergência.
-  - Todos os 4 conectores da Fase 1 com configuração pela UI e teste de conexão: **Active Directory (LDAP)**, **GLPI (v1 e v2 / OAuth2)**, **DNS (A/PTR)** e **MeshCentral (WebSocket)**.
-  - Painel web completo em Thymeleaf + HTMX + Tailwind: Dashboard (`/`), Divergências (`/divergences`), Detalhe de Máquina (`/machines/{id}`), Sincronização (`/sync`) e Configurações (`/settings/connectors`).
-  - Qualidade e CI/CD: testes unitários, `@WebMvcTest`, Camel mock e integração com gate JaCoCo (`>= 80%` linha / `>= 75%` branch), `Dockerfile`, `docker-compose.yml`, `Jenkinsfile`, `sonar-project.properties` e `deploy-portainer.sh`.
-
-> **Nota de governança:** `README.md` e `docs/README.md` são os guias definitivos do projeto e devem ser mantidos sincronizados com o código a cada entrega.
-
----
-
-## Escopo
-
-### Fase 1 (Core)
-- [x] **Active Directory (AD):** leitura de objetos de computador, sistema operacional, status de conta e último logon (`lastLogonTimestamp`).
-- [x] **GLPI:** consulta ao inventário de computadores (API v1 e v2 / OAuth2) e data da última atualização de agente/inventário.
-- [x] **DNS:** validação de resolução direta (A) e reversa (PTR) para detectar registros órfãos, duplicados ou obsoletos.
-- [x] **MeshCentral:** verificação de dispositivos gerenciados via WebSocket, status online/offline e último contato.
-- [x] **Motor de Reconciliação:** normalização de identidade, cruzamento multi-fonte, classificação de inatividade e detecção de divergências.
-- [x] **Dashboard de Divergências (UI):** KPIs consolidados, filtros por faixa/tipo/fonte/hostname, detalhe por máquina e sincronização via HTMX.
-
-### Fase 2 (Futuro)
-- [ ] **Antivírus:** integração plug-and-play para verificar cobertura de proteção e saúde do endpoint no parque.
-- [ ] **Observabilidade:** exportação de métricas e traces com OpenTelemetry, Prometheus e Grafana.
 
 ---
 

@@ -125,9 +125,12 @@ public class WinRmDnsManagerClient implements DnsManagerClient {
             String username,
             String password,
             String script) {
+        ParsedUsername parsed = parseDomainAndUsername(username);
+        if (settings.winrmUseHttps() && settings.winrmTrustAllCerts()) {
+            return TrustAllAsyncHttpConduitFactory.executePowerShell(settings, parsed, password, script);
+        }
         WinRmClientContext context = WinRmClientContext.newInstance();
         try {
-            ParsedUsername parsed = parseDomainAndUsername(username);
             WinRmTool tool = createToolBuilder(settings, parsed, password, context).build();
             WinRmToolResponse response = tool.executePs(script);
             return new WinRmCommandResult(

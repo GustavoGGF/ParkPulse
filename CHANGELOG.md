@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.8] - 2026-12-22
+
+### Fixed
+- Added `TrustAllAsyncHttpConduitFactory` and wired it into `WinRmDnsManagerClient` so enabling **Aceitar certificado interno** (`winrmTrustAllCerts = true`) replaces the `AsyncHTTPConduit` factory after `WinRmClientBuilder.build()` and uses a trust-all `SSLIOSessionStrategy` in `PoolingNHttpClientConnectionManager`, working without requiring `/app/certs` (#45).
+- Added real self-signed `HttpsServer` integration test `trustAllCertsAcceptsSelfSignedHttpsServerWhileStrictRejectsIt` in `WinRmDnsManagerClientTest` proving strict mode rejects and trust-all mode accepts self-signed HTTPS certificates.
+
 ## [1.6.7] - 2026-12-22
 
 ### Fixed

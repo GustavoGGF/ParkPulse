@@ -3,19 +3,29 @@ package com.parkpulse.integration.dns;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.parkpulse.integration.ad.AdConnectionSettings;
 import com.parkpulse.service.AdConnectorConfigService;
+import com.sun.net.httpserver.HttpsConfigurator;
+import com.sun.net.httpserver.HttpsServer;
 import io.cloudsoft.winrm4j.client.WinRmClientContext;
 import io.cloudsoft.winrm4j.winrm.WinRmTool;
+import java.io.InputStream;
 import java.lang.reflect.Field;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyStore;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
 import javax.xml.bind.DatatypeConverter;
 import javax.xml.soap.MessageFactory;
 import javax.xml.soap.SOAPConstants;
 import org.apache.http.client.config.AuthSchemes;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -191,6 +201,66 @@ class WinRmDnsManagerClientTest {
         Field field = target.getClass().getDeclaredField(name);
         field.setAccessible(true);
         return field.get(target);
+    }
+
+    @Test
+    void trustAllCertsAcceptsSelfSignedHttpsServerWhileStrictRejectsIt(@TempDir Path tempDir) throws Exception {
+        Path keystorePath = tempDir.resolve("selfsigned.p12");
+        char[] storePass = "changeit".toCharArray();
+        String keytool = Path.of(System.getProperty("java.home"), "bin", "keytool").toString();
+        Process proc = new ProcessBuilder(
+                keytool, "-genkeypair",
+                "-alias", "test",
+                "-keyalg", "RSA",
+                "-keysize", "2048",
+                "-validity", "1",
+                "-storetype", "PKCS12",
+                "-keystore", keystorePath.toString(),
+                "-storepass", "changeit",
+                "-keypass", "changeit",
+                "-dname", "CN=localhost")
+                .redirectErrorStream(true)
+                .start();
+        assertThat(proc.waitFor()).isZero();
+
+        KeyStore ks = KeyStore.getInstance("PKCS12");
+        try (InputStream in = Files.newInputStream(keystorePath)) {
+            ks.load(in, storePass);
+        }
+        KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+        kmf.init(ks, storePass);
+        SSLContext serverSsl = SSLContext.getInstance("TLS");
+        serverSsl.init(kmf.getKeyManagers(), null, null);
+
+        HttpsServer server = HttpsServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.setHttpsConfigurator(new HttpsConfigurator(serverSsl));
+        server.createContext("/wsman", exchange -> {
+            exchange.sendResponseHeaders(401, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            int port = server.getAddress().getPort();
+            WinRmDnsManagerClient client = new WinRmDnsManagerClient(adConfigService, objectMapper);
+
+            DnsProperties strictProps = new DnsProperties(
+                    true, "127.0.0.1", 53, "corp.local", null, 3000,
+                    true, port, true, "CORP\\svc", "secret", false);
+            DnsConnectionTestResult strictResult = client.testConnection(strictProps);
+            assertThat(strictResult.success()).isFalse();
+            assertThat(strictResult.message()).contains("Certificado HTTPS do servidor não é confiável");
+
+            DnsProperties trustAllProps = new DnsProperties(
+                    true, "127.0.0.1", 53, "corp.local", null, 3000,
+                    true, port, true, "CORP\\svc", "secret", true);
+            DnsConnectionTestResult trustAllResult = client.testConnection(trustAllProps);
+            assertThat(trustAllResult.success()).isFalse();
+            assertThat(trustAllResult.message())
+                    .doesNotContain("Certificado HTTPS do servidor não é confiável")
+                    .doesNotContain("PKIX");
+        } finally {
+            server.stop(0);
+        }
     }
 
     @Test

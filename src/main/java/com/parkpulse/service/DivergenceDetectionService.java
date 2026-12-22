@@ -145,6 +145,9 @@ public class DivergenceDetectionService {
         if ((isActiveRecord(ad) || isActiveRecord(glpi)) && mesh == null) {
             divergences.add(DivergenceType.MISSING_MESHCENTRAL_AGENT);
         }
+        if ((isActiveRecord(ad) || isActiveRecord(glpi) || isActiveRecord(mesh)) && dns == null) {
+            divergences.add(DivergenceType.MISSING_DNS);
+        }
         if (ad != null && isDisabledStatus(ad.getSourceStatus()) && (isActiveRecord(glpi) || isActiveRecord(mesh))) {
             divergences.add(DivergenceType.DISABLED_IN_AD_ACTIVE_IN_OTHER);
         }

@@ -101,6 +101,11 @@
                             th:text="${summary.countByDivergenceType(T(com.parkpulse.domain.DivergenceType).MISSING_MESHCENTRAL_AGENT)}">0</dd>
                     </div>
                     <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                        <dt class="text-slate-300">Sem registro DNS</dt>
+                        <dd class="font-semibold text-white"
+                            th:text="${summary.countByDivergenceType(T(com.parkpulse.domain.DivergenceType).MISSING_DNS)}">0</dd>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
                         <dt class="text-slate-300">Desativada no AD, ativa em outra fonte</dt>
                         <dd class="font-semibold text-white"
                             th:text="${summary.countByDivergenceType(T(com.parkpulse.domain.DivergenceType).DISABLED_IN_AD_ACTIVE_IN_OTHER)}">0</dd>

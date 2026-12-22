@@ -217,7 +217,7 @@ Record imutável publicado pelas rotas em `direct:reconcile`:
 
 - **`SourceType`:** `AD`, `DNS`, `GLPI`, `MESHCENTRAL`, `ANTIVIRUS` *(apenas constante no enum; conector ainda não implementado)*.
 - **`InactivityBand`:** `ACTIVE`, `WARNING`, `INACTIVE`, `CRITICAL`.
-- **`DivergenceType`:** `IN_AD_MISSING_GLPI`, `IN_DNS_MISSING_AD`, `IN_GLPI_MISSING_AD`, `IN_MESHCENTRAL_MISSING_AD`, `MISSING_MESHCENTRAL_AGENT`, `DISABLED_IN_AD_ACTIVE_IN_OTHER`, `DNS_DUPLICATE_IP`, `DNS_STALE`.
+- **`DivergenceType`:** `IN_AD_MISSING_GLPI`, `IN_DNS_MISSING_AD`, `IN_GLPI_MISSING_AD`, `IN_MESHCENTRAL_MISSING_AD`, `MISSING_MESHCENTRAL_AGENT`, `MISSING_DNS`, `DISABLED_IN_AD_ACTIVE_IN_OTHER`, `DNS_DUPLICATE_IP`, `DNS_STALE`.
 - **`SyncStatus`:** `RUNNING`, `SUCCESS`, `PARTIAL_FAILURE`, `FAILED`.
 - **`UserRole`:** `ADMIN`, `VIEWER`.
 - **`GlpiApiVersion`:** `V1`, `V2`.

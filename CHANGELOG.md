@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.5] - 2026-12-22
+
+### Added
+- Automatic JVM truststore import of `.crt`/`.pem` certificates from `/app/certs` via `docker-entrypoint.sh`, `Dockerfile`, and `docker-compose.yml` to support WinRM HTTPS with self-signed or internal CA certificates (#45).
+- Extracted `WinRmErrorFormatter` (with unit tests in `WinRmErrorFormatterTest`) and integrated it into `WinRmDnsManagerClient` for clearer WinRM HTTPS/NTLM error diagnostics.
+
+### Changed
+- Updated `README.md` and `docs/README.md` with WinRM HTTPS prerequisites (DC FQDN, NTLM credentials, and certificate mounting).
+- Removed `quietPeriod(30)` from `Jenkinsfile`.
+
 ## [1.6.4] - 2026-12-22
 
 ### Fixed

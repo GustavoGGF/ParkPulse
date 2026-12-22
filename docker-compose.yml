@@ -31,6 +31,13 @@ services:
       PARKPULSE_SYNC_SCHEDULE_ENABLED: "true"
       PARKPULSE_SYNC_SCHEDULE_PERIOD_MS: "900000"
       PARKPULSE_SYNC_SCHEDULE_DELAY_MS: "10000"
+    # Opcional: para certificados autoassinados ou CA interna no WinRM HTTPS (porta 5986),
+    # coloque os arquivos .crt/.pem em ./certs e descomente o volume abaixo.
+    # volumes:
+    #   - ./certs:/app/certs:ro
+    # Opcional: se o container não resolver o FQDN do DC pelo DNS interno, descomente abaixo.
+    # extra_hosts:
+    #   - "dc01.empresa.local:10.0.0.10"
     restart: unless-stopped
 
 volumes:

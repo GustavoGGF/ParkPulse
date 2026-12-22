@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-22
+
+### Fixed
+- Added missing `javax.xml.bind:jaxb-api:2.3.1` and `org.glassfish.jaxb:jaxb-runtime:2.3.9` dependencies required by `winrm4j:0.12.3` (`DatatypeConverter`) on Java 21, resolving `NoClassDefFoundError: javax/xml/bind/DatatypeConverter` during WinRM PowerShell execution (#45).
+- Added runtime initialization test `initializesWinRmContextAndJaxbClassesOnJava21()` in `WinRmDnsManagerClientTest`.
+
 ## [1.6.0] - 2026-12-22
 
 ### Changed

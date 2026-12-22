@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import javax.xml.bind.DatatypeConverter;
+import javax.xml.soap.MessageFactory;
+import javax.xml.soap.SOAPConstants;
 import org.apache.http.client.config.AuthSchemes;
 import org.junit.jupiter.api.Test;
 
@@ -136,9 +138,11 @@ class WinRmDnsManagerClientTest {
     }
 
     @Test
-    void initializesWinRmContextAndJaxbClassesOnJava21() {
+    void initializesWinRmContextAndJaxbClassesOnJava21() throws Exception {
         String encoded = DatatypeConverter.printBase64Binary("test".getBytes(StandardCharsets.UTF_16LE));
         assertThat(encoded).isNotBlank();
+        assertThat(MessageFactory.newInstance()).isNotNull();
+        assertThat(MessageFactory.newInstance(SOAPConstants.SOAP_1_2_PROTOCOL)).isNotNull();
 
         WinRmClientContext context = WinRmClientContext.newInstance();
         try {

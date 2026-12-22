@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-22
+
+### Fixed
+- Added `com.sun.xml.messaging.saaj:saaj-impl:1.5.3` dependency required by `winrm4j:0.12.3` / Apache CXF 3.3.9 SOAP handling on Java 21, resolving `SOAPException: Unable to create message factory for SOAP` during WinRM calls (#45).
+- Extended `initializesWinRmContextAndJaxbClassesOnJava21()` in `WinRmDnsManagerClientTest` to verify `MessageFactory.newInstance()` and SOAP 1.2 initialization.
+
 ## [1.6.1] - 2026-12-22
 
 ### Fixed

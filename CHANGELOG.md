@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.6] - 2026-12-22
+
+### Changed
+- Made WinRM connection error messages in `WinRmErrorFormatter` user-friendly and actionable in Portuguese, leading with clear guidance (including enabling **Aceitar certificado interno** or importing `.crt` certificates in `/app/certs`) and appending the technical detail in parentheses (#45).
+- Updated `WinRmErrorFormatterTest` to verify the friendly error prefixes, actionable hints, and preserved technical details.
+
 ## [1.6.5] - 2026-12-22
 
 ### Added

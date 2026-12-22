@@ -278,3 +278,9 @@ Record imutável publicado pelas rotas em `direct:reconcile`:
 | `PARKPULSE_MESHCENTRAL_PASSWORD` | `parkpulse.connectors.meshcentral.password` | *(vazio)* |
 | `PARKPULSE_MESHCENTRAL_CONNECT_TIMEOUT_MS` | `parkpulse.connectors.meshcentral.connect-timeout-ms` | `5000` |
 | `PARKPULSE_MESHCENTRAL_READ_TIMEOUT_MS` | `parkpulse.connectors.meshcentral.read-timeout-ms` | `15000` |
+
+### Pré-requisitos DNS Manager via WinRM HTTPS (porta 5986)
+
+1. **FQDN do DC:** no campo *Servidor DNS*, informe o FQDN correspondente ao `CN` do certificado WinRM (não o IP). Se o container não resolver o nome, configure `extra_hosts` no `docker-compose.yml`.
+2. **Credenciais NTLM:** use `DOMINIO\usuario` (ou `usuario@dominio`). A conta deve pertencer a **Remote Management Users** (ou **Administrators**) e **DnsAdmins** (ou **Administrators**) no Domain Controller.
+3. **Certificado autoassinado / CA interna:** devido à limitação do `winrm4j:0.12.3` / CXF `AsyncHTTPConduitFactory` (`SSLIOSessionStrategy.getSystemDefaultStrategy()`), conexões HTTPS sempre validam contra o truststore da JVM. Coloque os arquivos `.crt`/`.pem` em `./certs/` e descomente `- ./certs:/app/certs:ro` no `docker-compose.yml`: o `docker-entrypoint.sh` importa os certificados automaticamente para `/tmp/parkpulse-cacerts` na inicialização.

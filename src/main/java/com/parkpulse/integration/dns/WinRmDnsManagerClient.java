@@ -118,14 +118,7 @@ public class WinRmDnsManagerClient implements DnsManagerClient {
                     "Conexão WinRM " + protocol + " com DNS Manager (" + settings.server() + ":"
                             + settings.effectiveWinrmPort() + ") e zona '" + zone + "' validada com sucesso.");
         } catch (RuntimeException ex) {
-            String base = trimToNull(ex.getMessage());
-            String detail = rootCauseMessage(ex);
-            String message;
-            if (detail != null && !detail.equals(base)) {
-                message = (base != null ? base : ex.getClass().getSimpleName()) + " (" + detail + ")";
-            } else {
-                message = base != null ? base : ex.getClass().getSimpleName();
-            }
+            String message = WinRmErrorFormatter.format(ex);
             log.warn("Erro ao testar conexão WinRM com DNS Manager {}: {}", settings.server(), message);
             return new DnsConnectionTestResult(false,
                     "Erro ao conectar no DNS Manager via WinRM: " + message);

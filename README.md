@@ -102,7 +102,13 @@ A aplicação ficará disponível em **`http://localhost:8086`**.
 3. **Execute a primeira sincronização:** acesse **Sincronização** (`/sync`) e dispare a coleta manual (o histórico é atualizado automaticamente).
 4. **Analise o parque:** acompanhe os KPIs no **Dashboard** (`/`), filtre pendências em **Divergências** (`/divergences`) e clique em qualquer máquina (`/machines/{id}`) para inspecionar os dados de cada fonte.
 
-### 3. Desenvolvimento e Testes (Maven)
+### 3. Pré-requisitos DNS Manager via WinRM HTTPS (porta 5986)
+
+- **Servidor:** informe o **FQDN** do Domain Controller (conforme o `CN` do certificado TLS), e não o endereço IP. Se o container não resolver esse nome pelo DNS interno, descomente `extra_hosts` no `docker-compose.yml`.
+- **Credenciais:** use o formato `DOMINIO\usuario` (ou `usuario@dominio`) com permissão em **Remote Management Users** (WinRM) e **DnsAdmins** (leitura DNS) no DC.
+- **Certificado autoassinado / CA interna:** a biblioteca `winrm4j`/CXF valida o HTTPS contra o truststore da JVM. Basta salvar o arquivo `.crt` (ou `.pem`) do servidor/CA em `./certs/`, descomentar o volume `- ./certs:/app/certs:ro` no `docker-compose.yml` e reiniciar o container — o `docker-entrypoint.sh` importa automaticamente os certificados ao iniciar.
+
+### 4. Desenvolvimento e Testes (Maven)
 
 ```bash
 # Executar suíte de testes

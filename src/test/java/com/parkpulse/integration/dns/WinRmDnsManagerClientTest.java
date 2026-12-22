@@ -3,10 +3,15 @@ package com.parkpulse.integration.dns;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.parkpulse.integration.ad.AdConnectionSettings;
 import com.parkpulse.service.AdConnectorConfigService;
+import io.cloudsoft.winrm4j.client.WinRmClientContext;
+import io.cloudsoft.winrm4j.winrm.WinRmTool;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import javax.xml.bind.DatatypeConverter;
+import org.apache.http.client.config.AuthSchemes;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -128,5 +133,25 @@ class WinRmDnsManagerClientTest {
         DnsConnectionTestResult result = failing.testConnection(winrmProps("u", "p"));
         assertThat(result.success()).isFalse();
         assertThat(result.message()).contains("Zone not found");
+    }
+
+    @Test
+    void initializesWinRmContextAndJaxbClassesOnJava21() {
+        String encoded = DatatypeConverter.printBase64Binary("test".getBytes(StandardCharsets.UTF_16LE));
+        assertThat(encoded).isNotBlank();
+
+        WinRmClientContext context = WinRmClientContext.newInstance();
+        try {
+            WinRmTool tool = WinRmTool.Builder.builder("127.0.0.1", "user", "pass")
+                    .port(5986)
+                    .useHttps(true)
+                    .disableCertificateChecks(true)
+                    .authenticationScheme(AuthSchemes.NTLM)
+                    .context(context)
+                    .build();
+            assertThat(tool).isNotNull();
+        } finally {
+            context.shutdown();
+        }
     }
 }

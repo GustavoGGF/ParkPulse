@@ -50,6 +50,9 @@ class MachineDetailServiceTest {
     @Mock
     private ReconciliationService reconciliationService;
 
+    @Mock
+    private GlpiConnectorConfigService glpiConnectorConfigService;
+
     private MachineDetailService machineDetailService;
 
     @BeforeEach
@@ -66,6 +69,8 @@ class MachineDetailServiceTest {
                 snapshotMapper,
                 reconciliationService,
                 new DnsPayloadIpExtractor(objectMapper),
+                glpiConnectorConfigService,
+                new GlpiMachineUrlBuilder(objectMapper),
                 objectMapper);
     }
 
@@ -102,6 +107,42 @@ class MachineDetailServiceTest {
         assertThat(result.get().dnsSummary().ips()).containsExactly("10.0.0.1");
         assertThat(result.get().dnsSummary().dnsTimestamp()).isEqualTo(dnsTs);
         assertThat(result.get().dnsSummary().status()).isEqualTo("RESOLVED");
+    }
+
+    @Test
+    void findDetailBuildsGlpiMachineUrlWhenGlpiRecordAndBaseUrlExist() {
+        Instant now = Instant.parse("2026-12-21T10:00:00Z");
+        Machine machine = new Machine("PC-01", "PC-01", InactivityBand.ACTIVE, now);
+        MachineDivergence md = new MachineDivergence(machine, Set.of(SourceType.GLPI), Set.of());
+        SourceRecord glpi = new SourceRecord(machine, SourceType.GLPI, "ACTIVE", now, "{\"id\": 161}", now);
+
+        when(divergenceDetectionService.detectForMachine(1L)).thenReturn(Optional.of(md));
+        when(sourceRecordRepository.findByMachineId(1L)).thenReturn(List.of(glpi));
+        when(glpiConnectorConfigService.resolveBaseUrl())
+                .thenReturn(Optional.of("https://glpi.corp.local/apirest.php"));
+
+        Optional<MachineDetail> result = machineDetailService.findDetail(1L);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().glpiMachineUrl())
+                .isEqualTo("https://glpi.corp.local/front/computer.form.php?id=161");
+    }
+
+    @Test
+    void findDetailLeavesGlpiMachineUrlNullWhenBaseUrlIsMissing() {
+        Instant now = Instant.parse("2026-12-21T10:00:00Z");
+        Machine machine = new Machine("PC-01", "PC-01", InactivityBand.ACTIVE, now);
+        MachineDivergence md = new MachineDivergence(machine, Set.of(SourceType.GLPI), Set.of());
+        SourceRecord glpi = new SourceRecord(machine, SourceType.GLPI, "ACTIVE", now, "{\"id\": 161}", now);
+
+        when(divergenceDetectionService.detectForMachine(1L)).thenReturn(Optional.of(md));
+        when(sourceRecordRepository.findByMachineId(1L)).thenReturn(List.of(glpi));
+        when(glpiConnectorConfigService.resolveBaseUrl()).thenReturn(Optional.empty());
+
+        Optional<MachineDetail> result = machineDetailService.findDetail(1L);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().glpiMachineUrl()).isNull();
     }
 
     @Test

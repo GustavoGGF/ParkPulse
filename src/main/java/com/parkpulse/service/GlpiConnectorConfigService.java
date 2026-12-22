@@ -142,6 +142,22 @@ public class GlpiConnectorConfigService {
     }
 
     /**
+     * Resolve apenas a {@code baseUrl} configurada do GLPI (banco com fallback para variável de ambiente),
+     * sem descriptografar tokens nem exigir que o conector esteja habilitado.
+     */
+    @Transactional(readOnly = true)
+    public Optional<String> resolveBaseUrl() {
+        Optional<GlpiConnectorConfig> saved = repository.findTopByOrderByIdAsc();
+        if (saved.isPresent() && hasText(saved.get().getBaseUrl())) {
+            return Optional.of(saved.get().getBaseUrl().trim());
+        }
+        if (hasText(envProperties.baseUrl())) {
+            return Optional.of(envProperties.baseUrl().trim());
+        }
+        return Optional.empty();
+    }
+
+    /**
      * Resolve as configurações para teste imediato na tela, mesclando os dados do formulário
      * com os segredos criptografados já salvos no banco (quando não redigitados).
      */

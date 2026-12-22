@@ -78,6 +78,32 @@ class MachineDetailControllerTest {
         assertEquals(1, countOccurrences(html, "id=\"dns-source-card\""));
         assertEquals(1, countOccurrences(html, "Verificar DNS"));
         assertEquals(4, countOccurrences(html, "<article"));
+        assertEquals(0, countOccurrences(html, "Abrir no GLPI"));
+    }
+
+    @Test
+    void authenticatedUserSeesGlpiLinkWhenUrlIsPresent() throws Exception {
+        Instant now = Instant.parse("2026-12-21T10:00:00Z");
+        Machine machine = new Machine("PC-FIN-01", "PC-FIN-01", InactivityBand.ACTIVE, now);
+        ReflectionTestUtils.setField(machine, "id", 10L);
+        SourceRecord glpi = new SourceRecord(machine, SourceType.GLPI, "ACTIVE", now, "{\"id\":161}", now);
+        MachineDetail detail = new MachineDetail(
+                machine,
+                Set.of(),
+                Map.of(SourceType.GLPI, glpi),
+                null,
+                "https://glpi.corp.local/front/computer.form.php?id=161");
+
+        when(machineDetailService.findDetail(10L)).thenReturn(Optional.of(detail));
+
+        mockMvc.perform(get("/machines/10").with(user(viewer())))
+                .andExpect(status().isOk())
+                .andExpect(view().name("pages/machine-detail"))
+                .andExpect(content().string(containsString("Abrir no GLPI")))
+                .andExpect(content().string(
+                        containsString("href=\"https://glpi.corp.local/front/computer.form.php?id=161\"")))
+                .andExpect(content().string(containsString("target=\"_blank\"")))
+                .andExpect(content().string(containsString("rel=\"noopener noreferrer\"")));
     }
 
     private int countOccurrences(String text, String target) {

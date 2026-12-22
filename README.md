@@ -76,7 +76,7 @@ flowchart LR
 - **Interface web reativa (HTMX + Tailwind CSS):**
   - **Dashboard de KPIs (`/`)** com resumo consolidado do parque e última sincronização.
   - **Tabela de divergências (`/divergences`)** com filtros por faixa, tipo, fonte e hostname + paginação dinâmica.
-  - **Detalhe por máquina (`/machines/{id}`)** comparando todas as fontes lado a lado, com verificação DNS sob demanda.
+  - **Detalhe por máquina (`/machines/{id}`)** comparando todas as fontes lado a lado, com verificação DNS sob demanda e link direto para abrir a máquina no GLPI (`Abrir no GLPI`).
   - **Central de sincronização (`/sync`)** com disparo manual assíncrono, agendamento opcional e histórico de execuções.
 - **Segurança pronta para uso:**
   - Autenticação Spring Security com perfis `ADMIN` e `VIEWER`, senhas em BCrypt e **troca obrigatória de senha no 1º acesso**.

@@ -7,18 +7,27 @@ import com.parkpulse.domain.SourceType;
 import java.util.Map;
 import java.util.Set;
 
-/** Visão detalhada de uma máquina com suas divergências, registros por fonte e resumo DNS. */
+/** Visão detalhada de uma máquina com suas divergências, registros por fonte, resumo DNS e link GLPI. */
 public record MachineDetail(
         Machine machine,
         Set<DivergenceType> divergences,
         Map<SourceType, SourceRecord> recordsBySource,
-        DnsRecordSummary dnsSummary) {
+        DnsRecordSummary dnsSummary,
+        String glpiMachineUrl) {
 
     public MachineDetail(
             Machine machine,
             Set<DivergenceType> divergences,
             Map<SourceType, SourceRecord> recordsBySource) {
-        this(machine, divergences, recordsBySource, null);
+        this(machine, divergences, recordsBySource, null, null);
+    }
+
+    public MachineDetail(
+            Machine machine,
+            Set<DivergenceType> divergences,
+            Map<SourceType, SourceRecord> recordsBySource,
+            DnsRecordSummary dnsSummary) {
+        this(machine, divergences, recordsBySource, dnsSummary, null);
     }
 
     public MachineDetail {

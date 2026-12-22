@@ -46,7 +46,7 @@ Documentação técnica viva **exclusivamente do que já está implementado** no
 | Restrito (`ROLE_ADMIN`) | `/settings/**`, `/sync/**` | Exige usuário autenticado com perfil `ADMIN`. |
 | Autenticado | Demais rotas (`/`, `/divergences/**`, `/machines/**`, `/change-password`) | Exige usuário autenticado (`ADMIN` ou `VIEWER`). |
 
-- **Login por formulário:** página `/login`; sucesso redireciona para `/`.
+- **Login por formulário:** página `/login`; sucesso redireciona para a URL protegida original validada (`SavedRequest`, incluindo query string), com fallback para `/`. Requisições HTMX (`HX-Request: true`), não-`GET`, `/error`, `/favicon.ico` e ativos estáticos não são salvos para redirecionamento pós-login (`NavigablePageRequestMatcher` + `SafeLoginSuccessHandler` com proteção contra open redirect).
 - **Logout:** `POST /logout`; sucesso redireciona para `/login?logout`.
 - **CSRF:** proteção CSRF padrão do Spring Security ativa para formulários e requisições `POST` HTMX.
 - **Hash de senha:** `BCryptPasswordEncoder`.
@@ -71,7 +71,7 @@ Executado após `UsernamePasswordAuthenticationFilter`. Quando o usuário autent
 | Método | URL | Acesso | O que faz | O que enviar | O que retorna |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/login` | Público | Exibe a tela de login (ou redireciona usuário já autenticado). | — | `pages/login` ou `302 redirect:/`. |
-| `POST` | `/login` | Público | Autentica sessão via Spring Security (`formLogin`). | Form: `username`, `password`, `_csrf`. | Sucesso: `302 redirect:/`. Erro: `302 redirect:/login?error`. |
+| `POST` | `/login` | Público | Autentica sessão via Spring Security (`formLogin`). | Form: `username`, `password`, `_csrf`. | Sucesso: `302` para URL original validada (`SavedRequest`) ou `/`. Erro: `302 redirect:/login?error`. |
 | `POST` | `/logout` | Público | Encerra a sessão atual. | Form/HTMX: `_csrf`. | `302 redirect:/login?logout`. |
 | `GET` | `/change-password` | Autenticado | Exibe o formulário de troca de senha. | — | `pages/change-password` (`form: ChangePasswordForm`, `mustChangePassword`). |
 | `POST` | `/change-password` | Autenticado | Altera a senha do usuário e atualiza o principal na sessão. | `ChangePasswordForm`: `currentPassword`, `newPassword`, `confirmPassword`, `_csrf`. | Sucesso: `302 redirect:/` (flash `passwordChanged=true`). Erro (`PasswordChangeException`): `pages/change-password` (`errorMessage`, `mustChangePassword`). |

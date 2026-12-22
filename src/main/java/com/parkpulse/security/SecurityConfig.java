@@ -7,6 +7,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.RequestCache;
 
 /** Configuração principal de autenticação, autorização e troca obrigatória de senha. */
 @Configuration
@@ -18,17 +20,36 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    /** Preserva apenas requisições GET navegáveis antes do redirecionamento para login. */
+    @Bean
+    public RequestCache requestCache() {
+        HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
+        requestCache.setRequestMatcher(new NavigablePageRequestMatcher());
+        requestCache.setMatchingRequestParameterName(null);
+        return requestCache;
+    }
+
+    /** Redireciona após login para a URL salva validada ou para {@code /}. */
+    @Bean
+    public SafeLoginSuccessHandler safeLoginSuccessHandler(RequestCache requestCache) {
+        return new SafeLoginSuccessHandler(requestCache);
+    }
+
     /** Configura a cadeia de filtros HTTP com login em formulário e filtro de 1º acesso. */
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            RequestCache requestCache,
+            SafeLoginSuccessHandler safeLoginSuccessHandler) throws Exception {
         return http
+                .requestCache(cache -> cache.requestCache(requestCache))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/error", "/css/**", "/js/**", "/images/**").permitAll()
                         .requestMatchers("/settings/**", "/sync/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .formLogin(login -> login
                         .loginPage("/login")
-                        .defaultSuccessUrl("/", true)
+                        .successHandler(safeLoginSuccessHandler)
                         .permitAll())
                 .logout(logout -> logout
                         .logoutUrl("/logout")

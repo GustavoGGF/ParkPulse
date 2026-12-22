@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import javax.net.ssl.SSLContext;
 import javax.xml.bind.DatatypeConverter;
 import javax.xml.soap.MessageFactory;
 import javax.xml.soap.SOAPConstants;
@@ -144,12 +145,17 @@ class WinRmDnsManagerClientTest {
         assertThat(MessageFactory.newInstance()).isNotNull();
         assertThat(MessageFactory.newInstance(SOAPConstants.SOAP_1_2_PROTOCOL)).isNotNull();
 
+        SSLContext trustAll = WinRmDnsManagerClient.createTrustAllSslContext();
+        assertThat(trustAll).isNotNull();
+
         WinRmClientContext context = WinRmClientContext.newInstance();
         try {
             WinRmTool tool = WinRmTool.Builder.builder("127.0.0.1", "user", "pass")
                     .port(5986)
                     .useHttps(true)
                     .disableCertificateChecks(true)
+                    .sslContext(trustAll)
+                    .hostnameVerifier((hostname, session) -> true)
                     .authenticationScheme(AuthSchemes.NTLM)
                     .context(context)
                     .build();
@@ -157,5 +163,33 @@ class WinRmDnsManagerClientTest {
         } finally {
             context.shutdown();
         }
+    }
+
+    @Test
+    void testConnectionIncludesRootCauseMessageWhenWinRmThrows() {
+        WinRmDnsManagerClient throwing = new WinRmDnsManagerClient(adConfigService, objectMapper) {
+            @Override
+            protected WinRmCommandResult executePowerShell(
+                    DnsProperties settings, String username, String password, String script) {
+                throw new RuntimeException("failed task", new IllegalStateException("PKIX path building failed"));
+            }
+        };
+
+        DnsConnectionTestResult result = throwing.testConnection(winrmProps("u", "p"));
+        assertThat(result.success()).isFalse();
+        assertThat(result.message())
+                .contains("failed task")
+                .contains("PKIX path building failed");
+    }
+
+    @Test
+    void extractsRootCauseMessageForSingleAndNestedExceptions() {
+        assertThat(WinRmDnsManagerClient.rootCauseMessage(new RuntimeException("direct error")))
+                .isEqualTo("direct error");
+        assertThat(WinRmDnsManagerClient.rootCauseMessage(
+                new RuntimeException("outer", new IllegalStateException("inner"))))
+                .isEqualTo("inner");
+        assertThat(WinRmDnsManagerClient.rootCauseMessage(new RuntimeException()))
+                .isEqualTo("RuntimeException");
     }
 }

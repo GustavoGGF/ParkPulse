@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-22
+
+### Fixed
+- Explicitly configured a trust-all `SSLContext` and permissive `HostnameVerifier` on `WinRmTool.Builder` when `winrmUseHttps` and `winrmTrustAllCerts` are enabled, resolving `PKIX path building failed` SSL handshake failures against self-signed DC certificates in `cxf-rt-transports-http-hc` / `AsyncHTTPConduit` (#45).
+- Included the deepest root-cause exception message in `WinRmDnsManagerClient.testConnection(...)` error responses and logs to simplify runtime diagnostics.
+
 ## [1.6.2] - 2026-12-22
 
 ### Fixed

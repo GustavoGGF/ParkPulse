@@ -7,6 +7,9 @@ import com.parkpulse.service.AdConnectorConfigService;
 import io.cloudsoft.winrm4j.client.WinRmClientContext;
 import io.cloudsoft.winrm4j.winrm.WinRmTool;
 import io.cloudsoft.winrm4j.winrm.WinRmToolResponse;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
+import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -16,6 +19,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
 import org.apache.http.client.config.AuthSchemes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -112,9 +118,17 @@ public class WinRmDnsManagerClient implements DnsManagerClient {
                     "Conexão WinRM " + protocol + " com DNS Manager (" + settings.server() + ":"
                             + settings.effectiveWinrmPort() + ") e zona '" + zone + "' validada com sucesso.");
         } catch (RuntimeException ex) {
-            log.warn("Erro ao testar conexão WinRM com DNS Manager {}: {}", settings.server(), ex.getMessage());
+            String base = trimToNull(ex.getMessage());
+            String detail = rootCauseMessage(ex);
+            String message;
+            if (detail != null && !detail.equals(base)) {
+                message = (base != null ? base : ex.getClass().getSimpleName()) + " (" + detail + ")";
+            } else {
+                message = base != null ? base : ex.getClass().getSimpleName();
+            }
+            log.warn("Erro ao testar conexão WinRM com DNS Manager {}: {}", settings.server(), message);
             return new DnsConnectionTestResult(false,
-                    "Erro ao conectar no DNS Manager via WinRM: " + ex.getMessage());
+                    "Erro ao conectar no DNS Manager via WinRM: " + message);
         }
     }
 
@@ -126,13 +140,17 @@ public class WinRmDnsManagerClient implements DnsManagerClient {
             String script) {
         WinRmClientContext context = WinRmClientContext.newInstance();
         try {
-            WinRmTool tool = WinRmTool.Builder.builder(settings.server().trim(), username, password)
+            WinRmTool.Builder builder = WinRmTool.Builder.builder(settings.server().trim(), username, password)
                     .port(settings.effectiveWinrmPort())
                     .useHttps(settings.winrmUseHttps())
                     .disableCertificateChecks(settings.winrmTrustAllCerts())
                     .authenticationScheme(AuthSchemes.NTLM)
-                    .context(context)
-                    .build();
+                    .context(context);
+            if (settings.winrmUseHttps() && settings.winrmTrustAllCerts()) {
+                builder.sslContext(createTrustAllSslContext())
+                        .hostnameVerifier((hostname, session) -> true);
+            }
+            WinRmTool tool = builder.build();
             WinRmToolResponse response = tool.executePs(script);
             return new WinRmCommandResult(
                     response.getStatusCode(),
@@ -141,6 +159,54 @@ public class WinRmDnsManagerClient implements DnsManagerClient {
         } finally {
             context.shutdown();
         }
+    }
+
+    /**
+     * Cria um {@link SSLContext} que aceita qualquer certificado do servidor para conexões
+     * WinRM HTTPS quando {@code winrmTrustAllCerts} está habilitado.
+     */
+    static SSLContext createTrustAllSslContext() {
+        TrustManager[] trustAll = new TrustManager[] {
+            new X509TrustManager() {
+                @Override
+                public X509Certificate[] getAcceptedIssuers() {
+                    return new X509Certificate[0];
+                }
+
+                @Override
+                public void checkClientTrusted(X509Certificate[] certs, String authType) {
+                    // Aceita qualquer certificado quando trust-all está explicitamente habilitado.
+                }
+
+                @Override
+                public void checkServerTrusted(X509Certificate[] certs, String authType) {
+                    // Aceita qualquer certificado quando trust-all está explicitamente habilitado.
+                }
+            }
+        };
+        try {
+            SSLContext sslContext = SSLContext.getInstance("TLS");
+            sslContext.init(null, trustAll, new SecureRandom());
+            return sslContext;
+        } catch (GeneralSecurityException ex) {
+            throw new DnsManagerException("Falha ao inicializar contexto SSL trust-all para WinRM: " + ex.getMessage(), ex);
+        }
+    }
+
+    /** Retorna a mensagem da causa raiz mais profunda de uma exceção. */
+    static String rootCauseMessage(Throwable ex) {
+        Throwable current = ex;
+        String lastMessage = trimToNull(current.getMessage());
+        int depth = 0;
+        while (current.getCause() != null && current.getCause() != current && depth < 20) {
+            current = current.getCause();
+            String msg = trimToNull(current.getMessage());
+            if (msg != null) {
+                lastMessage = msg;
+            }
+            depth++;
+        }
+        return lastMessage != null ? lastMessage : current.getClass().getSimpleName();
     }
 
     Optional<Credentials> resolveCredentials(DnsProperties settings) {

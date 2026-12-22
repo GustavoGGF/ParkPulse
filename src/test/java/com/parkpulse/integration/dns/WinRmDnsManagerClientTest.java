@@ -1,0 +1,132 @@
+package com.parkpulse.integration.dns;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.parkpulse.integration.ad.AdConnectionSettings;
+import com.parkpulse.service.AdConnectorConfigService;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+class WinRmDnsManagerClientTest {
+
+    private final AdConnectorConfigService adConfigService = mock(AdConnectorConfigService.class);
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    private static DnsProperties winrmProps(String user, String pass) {
+        return new DnsProperties(
+                true, "10.1.1.18", 53, "corp.local", null, 3000,
+                true, 5986, true, user, pass, true);
+    }
+
+    private WinRmDnsManagerClient stubClient(WinRmDnsManagerClient.WinRmCommandResult result) {
+        return new WinRmDnsManagerClient(adConfigService, objectMapper) {
+            @Override
+            protected WinRmCommandResult executePowerShell(
+                    DnsProperties settings, String username, String password, String script) {
+                return result;
+            }
+        };
+    }
+
+    @Test
+    void parsesJsonArrayFromZoneQueryAndGroupsByShortHostname() {
+        String json = "["
+                + "{\"HostName\":\"WS-01\",\"Ip\":\"10.1.1.50\",\"Timestamp\":\"2026-12-08T13:51:00Z\"},"
+                + "{\"HostName\":\"ws-01.corp.local.\",\"Ip\":\"10.1.1.51\",\"Timestamp\":null},"
+                + "{\"HostName\":\"@\",\"Ip\":\"10.1.1.18\",\"Timestamp\":null}"
+                + "]";
+        WinRmDnsManagerClient client = stubClient(new WinRmDnsManagerClient.WinRmCommandResult(0, json, ""));
+
+        Map<String, List<DnsManagerRecord>> map = client.fetchZoneARecords(winrmProps("admin", "secret"));
+
+        assertThat(map).containsOnlyKeys("ws-01");
+        assertThat(map.get("ws-01")).hasSize(2);
+        assertThat(map.get("ws-01").get(0).ipv4Address()).isEqualTo("10.1.1.50");
+        assertThat(map.get("ws-01").get(0).timestamp()).isEqualTo(Instant.parse("2026-12-08T13:51:00Z"));
+        assertThat(map.get("ws-01").get(1).timestamp()).isNull();
+    }
+
+    @Test
+    void parsesSingleJsonObjectFromHostQuery() {
+        String json = "{\"HostName\":\"WS-02\",\"Ip\":\"10.1.1.52\",\"Timestamp\":\"2026-12-10T09:00:00Z\"}";
+        WinRmDnsManagerClient client = stubClient(new WinRmDnsManagerClient.WinRmCommandResult(0, json, ""));
+
+        List<DnsManagerRecord> records = client.fetchHostARecords("WS-02.corp.local", winrmProps("admin", "secret"));
+
+        assertThat(records).hasSize(1);
+        assertThat(records.getFirst().ipv4Address()).isEqualTo("10.1.1.52");
+        assertThat(records.getFirst().timestamp()).isEqualTo(Instant.parse("2026-12-10T09:00:00Z"));
+    }
+
+    @Test
+    void returnsEmptyListWhenPowerShellOutputIsBlank() {
+        WinRmDnsManagerClient client = stubClient(new WinRmDnsManagerClient.WinRmCommandResult(0, "   ", ""));
+
+        assertThat(client.fetchZoneARecords(winrmProps("admin", "secret"))).isEmpty();
+    }
+
+    @Test
+    void fallsBackToAdCredentialsWhenWinrmCredentialsAreBlank() {
+        AdConnectionSettings adSettings = new AdConnectionSettings(
+                "ldap://10.1.1.18:389", "DC=corp,DC=local", "CORP\\svc_parkpulse", "ad-secret",
+                "(objectClass=computer)", 5000, 10000, 500);
+        when(adConfigService.resolveRuntimeSettings()).thenReturn(Optional.of(adSettings));
+
+        WinRmDnsManagerClient client = stubClient(new WinRmDnsManagerClient.WinRmCommandResult(0, "corp.local", ""));
+        DnsConnectionTestResult result = client.testConnection(winrmProps("", ""));
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.message()).contains("HTTPS").contains("5986").contains("corp.local");
+    }
+
+    @Test
+    void testConnectionFailsGracefullyWhenMissingZoneOrCredentials() {
+        when(adConfigService.resolveRuntimeSettings()).thenReturn(Optional.empty());
+        WinRmDnsManagerClient client = stubClient(new WinRmDnsManagerClient.WinRmCommandResult(0, "", ""));
+
+        assertThat(client.testConnection(null).success()).isFalse();
+        assertThat(client.testConnection(new DnsProperties(
+                true, "10.1.1.18", 53, null, null, 3000, true, 5986, true, "u", "p", true)).success()).isFalse();
+        assertThat(client.testConnection(winrmProps("", "")).success()).isFalse();
+    }
+
+    @Test
+    void throwsOnInvalidZoneInvalidHostnameAndNonZeroExitCode() {
+        WinRmDnsManagerClient failing = stubClient(new WinRmDnsManagerClient.WinRmCommandResult(1, "", "Access denied"));
+        DnsProperties badZone = new DnsProperties(
+                true, "10.1.1.18", 53, "corp;whoami", null, 3000, true, 5986, true, "u", "p", true);
+
+        assertThatThrownBy(() -> failing.fetchZoneARecords(badZone))
+                .isInstanceOf(WinRmDnsManagerClient.DnsManagerException.class);
+        assertThatThrownBy(() -> failing.fetchHostARecords("bad;host", winrmProps("u", "p")))
+                .isInstanceOf(WinRmDnsManagerClient.DnsManagerException.class);
+        assertThatThrownBy(() -> failing.fetchZoneARecords(winrmProps("u", "p")))
+                .isInstanceOf(WinRmDnsManagerClient.DnsManagerException.class)
+                .hasMessageContaining("Access denied");
+        assertThatThrownBy(() -> failing.fetchHostARecords("WS-01", winrmProps("u", "p")))
+                .isInstanceOf(WinRmDnsManagerClient.DnsManagerException.class);
+    }
+
+    @Test
+    void throwsOnMalformedJson() {
+        WinRmDnsManagerClient client = stubClient(new WinRmDnsManagerClient.WinRmCommandResult(0, "{invalid", ""));
+        assertThatThrownBy(() -> client.fetchZoneARecords(winrmProps("u", "p")))
+                .isInstanceOf(WinRmDnsManagerClient.DnsManagerException.class)
+                .hasMessageContaining("JSON");
+    }
+
+    @Test
+    void testConnectionReportsErrorWhenCommandFails() {
+        WinRmDnsManagerClient failing = stubClient(new WinRmDnsManagerClient.WinRmCommandResult(1, "", "Zone not found"));
+        DnsConnectionTestResult result = failing.testConnection(winrmProps("u", "p"));
+        assertThat(result.success()).isFalse();
+        assertThat(result.message()).contains("Zone not found");
+    }
+}

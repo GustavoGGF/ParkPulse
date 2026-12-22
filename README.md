@@ -46,7 +46,7 @@ O ParkPulse coleta os dados de cada fonte de forma isolada, normaliza as identid
 flowchart LR
     AD["Active Directory (LDAP)"] --> Camel["Apache Camel (Coleta e Normalização)"]
     GLPI["GLPI (REST API v1/v2)"] --> Camel
-    DNS["DNS (Lookup A / PTR)"] --> Camel
+    DNS["DNS (DNS Manager / WinRM HTTPS + PTR)"] --> Camel
     Mesh["MeshCentral (WebSocket)"] --> Camel
 
     Camel --> Engine["Motor de Reconciliação, Inatividade e Divergências"]
@@ -59,7 +59,7 @@ flowchart LR
 ## ✨ Principais Recursos
 
 - **Conectores configuráveis pela interface web (`/settings/connectors`):**
-  - **Active Directory (LDAP)**, **GLPI (API v1 e v2 / OAuth2)**, **DNS (A/PTR)** e **MeshCentral (WebSocket)**.
+  - **Active Directory (LDAP)**, **GLPI (API v1 e v2 / OAuth2)**, **DNS (DNS Manager via WinRM HTTPS + PTR)** e **MeshCentral (WebSocket)**.
   - Teste de conectividade em **1 clique** diretamente na tela e credenciais armazenadas com criptografia (`SecretCipherService`).
 - **Motor de reconciliação com 9 tipos de divergência (Active Directory como conector principal):**
   - `IN_AD_MISSING_GLPI` — ativa no AD, ausente no GLPI.
@@ -118,7 +118,7 @@ mvn verify
 
 | Camada | Tecnologias |
 | :--- | :--- |
-| **Core & Integração** | Java 21 (LTS), Spring Boot 3.5.16, Apache Camel 4.14.9 (`camel-spring-boot-starter`, `camel-http`, `camel-dns`, `camel-vertx-websocket`) |
+| **Core & Integração** | Java 21 (LTS), Spring Boot 3.5.16, Apache Camel 4.14.9 (`camel-spring-boot-starter`, `camel-http`, `camel-dns`, `camel-vertx-websocket`), `winrm4j` 0.12.3 |
 | **Banco de Dados** | PostgreSQL 16, Spring Data JPA, Flyway (`V1`–`V7`) |
 | **Segurança & UI** | Spring Security, Thymeleaf, HTMX, Tailwind CSS |
 | **Qualidade & CI/CD** | JUnit 5, Spring Boot Test, `@WebMvcTest`, Camel Test, JaCoCo, SonarQube, Jenkins, Docker / Docker Compose |

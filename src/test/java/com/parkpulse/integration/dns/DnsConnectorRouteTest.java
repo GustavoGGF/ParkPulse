@@ -92,7 +92,7 @@ class DnsConnectorRouteTest {
     private DnsLookupClient lookupClient;
 
     @MockitoBean
-    private AdDnsTimestampClient adDnsTimestampClient;
+    private DnsManagerClient dnsManagerClient;
 
     @MockitoBean
     private MachineRepository machineRepository;

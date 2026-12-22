@@ -58,6 +58,12 @@ parkpulse:
       default-zone: ${PARKPULSE_DNS_DEFAULT_ZONE:}
       reverse-subnets: ${PARKPULSE_DNS_REVERSE_SUBNETS:}
       timeout-ms: ${PARKPULSE_DNS_TIMEOUT_MS:3000}
+      winrm-enabled: ${PARKPULSE_DNS_WINRM_ENABLED:true}
+      winrm-port: ${PARKPULSE_DNS_WINRM_PORT:5986}
+      winrm-use-https: ${PARKPULSE_DNS_WINRM_USE_HTTPS:true}
+      winrm-username: ${PARKPULSE_DNS_WINRM_USERNAME:}
+      winrm-password: ${PARKPULSE_DNS_WINRM_PASSWORD:}
+      winrm-trust-all-certs: ${PARKPULSE_DNS_WINRM_TRUST_ALL_CERTS:true}
     meshcentral:
       enabled: ${PARKPULSE_MESHCENTRAL_ENABLED:false}
       url: ${PARKPULSE_MESHCENTRAL_URL:}

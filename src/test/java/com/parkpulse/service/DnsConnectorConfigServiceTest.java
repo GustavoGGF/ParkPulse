@@ -3,6 +3,7 @@ package com.parkpulse.service;
 import com.parkpulse.domain.DnsConnectorConfig;
 import com.parkpulse.integration.dns.DnsConnectionTestResult;
 import com.parkpulse.integration.dns.DnsLookupClient;
+import com.parkpulse.integration.dns.DnsManagerClient;
 import com.parkpulse.integration.dns.DnsProperties;
 import com.parkpulse.repository.DnsConnectorConfigRepository;
 import com.parkpulse.web.DnsConnectorForm;
@@ -32,11 +33,16 @@ class DnsConnectorConfigServiceTest {
     @Mock
     private DnsLookupClient lookupClient;
 
+    @Mock
+    private DnsManagerClient dnsManagerClient;
+
     @Test
     void fallsBackToEnvPropertiesWhenDatabaseIsEmpty() {
-        DnsProperties env = new DnsProperties(true, "10.0.0.2", 53, "corp.local", "10.0.0.0/24", 2500);
+        DnsProperties env = new DnsProperties(
+                true, "10.0.0.2", 53, "corp.local", "10.0.0.0/24", 2500,
+                true, 5986, true, "admin", "secret", true);
         DnsConnectorConfigService service = new DnsConnectorConfigService(
-                repository, env, lookupClient, Clock.fixed(NOW, ZoneOffset.UTC));
+                repository, env, lookupClient, dnsManagerClient, Clock.fixed(NOW, ZoneOffset.UTC));
         when(repository.findTopByOrderByIdAsc()).thenReturn(Optional.empty());
 
         DnsConnectorForm form = service.getForm();
@@ -44,6 +50,10 @@ class DnsConnectorConfigServiceTest {
 
         assertThat(form.isEnabled()).isTrue();
         assertThat(form.getServer()).isEqualTo("10.0.0.2");
+        assertThat(form.isWinrmEnabled()).isTrue();
+        assertThat(form.getWinrmPort()).isEqualTo(5986);
+        assertThat(form.isHasSavedWinrmPassword()).isTrue();
+        assertThat(form.getWinrmPassword()).isEmpty();
         assertThat(runtime).isPresent();
         assertThat(runtime.get().server()).isEqualTo("10.0.0.2");
     }
@@ -52,7 +62,7 @@ class DnsConnectorConfigServiceTest {
     void savesAndResolvesFromDatabase() {
         DnsProperties env = new DnsProperties(false, "", 53, "", "", 3000);
         DnsConnectorConfigService service = new DnsConnectorConfigService(
-                repository, env, lookupClient, Clock.fixed(NOW, ZoneOffset.UTC));
+                repository, env, lookupClient, dnsManagerClient, Clock.fixed(NOW, ZoneOffset.UTC));
         when(repository.findTopByOrderByIdAsc()).thenReturn(Optional.empty());
 
         DnsConnectorForm form = new DnsConnectorForm();
@@ -61,6 +71,12 @@ class DnsConnectorConfigServiceTest {
         form.setPort(53);
         form.setDefaultZone("corp.local");
         form.setTimeoutMs(3000);
+        form.setWinrmEnabled(true);
+        form.setWinrmPort(5986);
+        form.setWinrmUseHttps(true);
+        form.setWinrmUsername("CORP\\svc");
+        form.setWinrmPassword("pwd");
+        form.setWinrmTrustAllCerts(true);
 
         service.save(form);
 
@@ -68,53 +84,67 @@ class DnsConnectorConfigServiceTest {
         verify(repository).save(captor.capture());
         assertThat(captor.getValue().getServer()).isEqualTo("192.168.10.5");
         assertThat(captor.getValue().isEnabled()).isTrue();
+        assertThat(captor.getValue().getWinrmUsername()).isEqualTo("CORP\\svc");
+        assertThat(captor.getValue().getWinrmPassword()).isEqualTo("pwd");
     }
 
     @Test
-    void delegatesTestConnectionToLookupClient() {
+    void delegatesTestConnectionToWinrmWhenEnabledAndDnsJavaWhenDisabled() {
         DnsProperties env = new DnsProperties(false, "", 53, "", "", 3000);
         DnsConnectorConfigService service = new DnsConnectorConfigService(
-                repository, env, lookupClient, Clock.fixed(NOW, ZoneOffset.UTC));
-        when(lookupClient.testConnection(any())).thenReturn(new DnsConnectionTestResult(true, "OK"));
+                repository, env, lookupClient, dnsManagerClient, Clock.fixed(NOW, ZoneOffset.UTC));
+        when(dnsManagerClient.testConnection(any())).thenReturn(new DnsConnectionTestResult(true, "WINRM_OK"));
+        when(lookupClient.testConnection(any())).thenReturn(new DnsConnectionTestResult(true, "DNS_OK"));
 
-        DnsConnectorForm form = new DnsConnectorForm();
-        form.setServer("192.168.1.10");
-        form.setPort(53);
+        DnsConnectorForm winrmForm = new DnsConnectorForm();
+        winrmForm.setServer("192.168.1.10");
+        winrmForm.setWinrmEnabled(true);
+        DnsConnectionTestResult winrmRes = service.testConnection(winrmForm);
+        assertThat(winrmRes.success()).isTrue();
+        assertThat(winrmRes.message()).isEqualTo("WINRM_OK");
 
-        DnsConnectionTestResult result = service.testConnection(form);
-
-        assertThat(result.success()).isTrue();
-        assertThat(result.message()).isEqualTo("OK");
+        DnsConnectorForm dnsForm = new DnsConnectorForm();
+        dnsForm.setServer("192.168.1.10");
+        dnsForm.setWinrmEnabled(false);
+        DnsConnectionTestResult dnsRes = service.testConnection(dnsForm);
+        assertThat(dnsRes.success()).isTrue();
+        assertThat(dnsRes.message()).isEqualTo("DNS_OK");
     }
 
     @Test
-    void updatesExistingConfigAndReturnsEmptyWhenDisabledInDb() {
+    void updatesExistingConfigAndPreservesPasswordWhenBlank() {
         DnsProperties env = new DnsProperties(false, "", 53, "", "", 3000);
         DnsConnectorConfigService service = new DnsConnectorConfigService(
-                repository, env, lookupClient, Clock.fixed(NOW, ZoneOffset.UTC));
-        DnsConnectorConfig existing = new DnsConnectorConfig(false, "10.0.0.1", 53, "corp.local", null, 3000, NOW);
+                repository, env, lookupClient, dnsManagerClient, Clock.fixed(NOW, ZoneOffset.UTC));
+        DnsConnectorConfig existing = new DnsConnectorConfig(
+                false, "10.0.0.1", 53, "corp.local", null, 3000,
+                true, 5986, true, "admin", "kept-secret", true, NOW);
         when(repository.findTopByOrderByIdAsc()).thenReturn(Optional.of(existing));
 
         assertThat(service.isEnabled()).isFalse();
-        assertThat(service.getForm().getServer()).isEqualTo("10.0.0.1");
+        assertThat(service.getForm().isHasSavedWinrmPassword()).isTrue();
 
         DnsConnectorForm update = new DnsConnectorForm();
         update.setEnabled(true);
         update.setServer("10.0.0.2");
         update.setPort(5353);
         update.setTimeoutMs(4000);
+        update.setWinrmEnabled(true);
+        update.setWinrmPort(5986);
+        update.setWinrmPassword("");
         service.save(update);
 
         verify(repository).save(existing);
         assertThat(existing.getServer()).isEqualTo("10.0.0.2");
         assertThat(existing.isEnabled()).isTrue();
+        assertThat(existing.getWinrmPassword()).isEqualTo("kept-secret");
     }
 
     @Test
     void returnsEmptyRuntimeSettingsWhenEnvDisabledOrUnconfigured() {
         DnsProperties env = new DnsProperties(false, "", 0, null, null, 0);
         DnsConnectorConfigService service = new DnsConnectorConfigService(
-                repository, env, lookupClient, Clock.fixed(NOW, ZoneOffset.UTC));
+                repository, env, lookupClient, dnsManagerClient, Clock.fixed(NOW, ZoneOffset.UTC));
         when(repository.findTopByOrderByIdAsc()).thenReturn(Optional.empty());
 
         assertThat(service.resolveRuntimeSettings()).isEmpty();

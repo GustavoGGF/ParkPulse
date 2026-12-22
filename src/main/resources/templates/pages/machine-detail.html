@@ -90,6 +90,15 @@
                     </div>
 
                     <div th:if="${rec != null}" class="mt-4 space-y-3 text-xs">
+                        <div th:if="${source.name() == 'GLPI' and detail.glpiMachineUrl != null}">
+                            <a th:href="${detail.glpiMachineUrl}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20">
+                                <span>Abrir no GLPI</span>
+                                <span aria-hidden="true">&#8599;</span>
+                            </a>
+                        </div>
                         <dl class="grid grid-cols-2 gap-3 text-slate-400">
                             <div>
                                 <dt>Último contato</dt>

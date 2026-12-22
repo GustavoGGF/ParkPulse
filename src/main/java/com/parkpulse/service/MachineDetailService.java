@@ -34,6 +34,8 @@ public class MachineDetailService {
     private final DnsSnapshotMapper dnsSnapshotMapper;
     private final ReconciliationService reconciliationService;
     private final DnsPayloadIpExtractor dnsPayloadIpExtractor;
+    private final GlpiConnectorConfigService glpiConnectorConfigService;
+    private final GlpiMachineUrlBuilder glpiMachineUrlBuilder;
     private final ObjectMapper objectMapper;
 
     public MachineDetailService(
@@ -45,6 +47,8 @@ public class MachineDetailService {
             DnsSnapshotMapper dnsSnapshotMapper,
             ReconciliationService reconciliationService,
             DnsPayloadIpExtractor dnsPayloadIpExtractor,
+            GlpiConnectorConfigService glpiConnectorConfigService,
+            GlpiMachineUrlBuilder glpiMachineUrlBuilder,
             ObjectMapper objectMapper) {
         this.divergenceDetectionService = divergenceDetectionService;
         this.sourceRecordRepository = sourceRecordRepository;
@@ -54,6 +58,8 @@ public class MachineDetailService {
         this.dnsSnapshotMapper = dnsSnapshotMapper;
         this.reconciliationService = reconciliationService;
         this.dnsPayloadIpExtractor = dnsPayloadIpExtractor;
+        this.glpiConnectorConfigService = glpiConnectorConfigService;
+        this.glpiMachineUrlBuilder = glpiMachineUrlBuilder;
         this.objectMapper = objectMapper;
     }
 
@@ -68,8 +74,18 @@ public class MachineDetailService {
                         candidate.getUpdatedAt().isAfter(existing.getUpdatedAt()) ? candidate : existing);
             }
             DnsRecordSummary dnsSummary = parseDnsSummary(byType.get(SourceType.DNS));
+            SourceRecord glpiRecord = byType.get(SourceType.GLPI);
+            String glpiMachineUrl = glpiRecord == null
+                    ? null
+                    : glpiConnectorConfigService.resolveBaseUrl()
+                            .map(baseUrl -> glpiMachineUrlBuilder.buildUrl(baseUrl, glpiRecord))
+                            .orElse(null);
             return new MachineDetail(
-                    machineDivergence.machine(), machineDivergence.divergences(), Map.copyOf(byType), dnsSummary);
+                    machineDivergence.machine(),
+                    machineDivergence.divergences(),
+                    Map.copyOf(byType),
+                    dnsSummary,
+                    glpiMachineUrl);
         });
     }
 

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-22
+
+### Added
+- Direct link to open a machine in GLPI from the GLPI source card on `/machines/{id}` (#33):
+  - `GlpiMachineUrlBuilder` normalizes the configured GLPI `baseUrl` (stripping trailing slashes and `/apirest.php` or `/api.php` subpaths, validating `http://`/`https://` scheme and host) and extracts the positive computer `id` from the JSON payload to build `<GLPI_WEB_BASE_URL>/front/computer.form.php?id=<id>`.
+  - `GlpiConnectorConfigService.resolveBaseUrl()` reads the saved `baseUrl` with fallback to `parkpulse.connectors.glpi.base-url` without decrypting tokens or requiring the connector to be enabled.
+  - Added `glpiMachineUrl` to `MachineDetail` and populated it in `MachineDetailService.findDetail()`.
+  - Rendered **Abrir no GLPI** (`target="_blank" rel="noopener noreferrer"`) in `pages/machine-detail.html` only when `detail.glpiMachineUrl` is present.
+
 ## [1.1.5] - 2026-12-21
 
 ### Security

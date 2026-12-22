@@ -93,7 +93,7 @@ Executado após `UsernamePasswordAuthenticationFilter`. Quando o usuário autent
 
 | Método | URL | Acesso | O que faz | O que enviar | O que retorna |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/machines/{id}` | Autenticado | Exibe os `SourceRecord` da máquina lado a lado (`AD`, `DNS`, `GLPI`, `MESHCENTRAL`). | Path: `id` (`Long`). | `pages/machine-detail` (`username`, `role`, `activeNav="divergences"`, `detail`, `displaySources`, `autoLoadDns`). **`404 Not Found`** se não existir. |
+| `GET` | `/machines/{id}` | Autenticado | Exibe os `SourceRecord` da máquina lado a lado (`AD`, `DNS`, `GLPI`, `MESHCENTRAL`) e, quando há registro `GLPI` com `id` válido e `baseUrl` configurada, renderiza o link `Abrir no GLPI` (`<GLPI_WEB_BASE_URL>/front/computer.form.php?id=<id>`, em nova aba). | Path: `id` (`Long`). | `pages/machine-detail` (`username`, `role`, `activeNav="divergences"`, `detail` incluindo `glpiMachineUrl`, `displaySources`, `autoLoadDns`). **`404 Not Found`** se não existir. |
 | `POST` | `/machines/{id}/dns-check` **(HTMX)** | Autenticado | Resolve `A`/`PTR` e consulta o timestamp DNS no AD (`dnsRecord` `dwTimeStamp` com fallback para `whenChanged`/`createTimeStamp`/`whenCreated` em `DomainDnsZones`, `ForestDnsZones` e `CN=System`), atualizando o registro DNS da máquina. Em `NOT_FOUND` (sem IPs/PTR), remove o registro `DNS` e exclui a máquina se não restarem outras fontes. | Path: `id` (`Long`), `_csrf`. | `fragments/machine-dns-card :: dnsCard` (`detail`, `rec`, `autoLoadDns=false`). **`404 Not Found`** (com header `HX-Redirect: /divergences`) se não existir ou tiver sido removida. |
 
 ### 3.5 Sincronização (`SyncController`)

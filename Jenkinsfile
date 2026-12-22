@@ -289,10 +289,22 @@ pipeline {
             }
             steps {
                 sh '''
+                    set -eu
                     docker build -t parkpulse:latest -t "parkpulse:${BUILD_NUMBER}" .
-                    docker container prune -f --filter "until=24h" || true
-                    docker image prune -f || true
-                    docker builder prune -f --filter "until=24h" || true
+                '''
+            }
+        }
+
+        stage('Deploy & Cleanup (Docker Swarm)') {
+            when {
+                branch 'main'
+                expression { env.SKIP_PIPELINE != 'true' }
+            }
+            steps {
+                sh '''
+                    set -eu
+                    docker service update --force --image parkpulse:latest parkpulse_app
+                    docker system prune -f || true
                 '''
             }
         }

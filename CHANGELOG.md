@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-22
+
+### Added
+- Redirect back to the originally requested protected URL (including query string) after login (#32):
+  - `NavigablePageRequestMatcher` configured in `HttpSessionRequestCache` (with `matchingRequestParameterName = null` to avoid appending `?continue`) saves only navigable `GET` requests while ignoring HTMX fragments (`HX-Request: true`), `/login`, `/logout`, `/error`, `/favicon.ico`, and static assets.
+  - `SafeLoginSuccessHandler` validates `SavedRequest` URLs against open redirect (allowing only same-origin URLs or safe relative paths) and falls back to `/` when absent or invalid.
+
 ## [1.2.0] - 2026-12-22
 
 ### Added

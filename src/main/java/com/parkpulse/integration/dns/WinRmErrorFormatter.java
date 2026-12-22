@@ -8,14 +8,15 @@ import java.util.Locale;
  */
 final class WinRmErrorFormatter {
 
-    private static final String HINT_PKIX =
-            " — Certificado HTTPS do servidor não confiável pela JVM. Coloque o arquivo .crt do servidor/CA "
-                    + "na pasta montada em /app/certs (veja docker-compose.yml) e reinicie o container.";
-    private static final String HINT_HOSTNAME =
-            " — Use o FQDN do servidor (conforme o CN do certificado) no campo Servidor DNS em vez do endereço IP.";
-    private static final String HINT_AUTH =
-            " — Verifique o formato do usuário (DOMINIO\\usuario ou usuario@dominio), a senha e as permissões "
-                    + "WinRM/DNS (Remote Management Users e DnsAdmins).";
+    private static final String MSG_PKIX =
+            "Certificado HTTPS do servidor não é confiável. Marque a opção \"Aceitar certificado interno\" "
+                    + "ou importe o certificado (.crt) da CA interna em /app/certs e reinicie o container.";
+    private static final String MSG_HOSTNAME =
+            "O endereço informado não corresponde ao certificado HTTPS do servidor. Use o FQDN do servidor "
+                    + "no campo Servidor DNS ou marque a opção \"Aceitar certificado interno\".";
+    private static final String MSG_AUTH =
+            "Falha de autenticação no WinRM. Verifique o usuário (DOMINIO\\usuario ou usuario@dominio), "
+                    + "a senha e as permissões WinRM/DNS (Remote Management Users e DnsAdmins).";
 
     private WinRmErrorFormatter() {
     }
@@ -33,13 +34,13 @@ final class WinRmErrorFormatter {
         String normalized = combined.toLowerCase(Locale.ROOT);
         if (normalized.contains("pkix path building failed")
                 || normalized.contains("unable to find valid certification path")) {
-            return combined + HINT_PKIX;
+            return MSG_PKIX + " (Detalhe: " + combined + ")";
         }
         if (normalized.contains("does not match the certificate subject")) {
-            return combined + HINT_HOSTNAME;
+            return MSG_HOSTNAME + " (Detalhe: " + combined + ")";
         }
         if (normalized.contains("authorization loop detected")) {
-            return combined + HINT_AUTH;
+            return MSG_AUTH + " (Detalhe: " + combined + ")";
         }
         return combined;
     }

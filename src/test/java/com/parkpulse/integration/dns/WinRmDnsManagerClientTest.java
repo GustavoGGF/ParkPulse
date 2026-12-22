@@ -192,4 +192,45 @@ class WinRmDnsManagerClientTest {
         assertThat(WinRmDnsManagerClient.rootCauseMessage(new RuntimeException()))
                 .isEqualTo("RuntimeException");
     }
+
+    @Test
+    void parsesDomainAndUsernameForNtlmFormats() {
+        WinRmDnsManagerClient.ParsedUsername backslash =
+                WinRmDnsManagerClient.parseDomainAndUsername("NT-LUPATECH\\gfreitas");
+        assertThat(backslash.domain()).isEqualTo("NT-LUPATECH");
+        assertThat(backslash.username()).isEqualTo("gfreitas");
+
+        WinRmDnsManagerClient.ParsedUsername upn =
+                WinRmDnsManagerClient.parseDomainAndUsername("gfreitas@nt-lupatech.com.br");
+        assertThat(upn.domain()).isEqualTo("nt-lupatech.com.br");
+        assertThat(upn.username()).isEqualTo("gfreitas");
+
+        WinRmDnsManagerClient.ParsedUsername plain =
+                WinRmDnsManagerClient.parseDomainAndUsername("gfreitas");
+        assertThat(plain.domain()).isNull();
+        assertThat(plain.username()).isEqualTo("gfreitas");
+
+        assertThat(WinRmDnsManagerClient.parseDomainAndUsername(null))
+                .isEqualTo(new WinRmDnsManagerClient.ParsedUsername(null, ""));
+        assertThat(WinRmDnsManagerClient.parseDomainAndUsername("   "))
+                .isEqualTo(new WinRmDnsManagerClient.ParsedUsername(null, ""));
+        assertThat(WinRmDnsManagerClient.parseDomainAndUsername("\\user").domain()).isNull();
+        assertThat(WinRmDnsManagerClient.parseDomainAndUsername("domain\\").domain()).isNull();
+        assertThat(WinRmDnsManagerClient.parseDomainAndUsername("@domain").domain()).isNull();
+        assertThat(WinRmDnsManagerClient.parseDomainAndUsername("user@").domain()).isNull();
+
+        WinRmClientContext context = WinRmClientContext.newInstance();
+        try {
+            WinRmTool tool = WinRmTool.Builder.builder(
+                            "SDC01.nt-lupatech.com.br", backslash.domain(), backslash.username(), "secret")
+                    .port(5986)
+                    .useHttps(true)
+                    .authenticationScheme(AuthSchemes.NTLM)
+                    .context(context)
+                    .build();
+            assertThat(tool).isNotNull();
+        } finally {
+            context.shutdown();
+        }
+    }
 }

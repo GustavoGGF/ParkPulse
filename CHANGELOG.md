@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.4] - 2026-12-22
+
+### Fixed
+- Parsed `DOMAIN\user` and `user@domain` formats in `WinRmDnsManagerClient.parseDomainAndUsername(...)` and passed the extracted `domain` explicitly to `WinRmTool.Builder.builder(host, domain, user, password)`, resolving WinRM NTLM `Authorization loop detected` authentication failures (#45).
+- Added `parsesDomainAndUsernameForNtlmFormats()` in `WinRmDnsManagerClientTest` covering backslash, UPN, plain username, edge cases, and `WinRmTool` builder initialization.
+
 ## [1.6.3] - 2026-12-22
 
 ### Fixed

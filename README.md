@@ -1,6 +1,6 @@
 <div align="center">
 
-# ParkPulse
+<img src="src/main/resources/static/images/parkpulse-logo-banner.svg" alt="ParkPulse" width="280"/>
 
 **Visibilidade unificada e higienização contínua do seu parque tecnológico.**
 

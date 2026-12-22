@@ -61,12 +61,13 @@ flowchart LR
 - **Conectores configuráveis pela interface web (`/settings/connectors`):**
   - **Active Directory (LDAP)**, **GLPI (API v1 e v2 / OAuth2)**, **DNS (A/PTR)** e **MeshCentral (WebSocket)**.
   - Teste de conectividade em **1 clique** diretamente na tela e credenciais armazenadas com criptografia (`SecretCipherService`).
-- **Motor de reconciliação com 8 tipos de divergência (Active Directory como conector principal):**
+- **Motor de reconciliação com 9 tipos de divergência (Active Directory como conector principal):**
   - `IN_AD_MISSING_GLPI` — ativa no AD, ausente no GLPI.
   - `IN_DNS_MISSING_AD` — registro no DNS sem máquina correspondente no AD.
   - `IN_GLPI_MISSING_AD` — máquina no GLPI sem correspondência no AD.
   - `IN_MESHCENTRAL_MISSING_AD` — dispositivo no MeshCentral sem correspondência no AD.
   - `MISSING_MESHCENTRAL_AGENT` — presente no AD/GLPI sem agente MeshCentral.
+  - `MISSING_DNS` — ativa em outra fonte (AD, GLPI ou MeshCentral) sem registro DNS efetivo.
   - `DISABLED_IN_AD_ACTIVE_IN_OTHER` — desativada no AD, mas ainda ativa no GLPI ou MeshCentral.
   - `DNS_DUPLICATE_IP` — computadores diferentes compartilhando o mesmo endereço IP no DNS.
   - `DNS_STALE` — registro DNS sem alteração há mais de 90 dias (limiar configurável).

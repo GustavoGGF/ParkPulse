@@ -58,7 +58,9 @@ class DivergenceDetectionServiceTest {
         Set<DivergenceType> result = service.evaluate(machine, List.of(ad));
 
         assertThat(result).containsExactlyInAnyOrder(
-                DivergenceType.IN_AD_MISSING_GLPI, DivergenceType.MISSING_MESHCENTRAL_AGENT);
+                DivergenceType.IN_AD_MISSING_GLPI,
+                DivergenceType.MISSING_MESHCENTRAL_AGENT,
+                DivergenceType.MISSING_DNS);
     }
 
     @Test
@@ -79,11 +81,15 @@ class DivergenceDetectionServiceTest {
 
         Set<DivergenceType> glpiOnly = service.evaluate(machine, List.of(glpi));
         assertThat(glpiOnly).containsExactlyInAnyOrder(
-                DivergenceType.IN_GLPI_MISSING_AD, DivergenceType.MISSING_MESHCENTRAL_AGENT);
+                DivergenceType.IN_GLPI_MISSING_AD,
+                DivergenceType.MISSING_MESHCENTRAL_AGENT,
+                DivergenceType.MISSING_DNS);
 
         Set<DivergenceType> glpiAndMesh = service.evaluate(machine, List.of(glpi, mesh));
         assertThat(glpiAndMesh).containsExactlyInAnyOrder(
-                DivergenceType.IN_GLPI_MISSING_AD, DivergenceType.IN_MESHCENTRAL_MISSING_AD);
+                DivergenceType.IN_GLPI_MISSING_AD,
+                DivergenceType.IN_MESHCENTRAL_MISSING_AD,
+                DivergenceType.MISSING_DNS);
     }
 
     @Test
@@ -95,7 +101,8 @@ class DivergenceDetectionServiceTest {
 
         Set<DivergenceType> result = service.evaluate(machine, List.of(ad, glpi, mesh));
 
-        assertThat(result).containsExactly(DivergenceType.DISABLED_IN_AD_ACTIVE_IN_OTHER);
+        assertThat(result).containsExactlyInAnyOrder(
+                DivergenceType.DISABLED_IN_AD_ACTIVE_IN_OTHER, DivergenceType.MISSING_DNS);
     }
 
     @Test
@@ -202,6 +209,37 @@ class DivergenceDetectionServiceTest {
         List<MachineDivergence> blank = service.findByFilter(
                 new DivergenceFilter(null, null, null, "   "));
         assertThat(blank).hasSize(2);
+    }
+
+    @Test
+    void shouldDetectMissingDnsWhenActiveInAnyOtherSourceAndNoEffectiveDns() {
+        Machine m1 = machineWithId(40L, "PC-40", InactivityBand.ACTIVE);
+        SourceRecord ad = record(m1, SourceType.AD, "ACTIVE", NOW, "{}");
+        SourceRecord glpi = record(m1, SourceType.GLPI, "ACTIVE", NOW, "{}");
+        SourceRecord mesh = record(m1, SourceType.MESHCENTRAL, "ONLINE", NOW, "{}");
+        SourceRecord emptyDns = record(
+                m1,
+                SourceType.DNS,
+                "NOT_FOUND",
+                NOW,
+                "{\"ips\":[],\"orphan\":false,\"status\":\"NOT_FOUND\",\"ptrHostnames\":[]}");
+        SourceRecord effectiveDns = record(m1, SourceType.DNS, "ACTIVE", NOW, "{\"ip\":\"10.40.0.1\"}");
+
+        assertThat(service.evaluate(m1, List.of(ad, glpi, mesh)))
+                .containsExactly(DivergenceType.MISSING_DNS);
+        assertThat(service.evaluate(m1, List.of(ad, glpi, mesh, emptyDns)))
+                .containsExactly(DivergenceType.MISSING_DNS);
+        assertThat(service.evaluate(m1, List.of(mesh)))
+                .containsExactlyInAnyOrder(DivergenceType.IN_MESHCENTRAL_MISSING_AD, DivergenceType.MISSING_DNS);
+        assertThat(service.evaluate(m1, List.of(ad, glpi, mesh, effectiveDns))).isEmpty();
+    }
+
+    @Test
+    void shouldNotDetectMissingDnsWhenNoSourceIsActive() {
+        Machine m1 = machineWithId(41L, "PC-41", InactivityBand.INACTIVE);
+        SourceRecord disabledAd = record(m1, SourceType.AD, "DISABLED", NOW, "{}");
+
+        assertThat(service.evaluate(m1, List.of(disabledAd))).isEmpty();
     }
 
     private Machine machineWithId(Long id, String hostname, InactivityBand band) {

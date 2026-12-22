@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-22
+
+### Added
+- Add `MISSING_DNS` divergence type to the reconciliation matrix (#54):
+  - Added `MISSING_DNS` to `DivergenceType` and detection rule in `DivergenceDetectionService.evaluate(...)` for machines active in AD, GLPI, or MeshCentral without an effective DNS record (ignoring empty `NOT_FOUND`/`TIMEOUT`/`ERROR` records without IPs and disabled machines).
+  - Added the **Sem registro DNS** counter row to `pages/dashboard.html` and updated `README.md` and `docs/README.md`.
+  - Added unit test coverage in `DivergenceDetectionServiceTest`.
+
 ## [1.4.0] - 2026-12-22
 
 ### Added

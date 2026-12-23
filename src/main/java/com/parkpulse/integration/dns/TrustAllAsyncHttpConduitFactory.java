@@ -1,6 +1,7 @@
 package com.parkpulse.integration.dns;
 
 import io.cloudsoft.winrm4j.client.PayloadEncryptionMode;
+import io.cloudsoft.winrm4j.client.ShellCommand;
 import io.cloudsoft.winrm4j.client.WinRmClient;
 import io.cloudsoft.winrm4j.client.WinRmClientBuilder;
 import io.cloudsoft.winrm4j.client.WinRmClientContext;
@@ -110,14 +111,20 @@ class TrustAllAsyncHttpConduitFactory extends AsyncHttpEncryptionAwareConduitFac
                     .context(context);
             try (WinRmClient client = builder.build()) {
                 attachConduitFactory(client, conduitFactory);
-                StringWriter out = new StringWriter();
-                StringWriter err = new StringWriter();
-                int exitCode = client.command(encodePowerShellCommand(script), out, err);
-                return new WinRmDnsManagerClient.WinRmCommandResult(exitCode, out.toString(), err.toString());
+                return executeWithClient(client, script);
             }
         } finally {
             conduitFactory.shutdown();
             context.shutdown();
+        }
+    }
+
+    static WinRmDnsManagerClient.WinRmCommandResult executeWithClient(WinRmClient client, String script) {
+        StringWriter out = new StringWriter();
+        StringWriter err = new StringWriter();
+        try (ShellCommand shell = client.createShell()) {
+            int exitCode = shell.execute(encodePowerShellCommand(script), out, err);
+            return new WinRmDnsManagerClient.WinRmCommandResult(exitCode, out.toString(), err.toString());
         }
     }
 

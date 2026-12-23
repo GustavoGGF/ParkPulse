@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.9] - 2026-12-23
+
+### Fixed
+- Closed remote WinRM shells via `try (ShellCommand shell = client.createShell())` in `TrustAllAsyncHttpConduitFactory.executeWithClient(...)` instead of `WinRmClient.command(...)`, preventing WinRM shell leaks that exhausted `MaxShellsPerUser` (`The maximum number of concurrent shells for this user has been exceeded`) (#45).
+- Added an actionable Portuguese diagnostic hint in `WinRmErrorFormatter` for WinRM concurrent shell quota errors (`MaxShellsPerUser`).
+- Added unit tests in `TrustAllAsyncHttpConduitFactoryTest` and `WinRmErrorFormatterTest` verifying shell closure on both success and exception paths.
+
 ## [1.6.8] - 2026-12-22
 
 ### Fixed

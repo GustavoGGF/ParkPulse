@@ -17,6 +17,10 @@ final class WinRmErrorFormatter {
     private static final String MSG_AUTH =
             "Falha de autenticação no WinRM. Verifique o usuário (DOMINIO\\usuario ou usuario@dominio), "
                     + "a senha e as permissões WinRM/DNS (Remote Management Users e DnsAdmins).";
+    private static final String MSG_MAX_SHELLS =
+            "Limite de shells WinRM simultâneos atingido para este usuário no servidor DNS. "
+                    + "Aguarde a expiração dos shells inativos, reinicie o serviço WinRM ou revise o "
+                    + "parâmetro MaxShellsPerUser no servidor Windows.";
 
     private WinRmErrorFormatter() {
     }
@@ -41,6 +45,9 @@ final class WinRmErrorFormatter {
         }
         if (normalized.contains("authorization loop detected")) {
             return MSG_AUTH + " (Detalhe: " + combined + ")";
+        }
+        if (normalized.contains("maximum number of concurrent shells")) {
+            return MSG_MAX_SHELLS + " (Detalhe: " + combined + ")";
         }
         return combined;
     }

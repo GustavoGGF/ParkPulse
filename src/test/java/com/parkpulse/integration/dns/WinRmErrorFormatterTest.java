@@ -48,6 +48,18 @@ class WinRmErrorFormatterTest {
     }
 
     @Test
+    void appendsMaxShellsHintWhenConcurrentShellLimitIsExceeded() {
+        RuntimeException ex = new RuntimeException(
+                "The WS-Management service cannot process the request. "
+                        + "The maximum number of concurrent shells for this user has been exceeded. "
+                        + "Close existing shells or raise the quota for this user.");
+        assertThat(WinRmErrorFormatter.format(ex))
+                .startsWith("Limite de shells WinRM simultâneos atingido para este usuário no servidor DNS.")
+                .contains("MaxShellsPerUser")
+                .contains("maximum number of concurrent shells");
+    }
+
+    @Test
     void returnsRawMessageOrClassNameForGenericErrors() {
         assertThat(WinRmErrorFormatter.format(new RuntimeException("Connection timed out")))
                 .isEqualTo("Connection timed out");

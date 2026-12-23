@@ -1,6 +1,7 @@
 package com.parkpulse.web;
 
 import com.parkpulse.domain.SyncStatus;
+import com.parkpulse.integration.orchestration.SyncExecutionGuard;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
 import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.service.AdConnectorConfigService;
@@ -23,14 +24,17 @@ public class SyncController {
     private final ProducerTemplate producerTemplate;
     private final SyncRunService syncRunService;
     private final AdConnectorConfigService adConnectorConfigService;
+    private final SyncExecutionGuard syncExecutionGuard;
 
     public SyncController(
             ProducerTemplate producerTemplate,
             SyncRunService syncRunService,
-            AdConnectorConfigService adConnectorConfigService) {
+            AdConnectorConfigService adConnectorConfigService,
+            SyncExecutionGuard syncExecutionGuard) {
         this.producerTemplate = producerTemplate;
         this.syncRunService = syncRunService;
         this.adConnectorConfigService = adConnectorConfigService;
+        this.syncExecutionGuard = syncExecutionGuard;
     }
 
     /** Exibe a página de disparo manual e histórico recente de {@code SyncRun}. */
@@ -46,7 +50,7 @@ public class SyncController {
         model.addAttribute("role", userDetails.getRole().name());
         model.addAttribute("activeNav", "sync");
         model.addAttribute("syncRuns", syncRuns);
-        model.addAttribute("pollingActive", hasRunningSync(syncRuns));
+        model.addAttribute("pollingActive", syncExecutionGuard.isRunning() || hasRunningSync(syncRuns));
         model.addAttribute("adPrimaryReady", adPrimaryReady);
         return "pages/sync";
     }
@@ -56,23 +60,28 @@ public class SyncController {
     public String triggerSync(Model model) {
         boolean success;
         String message;
-        try {
-            producerTemplate.asyncSendBody(SyncOrchestratorRoute.DIRECT_SYNC_ALL, null);
+        if (syncExecutionGuard.isRunning()) {
             success = true;
-            message = "Sincronização iniciada em segundo plano. O histórico será atualizado automaticamente.";
-        } catch (RuntimeException ex) {
-            success = false;
-            String detail = ex.getMessage() != null && !ex.getMessage().isBlank()
-                    ? ex.getMessage()
-                    : ex.getClass().getSimpleName();
-            message = "Falha ao disparar sincronização: " + detail;
+            message = "Uma sincronização já está em andamento. Aguarde a conclusão.";
+        } else {
+            try {
+                producerTemplate.asyncSendBody(SyncOrchestratorRoute.DIRECT_SYNC_ALL, null);
+                success = true;
+                message = "Sincronização iniciada em segundo plano. O histórico será atualizado automaticamente.";
+            } catch (RuntimeException ex) {
+                success = false;
+                String detail = ex.getMessage() != null && !ex.getMessage().isBlank()
+                        ? ex.getMessage()
+                        : ex.getClass().getSimpleName();
+                message = "Falha ao disparar sincronização: " + detail;
+            }
         }
 
         List<SyncRunSummary> syncRuns = syncRunService.findRecentRuns();
         model.addAttribute("syncRuns", syncRuns);
         model.addAttribute("feedbackSuccess", success);
         model.addAttribute("feedbackMessage", message);
-        model.addAttribute("pollingActive", success || hasRunningSync(syncRuns));
+        model.addAttribute("pollingActive", success || syncExecutionGuard.isRunning() || hasRunningSync(syncRuns));
         return "fragments/sync-panel :: panel";
     }
 
@@ -81,7 +90,7 @@ public class SyncController {
     public String syncHistory(Model model) {
         List<SyncRunSummary> syncRuns = syncRunService.findRecentRuns();
         model.addAttribute("syncRuns", syncRuns);
-        model.addAttribute("pollingActive", hasRunningSync(syncRuns));
+        model.addAttribute("pollingActive", syncExecutionGuard.isRunning() || hasRunningSync(syncRuns));
         return "fragments/sync-panel :: panel";
     }
 

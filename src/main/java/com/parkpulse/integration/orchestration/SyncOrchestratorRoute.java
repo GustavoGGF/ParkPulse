@@ -6,6 +6,8 @@ import org.apache.camel.CamelContext;
 import org.apache.camel.builder.DeadLetterChannelBuilder;
 import org.apache.camel.builder.RouteBuilder;
 import org.apache.camel.spring.boot.CamelContextConfiguration;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +18,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class SyncOrchestratorRoute extends RouteBuilder {
 
+    private static final Logger log = LoggerFactory.getLogger(SyncOrchestratorRoute.class);
+
     public static final String DIRECT_SYNC_ALL = "direct:sync-all";
     public static final String DIRECT_SYNC_PRIMARY = "direct:sync-primary";
     public static final String DIRECT_SYNC_SECONDARY = "direct:sync-secondary";
@@ -25,6 +29,7 @@ public class SyncOrchestratorRoute extends RouteBuilder {
     public static final String HEADER_SOURCE_TYPE = "ParkPulseSourceType";
     public static final String HEADER_SYNC_RUN_ID = "ParkPulseSyncRunId";
     public static final String PROP_PROCESSED_COUNT = "ParkPulseSyncProcessedCount";
+    public static final String PROP_SYNC_LOCK_ACQUIRED = "ParkPulseSyncLockAcquired";
 
     public static final String ROUTE_ID_TIMER = "sync-timer-trigger";
     public static final String ROUTE_ID_ORCHESTRATOR = "sync-orchestrator";
@@ -38,16 +43,19 @@ public class SyncOrchestratorRoute extends RouteBuilder {
     private final SyncSourceRegistry syncSourceRegistry;
     private final ReconciliationService reconciliationService;
     private final SyncDeadLetterProcessor syncDeadLetterProcessor;
+    private final SyncExecutionGuard syncExecutionGuard;
 
     public SyncOrchestratorRoute(
             SyncOrchestrationProperties properties,
             SyncSourceRegistry syncSourceRegistry,
             ReconciliationService reconciliationService,
-            SyncDeadLetterProcessor syncDeadLetterProcessor) {
+            SyncDeadLetterProcessor syncDeadLetterProcessor,
+            SyncExecutionGuard syncExecutionGuard) {
         this.properties = properties;
         this.syncSourceRegistry = syncSourceRegistry;
         this.reconciliationService = reconciliationService;
         this.syncDeadLetterProcessor = syncDeadLetterProcessor;
+        this.syncExecutionGuard = syncExecutionGuard;
     }
 
     /** Registra o Dead Letter Channel como manipulador de erros padrão do CamelContext. */
@@ -92,8 +100,21 @@ public class SyncOrchestratorRoute extends RouteBuilder {
 
         from(DIRECT_SYNC_ALL)
                 .routeId(ROUTE_ID_ORCHESTRATOR)
-                .multicast()
-                .to(DIRECT_SYNC_PRIMARY, DIRECT_SYNC_SECONDARY, DIRECT_SYNC_CLEANUP);
+                .onCompletion()
+                    .onWhen(exchangeProperty(PROP_SYNC_LOCK_ACQUIRED).isEqualTo(true))
+                    .process(exchange -> syncExecutionGuard.release())
+                .end()
+                .process(exchange -> {
+                    boolean acquired = syncExecutionGuard.tryAcquire();
+                    exchange.setProperty(PROP_SYNC_LOCK_ACQUIRED, acquired);
+                    if (!acquired) {
+                        log.info("Skipping direct:sync-all trigger because a synchronization is already in progress.");
+                    }
+                })
+                .filter(exchangeProperty(PROP_SYNC_LOCK_ACQUIRED).isEqualTo(true))
+                    .multicast()
+                    .to(DIRECT_SYNC_PRIMARY, DIRECT_SYNC_SECONDARY, DIRECT_SYNC_CLEANUP)
+                .end();
 
         from(DIRECT_SYNC_PRIMARY)
                 .routeId(ROUTE_ID_SYNC_PRIMARY)

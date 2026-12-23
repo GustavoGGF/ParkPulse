@@ -18,6 +18,7 @@ import com.parkpulse.domain.AppUser;
 import com.parkpulse.domain.SourceType;
 import com.parkpulse.domain.SyncStatus;
 import com.parkpulse.domain.UserRole;
+import com.parkpulse.integration.orchestration.SyncExecutionGuard;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
 import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.security.SecurityConfig;
@@ -49,6 +50,9 @@ class SyncControllerTest {
 
     @MockitoBean
     private AdConnectorConfigService adConnectorConfigService;
+
+    @MockitoBean
+    private SyncExecutionGuard syncExecutionGuard;
 
     private ParkPulseUserDetails admin() {
         return new ParkPulseUserDetails(
@@ -105,6 +109,7 @@ class SyncControllerTest {
                 .andExpect(model().attribute("pollingActive", false))
                 .andExpect(model().attribute("adPrimaryReady", false))
                 .andExpect(content().string(containsString("Active Directory")))
+                .andExpect(content().string(containsString("hx-disabled-elt=\"this\"")))
                 .andExpect(content().string(containsString("Nenhuma sincronização registrada até o momento.")));
     }
 
@@ -173,5 +178,32 @@ class SyncControllerTest {
                 .andExpect(model().attribute("pollingActive", false))
                 .andExpect(content().string(containsString("MESHCENTRAL")))
                 .andExpect(content().string(containsString("SUCCESS")));
+    }
+
+    @Test
+    void adminSeesAlreadyRunningFeedbackWhenSyncIsInProgress() throws Exception {
+        when(syncExecutionGuard.isRunning()).thenReturn(true);
+        when(syncRunService.findRecentRuns()).thenReturn(List.of());
+
+        mockMvc.perform(post("/sync/trigger").with(user(admin())).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("fragments/sync-panel :: panel"))
+                .andExpect(model().attribute("feedbackSuccess", true))
+                .andExpect(model().attribute("pollingActive", true))
+                .andExpect(content().string(containsString("Uma sincronização já está em andamento. Aguarde a conclusão.")));
+
+        verifyNoInteractions(producerTemplate);
+    }
+
+    @Test
+    void adminHistoryPollsWhileGuardReportsRunning() throws Exception {
+        when(syncExecutionGuard.isRunning()).thenReturn(true);
+        when(syncRunService.findRecentRuns()).thenReturn(List.of());
+
+        mockMvc.perform(get("/sync/history").with(user(admin())))
+                .andExpect(status().isOk())
+                .andExpect(view().name("fragments/sync-panel :: panel"))
+                .andExpect(model().attribute("pollingActive", true))
+                .andExpect(content().string(containsString("hx-trigger=\"every 5s\"")));
     }
 }

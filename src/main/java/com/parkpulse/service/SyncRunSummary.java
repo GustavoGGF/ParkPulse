@@ -17,8 +17,9 @@ public record SyncRunSummary(
         int errorCount,
         String errorSummary) {
 
+    private static final ZoneId DISPLAY_ZONE = ZoneId.of("America/Sao_Paulo");
     private static final DateTimeFormatter DISPLAY_FORMATTER =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.systemDefault());
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(DISPLAY_ZONE);
 
     /** Cria um resumo a partir da entidade {@link SyncRun}. */
     public static SyncRunSummary from(SyncRun syncRun) {

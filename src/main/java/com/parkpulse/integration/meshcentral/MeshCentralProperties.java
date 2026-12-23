@@ -48,15 +48,28 @@ public record MeshCentralProperties(
         if (url == null) {
             return null;
         }
+        boolean secure = url.startsWith("wss://");
         String withoutScheme = url;
-        if (url.startsWith("wss://")) {
+        if (secure) {
             withoutScheme = url.substring("wss://".length());
         } else if (url.startsWith("ws://")) {
             withoutScheme = url.substring("ws://".length());
         }
-        return "vertx-websocket:" + withoutScheme
+        if (secure) {
+            int slashIndex = withoutScheme.indexOf('/');
+            String authority = slashIndex >= 0 ? withoutScheme.substring(0, slashIndex) : withoutScheme;
+            String path = slashIndex >= 0 ? withoutScheme.substring(slashIndex) : "";
+            if (!authority.contains(":")) {
+                withoutScheme = authority + ":443" + path;
+            }
+        }
+        String uri = "vertx-websocket:" + withoutScheme
                 + "?sendToAll=false&fireWebSocketConnectionCheck=true"
                 + "&handshakeTimeout=" + connectTimeoutMs;
+        if (secure) {
+            uri += "&sslContextParameters=#meshCentralSslContextParameters";
+        }
+        return uri;
     }
 
     /** Gera o cabeçalho {@code x-meshauth} em Base64 quando usuário e senha estiverem definidos. */

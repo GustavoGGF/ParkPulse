@@ -1,15 +1,18 @@
 package com.parkpulse.integration.glpi;
 
 import com.parkpulse.domain.SourceType;
+import com.parkpulse.domain.SyncRun;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
 import com.parkpulse.integration.orchestration.SyncSourceEndpoint;
 import com.parkpulse.service.GlpiConnectorConfigService;
 import com.parkpulse.service.ReconciliationResult;
 import com.parkpulse.service.ReconciliationService;
+import com.parkpulse.service.SyncRunService;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.camel.Exchange;
 import org.apache.camel.builder.RouteBuilder;
 import org.slf4j.Logger;
@@ -54,16 +57,19 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
     private final GlpiResponseParser responseParser;
     private final GlpiSnapshotMapper snapshotMapper;
     private final ReconciliationService reconciliationService;
+    private final SyncRunService syncRunService;
 
     public GlpiConnectorRoute(
             GlpiConnectorConfigService configService,
             GlpiResponseParser responseParser,
             GlpiSnapshotMapper snapshotMapper,
-            ReconciliationService reconciliationService) {
+            ReconciliationService reconciliationService,
+            SyncRunService syncRunService) {
         this.configService = configService;
         this.responseParser = responseParser;
         this.snapshotMapper = snapshotMapper;
         this.reconciliationService = reconciliationService;
+        this.syncRunService = syncRunService;
     }
 
     @Override
@@ -100,6 +106,14 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
                     exchange.setProperty(PROP_SEEN_MACHINE_IDS, ConcurrentHashMap.newKeySet());
                     Optional<GlpiProperties> settings = configService.resolveRuntimeSettings();
                     exchange.setProperty("glpiRuntimeSettings", settings.orElse(null));
+                    if (settings.isPresent()) {
+                        SyncRun run = syncRunService.startRun(SourceType.GLPI);
+                        if (run != null && run.getId() != null) {
+                            exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, run.getId());
+                            exchange.setProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, run.getId());
+                        }
+                        exchange.setProperty(SyncOrchestratorRoute.PROP_PROCESSED_COUNT, new AtomicInteger(0));
+                    }
                 })
                 .filter(exchangeProperty("glpiRuntimeSettings").isNotNull())
                     .choice()
@@ -126,6 +140,15 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
                             .to(DIRECT_GLPI_PAGINATE)
                     .end()
                     .process(this::pruneStaleGlpiRecords)
+                    .process(exchange -> {
+                        Long runId = exchange.getProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, Long.class);
+                        if (runId != null) {
+                            AtomicInteger counter = exchange.getProperty(
+                                    SyncOrchestratorRoute.PROP_PROCESSED_COUNT, AtomicInteger.class);
+                            int processed = counter != null ? counter.get() : 0;
+                            syncRunService.finishRun(runId, processed, 0, null);
+                        }
+                    })
                 .end();
 
         from(DIRECT_GLPI_PAGINATE)
@@ -160,6 +183,11 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
     }
 
     private void recordSeenMachineId(Exchange exchange) {
+        AtomicInteger counter = exchange.getProperty(
+                SyncOrchestratorRoute.PROP_PROCESSED_COUNT, AtomicInteger.class);
+        if (counter != null) {
+            counter.incrementAndGet();
+        }
         Object body = exchange.getIn().getBody();
         if (body instanceof ReconciliationResult result
                 && result.machine() != null

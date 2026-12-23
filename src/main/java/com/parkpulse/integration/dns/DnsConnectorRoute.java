@@ -2,17 +2,20 @@ package com.parkpulse.integration.dns;
 
 import com.parkpulse.domain.Machine;
 import com.parkpulse.domain.SourceType;
+import com.parkpulse.domain.SyncRun;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
 import com.parkpulse.integration.orchestration.SyncSourceEndpoint;
 import com.parkpulse.repository.MachineRepository;
 import com.parkpulse.service.DnsConnectorConfigService;
 import com.parkpulse.service.ReconciliationService;
+import com.parkpulse.service.SyncRunService;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.camel.builder.RouteBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,6 +40,7 @@ public class DnsConnectorRoute extends RouteBuilder implements SyncSourceEndpoin
     private final MachineRepository machineRepository;
     private final DnsSnapshotMapper snapshotMapper;
     private final ReconciliationService reconciliationService;
+    private final SyncRunService syncRunService;
 
     public DnsConnectorRoute(
             DnsConnectorConfigService configService,
@@ -45,7 +49,8 @@ public class DnsConnectorRoute extends RouteBuilder implements SyncSourceEndpoin
             DnsMachineLookupService machineLookupService,
             MachineRepository machineRepository,
             DnsSnapshotMapper snapshotMapper,
-            ReconciliationService reconciliationService) {
+            ReconciliationService reconciliationService,
+            SyncRunService syncRunService) {
         this.configService = configService;
         this.lookupClient = lookupClient;
         this.dnsManagerClient = dnsManagerClient;
@@ -53,6 +58,7 @@ public class DnsConnectorRoute extends RouteBuilder implements SyncSourceEndpoin
         this.machineRepository = machineRepository;
         this.snapshotMapper = snapshotMapper;
         this.reconciliationService = reconciliationService;
+        this.syncRunService = syncRunService;
     }
 
     @Override
@@ -82,12 +88,34 @@ public class DnsConnectorRoute extends RouteBuilder implements SyncSourceEndpoin
                         exchange.getIn().setBody(List.of());
                         return;
                     }
+                    SyncRun run = syncRunService.startRun(SourceType.DNS);
+                    if (run != null && run.getId() != null) {
+                        exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, run.getId());
+                        exchange.setProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, run.getId());
+                    }
+                    exchange.setProperty(SyncOrchestratorRoute.PROP_PROCESSED_COUNT, new AtomicInteger(0));
                     exchange.getIn().setBody(executeDnsSync(settings.get()));
                 })
                 .split(body())
                     .bean(snapshotMapper, "toSnapshot")
                     .to(SyncOrchestratorRoute.DIRECT_RECONCILE)
-                .end();
+                    .process(exchange -> {
+                        AtomicInteger counter = exchange.getProperty(
+                                SyncOrchestratorRoute.PROP_PROCESSED_COUNT, AtomicInteger.class);
+                        if (counter != null) {
+                            counter.incrementAndGet();
+                        }
+                    })
+                .end()
+                .process(exchange -> {
+                    Long runId = exchange.getProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, Long.class);
+                    if (runId != null) {
+                        AtomicInteger counter = exchange.getProperty(
+                                SyncOrchestratorRoute.PROP_PROCESSED_COUNT, AtomicInteger.class);
+                        int processed = counter != null ? counter.get() : 0;
+                        syncRunService.finishRun(runId, processed, 0, null);
+                    }
+                });
     }
 
     private List<DnsLookupResult> executeDnsSync(DnsProperties settings) {

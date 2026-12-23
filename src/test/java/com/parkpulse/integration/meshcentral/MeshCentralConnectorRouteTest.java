@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.parkpulse.domain.InactivityBand;
 import com.parkpulse.domain.Machine;
@@ -58,6 +59,9 @@ class MeshCentralConnectorRouteTest {
 
     @MockitoBean
     private ReconciliationService reconciliationService;
+
+    @MockitoBean
+    private MeshCentralWebSocketClient webSocketClient;
 
     @EndpointInject("mock:meshcentral-reconcile")
     private MockEndpoint reconcileMock;
@@ -153,5 +157,19 @@ class MeshCentralConnectorRouteTest {
         dlqMock.assertIsSatisfied();
         assertThat(dlqMock.getReceivedExchanges().get(0).getIn().getHeader(SyncOrchestratorRoute.HEADER_SOURCE_TYPE))
                 .isEqualTo(SourceType.MESHCENTRAL);
+    }
+
+    @Test
+    void shouldDelegateWsFetchSubRouteToWebSocketClient() {
+        MeshCentralProperties settings = new MeshCentralProperties(
+                true, "wss://mesh.example.local/control.ashx", "test-token", null, null, 2_000, 5_000);
+        String expectedJson = "{\"action\":\"nodes\",\"nodes\":{}}";
+        when(webSocketClient.fetchNodesPayload(settings)).thenReturn(expectedJson);
+
+        Exchange response = producerTemplate.request(MeshCentralConnectorRoute.DIRECT_MESHCENTRAL_WS_FETCH, exchange ->
+                exchange.setProperty(MeshCentralConnectorRoute.PROP_RUNTIME_SETTINGS, settings));
+
+        assertThat(response.getIn().getBody(String.class)).isEqualTo(expectedJson);
+        verify(webSocketClient).fetchNodesPayload(settings);
     }
 }

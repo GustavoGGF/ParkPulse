@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.13] - 2026-12-23
+
+### Fixed
+- Added `MeshCentralWebSocketClient` (JDK 21 `java.net.http.WebSocket` request-response client) and updated `MeshCentralConnectorRoute` (`direct:meshcentral-ws-fetch`) to wait for and return the `"action":"nodes"` JSON frame (with `x-meshauth` / `Bearer` auth and fragmented frame reassembly) instead of using the fire-and-forget `camel-vertx-websocket` producer that left `processed_count = 0`.
+- Added `MeshCentralWebSocketClientTest` and updated `MeshCentralConnectorRouteTest` and `docs/README.md`.
+
 ## [1.6.12] - 2026-12-23
 
 ### Fixed

@@ -36,6 +36,7 @@ public class MeshCentralConnectorRoute extends RouteBuilder implements SyncSourc
     private static final String PROP_SEEN_MACHINE_IDS = "ParkPulseMeshCentralSeenMachineIds";
 
     private final MeshCentralConnectorConfigService configService;
+    private final MeshCentralWebSocketClient webSocketClient;
     private final MeshCentralResponseParser responseParser;
     private final MeshCentralSnapshotMapper snapshotMapper;
     private final ReconciliationService reconciliationService;
@@ -43,11 +44,13 @@ public class MeshCentralConnectorRoute extends RouteBuilder implements SyncSourc
 
     public MeshCentralConnectorRoute(
             MeshCentralConnectorConfigService configService,
+            MeshCentralWebSocketClient webSocketClient,
             MeshCentralResponseParser responseParser,
             MeshCentralSnapshotMapper snapshotMapper,
             ReconciliationService reconciliationService,
             SyncRunService syncRunService) {
         this.configService = configService;
+        this.webSocketClient = webSocketClient;
         this.responseParser = responseParser;
         this.snapshotMapper = snapshotMapper;
         this.reconciliationService = reconciliationService;
@@ -139,15 +142,8 @@ public class MeshCentralConnectorRoute extends RouteBuilder implements SyncSourc
                 .process(exchange -> {
                     MeshCentralProperties settings = exchange.getProperty(
                             PROP_RUNTIME_SETTINGS, MeshCentralProperties.class);
-                    if (settings != null) {
-                        String authHeader = settings.buildMeshAuthHeader();
-                        if (authHeader != null) {
-                            exchange.getIn().setHeader(HEADER_MESH_AUTH, authHeader);
-                        }
-                        exchange.setProperty("meshCentralWsUri", settings.toCamelWebsocketUri());
-                    }
-                    exchange.getIn().setBody(PAYLOAD_LIST_NODES);
-                })
-                .toD("${exchangeProperty.meshCentralWsUri}");
+                    String payload = webSocketClient.fetchNodesPayload(settings);
+                    exchange.getIn().setBody(payload);
+                });
     }
 }

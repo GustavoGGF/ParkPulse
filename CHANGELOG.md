@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.11] - 2026-12-23
+
+### Fixed
+- Added `SyncExecutionGuard` (`AtomicBoolean` single-flight lock) to `SyncOrchestratorRoute` (`direct:sync-all`) so concurrent manual and scheduled timer triggers cannot overlap and run connectors twice (#68).
+- Updated `SyncController` to check `SyncExecutionGuard.isRunning()` before triggering `direct:sync-all` (returning an immediate in-progress message and keeping polling active) and added `hx-disabled-elt="this"` on the manual trigger button in `sync.html` (#68).
+- Added `SyncExecutionGuardTest` and updated `SyncOrchestratorRouteTest` and `SyncControllerTest` to cover concurrent trigger suppression and UI button disabling.
+
 ## [1.6.10] - 2026-12-23
 
 ### Fixed

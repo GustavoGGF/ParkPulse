@@ -46,6 +46,9 @@ class SyncOrchestratorRouteTest {
     @Autowired
     private SyncRunRepository syncRunRepository;
 
+    @Autowired
+    private SyncExecutionGuard syncExecutionGuard;
+
     private static final AtomicBoolean FAIL_AD_SOURCE = new AtomicBoolean(false);
     private static final AtomicInteger AD_ATTEMPTS = new AtomicInteger(0);
     private static final AtomicBoolean ENABLE_TEST_SOURCES = new AtomicBoolean(false);
@@ -53,6 +56,7 @@ class SyncOrchestratorRouteTest {
     @BeforeEach
     void setUp() {
         cleanDatabase();
+        syncExecutionGuard.release();
         FAIL_AD_SOURCE.set(false);
         AD_ATTEMPTS.set(0);
         ENABLE_TEST_SOURCES.set(false);
@@ -60,6 +64,7 @@ class SyncOrchestratorRouteTest {
 
     @AfterEach
     void tearDown() {
+        syncExecutionGuard.release();
         cleanDatabase();
     }
 
@@ -136,6 +141,25 @@ class SyncOrchestratorRouteTest {
         assertThat(failedRun.getProcessedCount()).isZero();
         assertThat(failedRun.getErrorCount()).isEqualTo(1);
         assertThat(failedRun.getErrorSummary()).contains("AD timeout");
+    }
+
+    @Test
+    void shouldSkipConcurrentSyncAllWhenAlreadyRunning() {
+        ENABLE_TEST_SOURCES.set(true);
+        assertThat(syncExecutionGuard.tryAcquire()).isTrue();
+
+        producerTemplate.sendBody(SyncOrchestratorRoute.DIRECT_SYNC_ALL, null);
+
+        assertThat(AD_ATTEMPTS.get()).isZero();
+        assertThat(machineRepository.findAll()).isEmpty();
+        assertThat(syncExecutionGuard.isRunning()).isTrue();
+
+        syncExecutionGuard.release();
+
+        producerTemplate.sendBody(SyncOrchestratorRoute.DIRECT_SYNC_ALL, null);
+
+        assertThat(machineRepository.findAll()).hasSize(2);
+        assertThat(syncExecutionGuard.isRunning()).isFalse();
     }
 
     @TestConfiguration

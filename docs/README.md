@@ -101,7 +101,7 @@ Executado após `UsernamePasswordAuthenticationFilter`. Quando o usuário autent
 | Método | URL | Acesso | O que faz | O que enviar | O que retorna |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/sync` | `ROLE_ADMIN` | Exibe a tela de disparo manual e histórico recente de `SyncRun` (horários exibidos em `America/Sao_Paulo`). | — | `pages/sync` (`username`, `role`, `activeNav="sync"`, `syncRuns`, `pollingActive`). |
-| `POST` | `/sync/trigger` **(HTMX)** | `ROLE_ADMIN` | Dispara `direct:sync-all` de forma assíncrona via `ProducerTemplate.asyncSendBody`. | `_csrf`. | `fragments/sync-panel :: panel` (`syncRuns`, `feedbackSuccess`, `feedbackMessage`, `pollingActive`). |
+| `POST` | `/sync/trigger` **(HTMX)** | `ROLE_ADMIN` | Verifica `SyncExecutionGuard` e, se não houver execução ativa, dispara `direct:sync-all` de forma assíncrona via `ProducerTemplate.asyncSendBody` (botão com `hx-disabled-elt="this"`). | `_csrf`. | `fragments/sync-panel :: panel` (`syncRuns`, `feedbackSuccess`, `feedbackMessage`, `pollingActive`). |
 | `GET` | `/sync/history` **(HTMX)** | `ROLE_ADMIN` | Atualiza o histórico de execuções (polling). | — | `fragments/sync-panel :: panel` (`syncRuns`, `pollingActive`). |
 
 ### 3.6 Configurações & Catálogo de Conectores (`SettingsController`)
@@ -160,7 +160,7 @@ Base path: `/settings/connectors/meshcentral` (todos `ROLE_ADMIN`).
 | Endpoint | `routeId` | Função |
 | :--- | :--- | :--- |
 | `timer:parkpulse-sync` | `sync-timer-trigger` | Disparador periódico (registrado apenas quando `parkpulse.sync.schedule.enabled=true`). Envia para `direct:sync-all`. |
-| `direct:sync-all` | `sync-orchestrator` | Executa primeiro o conector principal (`AD`, via `SyncSourceRegistry.resolvePrimaryEndpoints`), em seguida dispara os conectores secundários em paralelo (`resolveSecondaryEndpoints` + `parallelProcessing()`) e, por fim, executa `direct:sync-cleanup`. |
+| `direct:sync-all` | `sync-orchestrator` | Protegida por `SyncExecutionGuard` (*single-flight*: ignora disparos concorrentes e libera o lock em `onCompletion`). Executa primeiro o conector principal (`AD`, via `SyncSourceRegistry.resolvePrimaryEndpoints`), em seguida dispara os conectores secundários em paralelo (`resolveSecondaryEndpoints` + `parallelProcessing()`) e, por fim, executa `direct:sync-cleanup`. |
 | `direct:sync-cleanup` | `sync-cleanup-stage` | Invoca `ReconciliationService.cleanupOrphanMachines()` para remover máquinas que ficaram sem nenhum `SourceRecord`. |
 | `direct:reconcile` | `asset-reconcile` | Invoca `ReconciliationService.reconcile(AssetSnapshot)`. |
 | `direct:sync-dlq` | `sync-dead-letter-channel` | Dead Letter Channel (sem error handler próprio). Aciona `SyncDeadLetterProcessor`. |

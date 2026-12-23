@@ -106,6 +106,31 @@ class SyncDeadLetterProcessorTest {
         verify(syncRunService).finishRun(13L, 0, 1, "Unknown sync error");
     }
 
+    @Test
+    void shouldFinishExistingSyncRunFromHeaderWithProcessedCount() {
+        Exchange exchange = new DefaultExchange(camelContext);
+        exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SOURCE_TYPE, SourceType.DNS);
+        exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, 42L);
+        exchange.setProperty(SyncOrchestratorRoute.PROP_PROCESSED_COUNT, new java.util.concurrent.atomic.AtomicInteger(3));
+        exchange.setProperty(Exchange.EXCEPTION_CAUGHT, new IllegalStateException("WinRM fault"));
+
+        processor.process(exchange);
+
+        verify(syncRunService).finishRun(42L, 3, 1, "WinRM fault");
+    }
+
+    @Test
+    void shouldFinishExistingSyncRunFromExchangeProperty() {
+        Exchange exchange = new DefaultExchange(camelContext);
+        exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SOURCE_TYPE, SourceType.MESHCENTRAL);
+        exchange.setProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, 55L);
+        exchange.setProperty(Exchange.EXCEPTION_CAUGHT, new IllegalStateException("WS 301"));
+
+        processor.process(exchange);
+
+        verify(syncRunService).finishRun(55L, 0, 1, "WS 301");
+    }
+
     private static SyncRun mockRun(Long id, SourceType sourceType) {
         SyncRun run = mock(SyncRun.class);
         when(run.getId()).thenReturn(id);

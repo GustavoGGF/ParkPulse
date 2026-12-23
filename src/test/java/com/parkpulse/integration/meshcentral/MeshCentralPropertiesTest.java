@@ -20,9 +20,21 @@ class MeshCentralPropertiesTest {
         assertThat(props.readTimeoutMs()).isEqualTo(15_000);
         assertThat(props.isConfigured()).isTrue();
         assertThat(props.toCamelWebsocketUri())
-                .startsWith("vertx-websocket:mesh.example.local/control.ashx?")
-                .contains("handshakeTimeout=5000");
+                .startsWith("vertx-websocket:mesh.example.local:443/control.ashx?")
+                .contains("handshakeTimeout=5000")
+                .contains("sslContextParameters=#meshCentralSslContextParameters");
         assertThat(props.buildMeshAuthHeader()).isNull();
+    }
+
+    @Test
+    void shouldKeepExplicitPortForWssUrl() {
+        MeshCentralProperties props = new MeshCentralProperties(
+                true, "wss://mesh.example.local:8443/control.ashx", "secret-token", null, null, 4000, 8000);
+
+        assertThat(props.toCamelWebsocketUri())
+                .startsWith("vertx-websocket:mesh.example.local:8443/control.ashx?")
+                .contains("handshakeTimeout=4000")
+                .contains("sslContextParameters=#meshCentralSslContextParameters");
     }
 
     @Test
@@ -31,7 +43,9 @@ class MeshCentralPropertiesTest {
                 true, "ws://mesh.example.local/control.ashx", null, "parkpulse", "s3cr3t", 3000, 9000);
 
         assertThat(props.isConfigured()).isTrue();
-        assertThat(props.toCamelWebsocketUri()).startsWith("vertx-websocket:mesh.example.local/control.ashx?");
+        assertThat(props.toCamelWebsocketUri())
+                .startsWith("vertx-websocket:mesh.example.local/control.ashx?")
+                .doesNotContain("sslContextParameters");
 
         String expectedUser = Base64.getEncoder().encodeToString("parkpulse".getBytes(StandardCharsets.UTF_8));
         String expectedPass = Base64.getEncoder().encodeToString("s3cr3t".getBytes(StandardCharsets.UTF_8));

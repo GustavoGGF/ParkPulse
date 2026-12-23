@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.10] - 2026-12-23
+
+### Fixed
+- Added `wss://` TLS support in `MeshCentralProperties.toCamelWebsocketUri()` (defaulting port to `:443` when omitted and appending `sslContextParameters=#meshCentralSslContextParameters`) and registered the `meshCentralSslContextParameters` bean in `MeshCentralConnectorRoute`, resolving `WebSocket upgrade failure: 301` (#68).
+- Recorded the full `SyncRun` lifecycle (`RUNNING` → `SUCCESS` / `FAILED`) across `AD`, `DNS`, `GLPI`, and `MESHCENTRAL` connector routes and updated `SyncDeadLetterProcessor` to reuse `ParkPulseSyncRunId` and `ParkPulseSyncProcessedCount` when present (#68).
+- Fixed timestamp display timezone in `SyncRunSummary` to `America/Sao_Paulo` instead of the container's UTC `ZoneId.systemDefault()` (#68).
+- Updated and added unit tests in `MeshCentralPropertiesTest`, `SyncDeadLetterProcessorTest`, `DnsConnectorRouteTest`, and `SyncRunSummaryTest`.
+
 ## [1.6.9] - 2026-12-23
 
 ### Fixed

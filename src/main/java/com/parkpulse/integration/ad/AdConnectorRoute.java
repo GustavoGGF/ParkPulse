@@ -1,15 +1,18 @@
 package com.parkpulse.integration.ad;
 
 import com.parkpulse.domain.SourceType;
+import com.parkpulse.domain.SyncRun;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
 import com.parkpulse.integration.orchestration.SyncSourceEndpoint;
 import com.parkpulse.service.AdConnectorConfigService;
 import com.parkpulse.service.ReconciliationResult;
 import com.parkpulse.service.ReconciliationService;
+import com.parkpulse.service.SyncRunService;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.camel.builder.RouteBuilder;
 import org.springframework.stereotype.Component;
 
@@ -28,16 +31,19 @@ public class AdConnectorRoute extends RouteBuilder implements SyncSourceEndpoint
     private final AdLdapClient ldapClient;
     private final AdSnapshotMapper snapshotMapper;
     private final ReconciliationService reconciliationService;
+    private final SyncRunService syncRunService;
 
     public AdConnectorRoute(
             AdConnectorConfigService configService,
             AdLdapClient ldapClient,
             AdSnapshotMapper snapshotMapper,
-            ReconciliationService reconciliationService) {
+            ReconciliationService reconciliationService,
+            SyncRunService syncRunService) {
         this.configService = configService;
         this.ldapClient = ldapClient;
         this.snapshotMapper = snapshotMapper;
         this.reconciliationService = reconciliationService;
+        this.syncRunService = syncRunService;
     }
 
     @Override
@@ -68,6 +74,12 @@ public class AdConnectorRoute extends RouteBuilder implements SyncSourceEndpoint
                     if (settings.isEmpty()) {
                         exchange.getIn().setBody(List.of());
                     } else {
+                        SyncRun run = syncRunService.startRun(SourceType.AD);
+                        if (run != null && run.getId() != null) {
+                            exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, run.getId());
+                            exchange.setProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, run.getId());
+                        }
+                        exchange.setProperty(SyncOrchestratorRoute.PROP_PROCESSED_COUNT, new AtomicInteger(0));
                         exchange.getIn().setBody(ldapClient.fetchComputers(settings.get()));
                     }
                 })
@@ -75,6 +87,11 @@ public class AdConnectorRoute extends RouteBuilder implements SyncSourceEndpoint
                 .bean(snapshotMapper, "toSnapshot")
                 .to(SyncOrchestratorRoute.DIRECT_RECONCILE)
                 .process(exchange -> {
+                    AtomicInteger counter = exchange.getProperty(
+                            SyncOrchestratorRoute.PROP_PROCESSED_COUNT, AtomicInteger.class);
+                    if (counter != null) {
+                        counter.incrementAndGet();
+                    }
                     Object body = exchange.getIn().getBody();
                     if (body instanceof ReconciliationResult result
                             && result.machine() != null
@@ -92,6 +109,13 @@ public class AdConnectorRoute extends RouteBuilder implements SyncSourceEndpoint
                     Set<Long> seen = exchange.getProperty(PROP_SEEN_MACHINE_IDS, Set.class);
                     if (seen != null && !seen.isEmpty()) {
                         reconciliationService.pruneStaleSourceRecords(SourceType.AD, seen);
+                    }
+                    Long runId = exchange.getProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, Long.class);
+                    if (runId != null) {
+                        AtomicInteger counter = exchange.getProperty(
+                                SyncOrchestratorRoute.PROP_PROCESSED_COUNT, AtomicInteger.class);
+                        int processed = counter != null ? counter.get() : 0;
+                        syncRunService.finishRun(runId, processed, 0, null);
                     }
                 });
     }

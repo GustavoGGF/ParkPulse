@@ -4,6 +4,7 @@ import com.parkpulse.domain.SourceType;
 import com.parkpulse.domain.SyncRun;
 import com.parkpulse.integration.model.AssetSnapshot;
 import com.parkpulse.service.SyncRunService;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.camel.Exchange;
 import org.apache.camel.Processor;
 import org.slf4j.Logger;
@@ -35,8 +36,20 @@ public class SyncDeadLetterProcessor implements Processor {
 
         log.error("Sync failure routed to DLQ for source {}: {}", sourceType, errorSummary, cause);
 
-        SyncRun run = syncRunService.startRun(sourceType);
-        syncRunService.finishRun(run.getId(), 0, 1, errorSummary);
+        Long existingRunId = exchange.getIn().getHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, Long.class);
+        if (existingRunId == null) {
+            existingRunId = exchange.getProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, Long.class);
+        }
+        AtomicInteger processedCounter =
+                exchange.getProperty(SyncOrchestratorRoute.PROP_PROCESSED_COUNT, AtomicInteger.class);
+        int processedCount = processedCounter != null ? processedCounter.get() : 0;
+
+        if (existingRunId != null) {
+            syncRunService.finishRun(existingRunId, processedCount, 1, errorSummary);
+        } else {
+            SyncRun run = syncRunService.startRun(sourceType);
+            syncRunService.finishRun(run.getId(), 0, 1, errorSummary);
+        }
     }
 
     private SourceType resolveSourceType(Exchange exchange) {

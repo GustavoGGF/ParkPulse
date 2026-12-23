@@ -9,6 +9,7 @@ import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
 import com.parkpulse.repository.MachineRepository;
 import com.parkpulse.service.DnsConnectorConfigService;
 import com.parkpulse.service.ReconciliationService;
+import com.parkpulse.service.SyncRunService;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -99,6 +100,9 @@ class DnsConnectorRouteTest {
 
     @MockitoBean
     private ReconciliationService reconciliationService;
+
+    @MockitoBean
+    private SyncRunService syncRunService;
 
     @BeforeEach
     void setup() throws Exception {

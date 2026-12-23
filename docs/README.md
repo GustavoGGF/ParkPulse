@@ -100,7 +100,7 @@ Executado após `UsernamePasswordAuthenticationFilter`. Quando o usuário autent
 
 | Método | URL | Acesso | O que faz | O que enviar | O que retorna |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/sync` | `ROLE_ADMIN` | Exibe a tela de disparo manual e histórico recente de `SyncRun`. | — | `pages/sync` (`username`, `role`, `activeNav="sync"`, `syncRuns`, `pollingActive`). |
+| `GET` | `/sync` | `ROLE_ADMIN` | Exibe a tela de disparo manual e histórico recente de `SyncRun` (horários exibidos em `America/Sao_Paulo`). | — | `pages/sync` (`username`, `role`, `activeNav="sync"`, `syncRuns`, `pollingActive`). |
 | `POST` | `/sync/trigger` **(HTMX)** | `ROLE_ADMIN` | Dispara `direct:sync-all` de forma assíncrona via `ProducerTemplate.asyncSendBody`. | `_csrf`. | `fragments/sync-panel :: panel` (`syncRuns`, `feedbackSuccess`, `feedbackMessage`, `pollingActive`). |
 | `GET` | `/sync/history` **(HTMX)** | `ROLE_ADMIN` | Atualiza o histórico de execuções (polling). | — | `fragments/sync-panel :: panel` (`syncRuns`, `pollingActive`). |
 
@@ -175,7 +175,7 @@ Base path: `/settings/connectors/meshcentral` (todos `ROLE_ADMIN`).
 | **Active Directory** | `direct:sync-ad` (`ad-ldap-connector`) | Remove registros `AD` obsoletos (*prune* seguro) após coleta completa bem-sucedida (`ReconciliationService.pruneStaleSourceRecords`). |
 | **DNS** | `direct:sync-dns` (`dns-lookup-connector`) | Quando `winrmEnabled=true`, carrega os registros `A` da zona **1 única vez por sync** no DNS Manager via WinRM HTTPS e cruza em memória apenas com as máquinas do ParkPulse (`machineRepository.findAll()`). Reconcilia apenas resultados com dados reais (`hasDnsData()`). Em `NOT_FOUND`, remove o registro `DNS` e exclui máquinas órfãs sem outras fontes (`ReconciliationService.removeSourceRecord`); em `TIMEOUT`/`ERROR`, ignora sem alterar o registro existente. |
 | **GLPI** | `direct:sync-glpi` (`glpi-rest-connector`) | Remove registros `GLPI` obsoletos (*prune* seguro) após coleta bem-sucedida (`ReconciliationService.pruneStaleSourceRecords`). V1: `direct:glpi-init-session` (`glpi-init-session`), `direct:glpi-paginate` (`glpi-paginate`), `direct:glpi-fetch-computers-page` (`glpi-fetch-computers-page`), `direct:glpi-kill-session` (`glpi-kill-session`). V2: `direct:glpi-v2-token` (`glpi-v2-oauth-token`), `direct:glpi-v2-paginate` (`glpi-v2-paginate`), `direct:glpi-v2-fetch-computers-page` (`glpi-v2-fetch-computers-page`). |
-| **MeshCentral** | `direct:sync-meshcentral` (`meshcentral-websocket-connector`) | `direct:meshcentral-ws-fetch` (`meshcentral-ws-fetch`). Remove registros `MESHCENTRAL` obsoletos (*prune* seguro) após coleta bem-sucedida (`ReconciliationService.pruneStaleSourceRecords`). |
+| **MeshCentral** | `direct:sync-meshcentral` (`meshcentral-websocket-connector`) | `direct:meshcentral-ws-fetch` (`meshcentral-ws-fetch`), com suporte a TLS em URLs `wss://` (porta padrão `:443` e bean `meshCentralSslContextParameters`). Remove registros `MESHCENTRAL` obsoletos (*prune* seguro) após coleta bem-sucedida (`ReconciliationService.pruneStaleSourceRecords`). |
 
 > **Observação:** `ANTIVIRUS` existe apenas como constante no enum `SourceType`; não há conector/rota Camel implementado para ele.
 

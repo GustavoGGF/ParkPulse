@@ -67,7 +67,7 @@ public record MeshCentralProperties(
                 + "?sendToAll=false&fireWebSocketConnectionCheck=true"
                 + "&handshakeTimeout=" + connectTimeoutMs;
         if (secure) {
-            uri += "&sslContextParameters=#meshCentralSslContextParameters";
+            uri += "&clientOptions=#meshCentralSslClientOptions";
         }
         return uri;
     }

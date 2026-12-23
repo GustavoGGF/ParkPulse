@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.12] - 2026-12-23
+
+### Fixed
+- Replaced `meshCentralSslContextParameters` (`SSLContextParameters`) with `meshCentralSslClientOptions` (`io.vertx.core.http.HttpClientOptions` with `setSsl(true)`) in `MeshCentralConnectorRoute` and updated `MeshCentralProperties.toCamelWebsocketUri()` to use `clientOptions=#meshCentralSslClientOptions` for `wss://` URLs, preventing `NullPointerException: Cannot invoke "javax.net.ssl.KeyManagerFactory.getKeyManagers()" because "this.keyManagerFactory" is null` in `camel-vertx-websocket` (`VertxHelper.setupSSLOptions`).
+- Updated `MeshCentralPropertiesTest`, `MeshCentralConnectorRouteTest`, and `docs/README.md`.
+
 ## [1.6.11] - 2026-12-23
 
 ### Fixed

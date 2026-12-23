@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.camel.builder.RouteBuilder;
-import org.apache.camel.support.jsse.SSLContextParameters;
+import io.vertx.core.http.HttpClientOptions;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
@@ -55,9 +55,9 @@ public class MeshCentralConnectorRoute extends RouteBuilder implements SyncSourc
     }
 
     /** Bean TLS padrão utilizado pelo {@code camel-vertx-websocket} para conexões {@code wss://}. */
-    @Bean("meshCentralSslContextParameters")
-    SSLContextParameters meshCentralSslContextParameters() {
-        return new SSLContextParameters();
+    @Bean("meshCentralSslClientOptions")
+    HttpClientOptions meshCentralSslClientOptions() {
+        return new HttpClientOptions().setSsl(true);
     }
 
     @Override

@@ -76,6 +76,8 @@ class MeshCentralConnectorRouteTest {
         assertThat(route.sourceType()).isEqualTo(SourceType.MESHCENTRAL);
         assertThat(route.endpointUri()).isEqualTo(MeshCentralConnectorRoute.DIRECT_SYNC_MESHCENTRAL);
         assertThat(route.enabled()).isTrue();
+        assertThat(route.meshCentralSslClientOptions().isSsl()).isTrue();
+        assertThat(route.meshCentralSslClientOptions().getKeyCertOptions()).isNull();
 
         String fixtureJson = """
                 {

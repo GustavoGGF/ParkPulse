@@ -22,7 +22,8 @@ class MeshCentralPropertiesTest {
         assertThat(props.toCamelWebsocketUri())
                 .startsWith("vertx-websocket:mesh.example.local:443/control.ashx?")
                 .contains("handshakeTimeout=5000")
-                .contains("sslContextParameters=#meshCentralSslContextParameters");
+                .contains("clientOptions=#meshCentralSslClientOptions")
+                .doesNotContain("sslContextParameters");
         assertThat(props.buildMeshAuthHeader()).isNull();
     }
 
@@ -34,7 +35,8 @@ class MeshCentralPropertiesTest {
         assertThat(props.toCamelWebsocketUri())
                 .startsWith("vertx-websocket:mesh.example.local:8443/control.ashx?")
                 .contains("handshakeTimeout=4000")
-                .contains("sslContextParameters=#meshCentralSslContextParameters");
+                .contains("clientOptions=#meshCentralSslClientOptions")
+                .doesNotContain("sslContextParameters");
     }
 
     @Test
@@ -45,6 +47,7 @@ class MeshCentralPropertiesTest {
         assertThat(props.isConfigured()).isTrue();
         assertThat(props.toCamelWebsocketUri())
                 .startsWith("vertx-websocket:mesh.example.local/control.ashx?")
+                .doesNotContain("clientOptions")
                 .doesNotContain("sslContextParameters");
 
         String expectedUser = Base64.getEncoder().encodeToString("parkpulse".getBytes(StandardCharsets.UTF_8));

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-28
+
+### Changed
+- Updated `DashboardController` to inject `GlpiConnectorConfigService`, `DnsConnectorConfigService`, and `MeshCentralConnectorConfigService` and expose `hasAnyConnector` based on configured connector URLs/servers (`ldapUrl`, `baseUrl`, `server`, `url`).
+- Updated `pages/dashboard.html` so the "Conectores de Inventário" card is rendered for `ADMIN` only when `!hasAnyConnector`.
+- Updated `DashboardControllerTest` and `docs/README.md` to cover the new dashboard attribute and conditional banner behavior.
+
 ## [1.7.1] - 2026-12-28
 
 ### Changed

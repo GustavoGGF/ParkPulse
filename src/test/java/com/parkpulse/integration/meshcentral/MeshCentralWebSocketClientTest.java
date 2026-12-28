@@ -108,7 +108,7 @@ class MeshCentralWebSocketClientTest {
 
     @Test
     void shouldThrowWhenServerClosesBeforeReturningNodes() throws Exception {
-        int port = startServer(ws -> ws.close((short) 1000, "bye"));
+        int port = startServer(ws -> ws.textMessageHandler(msg -> ws.close((short) 1000, "bye")));
 
         MeshCentralProperties props = new MeshCentralProperties(
                 true, "ws://127.0.0.1:" + port + "/control.ashx", "tok-123", null, null, 2_000, 3_000);

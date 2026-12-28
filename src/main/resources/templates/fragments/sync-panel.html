@@ -3,7 +3,7 @@
 <body>
 <div id="sync-panel" th:fragment="panel"
      th:attr="hx-get=${pollingActive} ? @{/sync/history} : null,
-              hx-trigger=${pollingActive} ? 'every 5s' : null,
+              hx-trigger=${pollingActive} ? 'every 2s' : null,
               hx-swap=${pollingActive} ? 'outerHTML' : null"
      class="space-y-6">
 
@@ -19,8 +19,12 @@
     <div class="rounded-xl border border-slate-800 bg-slate-900/70">
         <div class="flex items-center justify-between border-b border-slate-800 px-5 py-4">
             <h2 class="text-sm font-semibold text-white">Histórico de Execuções (SyncRun)</h2>
-            <span th:if="${pollingActive}" class="text-xs text-emerald-400">
-                Atualização automática ativa a cada 5s...
+            <span th:if="${pollingActive}" class="inline-flex items-center gap-2 text-xs text-emerald-400">
+                <span class="relative flex h-2 w-2" aria-hidden="true">
+                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+                </span>
+                Atualização em tempo real ativa (a cada 2s)...
             </span>
         </div>
 
@@ -53,7 +57,10 @@
                                 <span th:case="'FAILED'"
                                       class="inline-flex rounded-full bg-rose-500/15 px-2.5 py-0.5 text-xs font-medium text-rose-300">FAILED</span>
                                 <span th:case="'RUNNING'"
-                                      class="inline-flex rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-medium text-sky-300">RUNNING</span>
+                                      class="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-medium text-sky-300">
+                                    <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" aria-hidden="true"></span>
+                                    RUNNING
+                                </span>
                                 <span th:case="*"
                                       class="inline-flex rounded-full bg-slate-700 px-2.5 py-0.5 text-xs font-medium text-slate-300"
                                       th:text="${run.status().name()}">OTHER</span>

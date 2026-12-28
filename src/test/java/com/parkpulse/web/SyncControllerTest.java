@@ -20,13 +20,16 @@ import com.parkpulse.domain.SyncStatus;
 import com.parkpulse.domain.UserRole;
 import com.parkpulse.integration.orchestration.SyncExecutionGuard;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
+import com.parkpulse.integration.orchestration.SyncSourceRegistry;
 import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.security.SecurityConfig;
 import com.parkpulse.service.AdConnectorConfigService;
 import com.parkpulse.service.SyncRunService;
 import com.parkpulse.service.SyncRunSummary;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.apache.camel.ProducerTemplate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,6 +56,9 @@ class SyncControllerTest {
 
     @MockitoBean
     private SyncExecutionGuard syncExecutionGuard;
+
+    @MockitoBean
+    private SyncSourceRegistry syncSourceRegistry;
 
     private ParkPulseUserDetails admin() {
         return new ParkPulseUserDetails(
@@ -133,12 +139,24 @@ class SyncControllerTest {
                 .andExpect(model().attribute("adPrimaryReady", true))
                 .andExpect(content().string(containsString("PARTIAL_FAILURE")))
                 .andExpect(content().string(containsString("LDAP timeout")))
-                .andExpect(content().string(containsString("hx-trigger=\"every 5s\"")));
+                .andExpect(content().string(containsString("hx-trigger=\"every 2s\"")));
     }
 
     @Test
     void adminTriggersAsyncSyncSuccessfully() throws Exception {
-        when(syncRunService.findRecentRuns()).thenReturn(List.of());
+        Instant now = Instant.parse("2026-12-21T10:00:00Z");
+        List<SourceType> activeSources = List.of(SourceType.AD, SourceType.GLPI);
+        Map<SourceType, Long> preCreatedRunIds = new LinkedHashMap<>();
+        preCreatedRunIds.put(SourceType.AD, 10L);
+        preCreatedRunIds.put(SourceType.GLPI, 11L);
+        SyncRunSummary adRunning = new SyncRunSummary(
+                SourceType.AD, SyncStatus.RUNNING, now, null, 0, 0, null);
+        SyncRunSummary glpiRunning = new SyncRunSummary(
+                SourceType.GLPI, SyncStatus.RUNNING, now, null, 0, 0, null);
+
+        when(syncSourceRegistry.resolveActiveSourceTypes()).thenReturn(activeSources);
+        when(syncRunService.startRuns(activeSources)).thenReturn(preCreatedRunIds);
+        when(syncRunService.findRecentRuns()).thenReturn(List.of(adRunning, glpiRunning));
 
         mockMvc.perform(post("/sync/trigger").with(user(admin())).with(csrf()))
                 .andExpect(status().isOk())
@@ -146,14 +164,28 @@ class SyncControllerTest {
                 .andExpect(model().attribute("feedbackSuccess", true))
                 .andExpect(model().attribute("pollingActive", true))
                 .andExpect(content().string(containsString("Sincronização iniciada em segundo plano")))
-                .andExpect(content().string(containsString("hx-trigger=\"every 5s\"")));
+                .andExpect(content().string(containsString("RUNNING")))
+                .andExpect(content().string(containsString("hx-trigger=\"every 2s\"")));
 
-        verify(producerTemplate).asyncSendBody(SyncOrchestratorRoute.DIRECT_SYNC_ALL, null);
+        verify(syncRunService).startRuns(activeSources);
+        verify(producerTemplate).asyncRequestBodyAndHeader(
+                SyncOrchestratorRoute.DIRECT_SYNC_ALL,
+                null,
+                SyncOrchestratorRoute.HEADER_PRECREATED_RUN_IDS,
+                preCreatedRunIds);
     }
 
     @Test
     void adminSeesErrorFeedbackWhenTriggerFails() throws Exception {
-        when(producerTemplate.asyncSendBody(SyncOrchestratorRoute.DIRECT_SYNC_ALL, null))
+        List<SourceType> activeSources = List.of(SourceType.AD);
+        Map<SourceType, Long> preCreatedRunIds = Map.of(SourceType.AD, 21L);
+        when(syncSourceRegistry.resolveActiveSourceTypes()).thenReturn(activeSources);
+        when(syncRunService.startRuns(activeSources)).thenReturn(preCreatedRunIds);
+        when(producerTemplate.asyncRequestBodyAndHeader(
+                SyncOrchestratorRoute.DIRECT_SYNC_ALL,
+                null,
+                SyncOrchestratorRoute.HEADER_PRECREATED_RUN_IDS,
+                preCreatedRunIds))
                 .thenThrow(new IllegalStateException("Camel context unavailable"));
         when(syncRunService.findRecentRuns()).thenReturn(List.of());
 
@@ -163,6 +195,8 @@ class SyncControllerTest {
                 .andExpect(model().attribute("feedbackSuccess", false))
                 .andExpect(model().attribute("pollingActive", false))
                 .andExpect(content().string(containsString("Falha ao disparar sincronização: Camel context unavailable")));
+
+        verify(syncRunService).finishRun(21L, 0, 1, "Camel context unavailable");
     }
 
     @Test
@@ -204,6 +238,6 @@ class SyncControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("fragments/sync-panel :: panel"))
                 .andExpect(model().attribute("pollingActive", true))
-                .andExpect(content().string(containsString("hx-trigger=\"every 5s\"")));
+                .andExpect(content().string(containsString("hx-trigger=\"every 2s\"")));
     }
 }

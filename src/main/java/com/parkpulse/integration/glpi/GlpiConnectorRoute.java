@@ -104,15 +104,23 @@ public class GlpiConnectorRoute extends RouteBuilder implements SyncSourceEndpoi
                 .setHeader(SyncOrchestratorRoute.HEADER_SOURCE_TYPE, constant(SourceType.GLPI))
                 .process(exchange -> {
                     exchange.setProperty(PROP_SEEN_MACHINE_IDS, ConcurrentHashMap.newKeySet());
+                    @SuppressWarnings("unchecked")
+                    java.util.Map<SourceType, Long> preCreatedRunIds = exchange.getIn()
+                            .getHeader(SyncOrchestratorRoute.HEADER_PRECREATED_RUN_IDS, java.util.Map.class);
                     Optional<GlpiProperties> settings = configService.resolveRuntimeSettings();
                     exchange.setProperty("glpiRuntimeSettings", settings.orElse(null));
                     if (settings.isPresent()) {
-                        SyncRun run = syncRunService.startRun(SourceType.GLPI);
-                        if (run != null && run.getId() != null) {
-                            exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, run.getId());
-                            exchange.setProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, run.getId());
+                        Long runId = syncRunService.resolveOrStartRunId(SourceType.GLPI, preCreatedRunIds);
+                        if (runId != null) {
+                            exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, runId);
+                            exchange.setProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, runId);
                         }
                         exchange.setProperty(SyncOrchestratorRoute.PROP_PROCESSED_COUNT, new AtomicInteger(0));
+                    } else {
+                        Long preCreatedId = preCreatedRunIds != null ? preCreatedRunIds.get(SourceType.GLPI) : null;
+                        if (preCreatedId != null) {
+                            syncRunService.finishRun(preCreatedId, 0, 0, null);
+                        }
                     }
                 })
                 .filter(exchangeProperty("glpiRuntimeSettings").isNotNull())

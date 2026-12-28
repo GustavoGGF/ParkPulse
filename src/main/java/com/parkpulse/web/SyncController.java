@@ -1,13 +1,16 @@
 package com.parkpulse.web;
 
+import com.parkpulse.domain.SourceType;
 import com.parkpulse.domain.SyncStatus;
 import com.parkpulse.integration.orchestration.SyncExecutionGuard;
 import com.parkpulse.integration.orchestration.SyncOrchestratorRoute;
+import com.parkpulse.integration.orchestration.SyncSourceRegistry;
 import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.service.AdConnectorConfigService;
 import com.parkpulse.service.SyncRunService;
 import com.parkpulse.service.SyncRunSummary;
 import java.util.List;
+import java.util.Map;
 import org.apache.camel.ProducerTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -25,16 +28,19 @@ public class SyncController {
     private final SyncRunService syncRunService;
     private final AdConnectorConfigService adConnectorConfigService;
     private final SyncExecutionGuard syncExecutionGuard;
+    private final SyncSourceRegistry syncSourceRegistry;
 
     public SyncController(
             ProducerTemplate producerTemplate,
             SyncRunService syncRunService,
             AdConnectorConfigService adConnectorConfigService,
-            SyncExecutionGuard syncExecutionGuard) {
+            SyncExecutionGuard syncExecutionGuard,
+            SyncSourceRegistry syncSourceRegistry) {
         this.producerTemplate = producerTemplate;
         this.syncRunService = syncRunService;
         this.adConnectorConfigService = adConnectorConfigService;
         this.syncExecutionGuard = syncExecutionGuard;
+        this.syncSourceRegistry = syncSourceRegistry;
     }
 
     /** Exibe a página de disparo manual e histórico recente de {@code SyncRun}. */
@@ -64,8 +70,14 @@ public class SyncController {
             success = true;
             message = "Uma sincronização já está em andamento. Aguarde a conclusão.";
         } else {
+            List<SourceType> activeSources = syncSourceRegistry.resolveActiveSourceTypes();
+            Map<SourceType, Long> preCreatedRunIds = syncRunService.startRuns(activeSources);
             try {
-                producerTemplate.asyncSendBody(SyncOrchestratorRoute.DIRECT_SYNC_ALL, null);
+                producerTemplate.asyncRequestBodyAndHeader(
+                        SyncOrchestratorRoute.DIRECT_SYNC_ALL,
+                        null,
+                        SyncOrchestratorRoute.HEADER_PRECREATED_RUN_IDS,
+                        preCreatedRunIds);
                 success = true;
                 message = "Sincronização iniciada em segundo plano. O histórico será atualizado automaticamente.";
             } catch (RuntimeException ex) {
@@ -73,6 +85,11 @@ public class SyncController {
                 String detail = ex.getMessage() != null && !ex.getMessage().isBlank()
                         ? ex.getMessage()
                         : ex.getClass().getSimpleName();
+                for (Long runId : preCreatedRunIds.values()) {
+                    if (runId != null) {
+                        syncRunService.finishRun(runId, 0, 1, detail);
+                    }
+                }
                 message = "Falha ao disparar sincronização: " + detail;
             }
         }

@@ -47,6 +47,20 @@ class SyncSourceRegistryTest {
         assertThat(registry.resolveSourceType(null)).isEmpty();
     }
 
+    @Test
+    void shouldResolveActiveSourceTypesPrioritizingAdWithoutDuplicates() {
+        SyncSourceEndpoint glpi = endpoint(SourceType.GLPI, "direct:collect-glpi", true);
+        SyncSourceEndpoint dnsDisabled = endpoint(SourceType.DNS, "direct:collect-dns", false);
+        SyncSourceEndpoint ad = endpoint(SourceType.AD, "direct:collect-ad", true);
+        SyncSourceEndpoint adDup = endpoint(SourceType.AD, "direct:collect-ad-2", true);
+        SyncSourceEndpoint nullSource = endpoint(null, "direct:collect-null", true);
+
+        var props = new SyncOrchestrationProperties(null, null, List.of());
+        var registry = new SyncSourceRegistry(List.of(glpi, dnsDisabled, ad, adDup, nullSource), props);
+
+        assertThat(registry.resolveActiveSourceTypes()).containsExactly(SourceType.AD, SourceType.GLPI);
+    }
+
     private static SyncSourceEndpoint endpoint(SourceType sourceType, String uri, boolean enabled) {
         return new SyncSourceEndpoint() {
             @Override

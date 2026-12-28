@@ -83,15 +83,22 @@ public class DnsConnectorRoute extends RouteBuilder implements SyncSourceEndpoin
                 .routeId(ROUTE_ID_DNS_SYNC)
                 .setHeader(SyncOrchestratorRoute.HEADER_SOURCE_TYPE, constant(SourceType.DNS))
                 .process(exchange -> {
+                    @SuppressWarnings("unchecked")
+                    Map<SourceType, Long> preCreatedRunIds = exchange.getIn()
+                            .getHeader(SyncOrchestratorRoute.HEADER_PRECREATED_RUN_IDS, Map.class);
                     Optional<DnsProperties> settings = configService.resolveRuntimeSettings();
                     if (settings.isEmpty()) {
+                        Long preCreatedId = preCreatedRunIds != null ? preCreatedRunIds.get(SourceType.DNS) : null;
+                        if (preCreatedId != null) {
+                            syncRunService.finishRun(preCreatedId, 0, 0, null);
+                        }
                         exchange.getIn().setBody(List.of());
                         return;
                     }
-                    SyncRun run = syncRunService.startRun(SourceType.DNS);
-                    if (run != null && run.getId() != null) {
-                        exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, run.getId());
-                        exchange.setProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, run.getId());
+                    Long runId = syncRunService.resolveOrStartRunId(SourceType.DNS, preCreatedRunIds);
+                    if (runId != null) {
+                        exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, runId);
+                        exchange.setProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, runId);
                     }
                     exchange.setProperty(SyncOrchestratorRoute.PROP_PROCESSED_COUNT, new AtomicInteger(0));
                     exchange.getIn().setBody(executeDnsSync(settings.get()));

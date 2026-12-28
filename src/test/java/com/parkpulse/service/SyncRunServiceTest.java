@@ -15,12 +15,14 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class SyncRunServiceTest {
@@ -130,5 +132,23 @@ class SyncRunServiceTest {
         when(syncRunRepository.findTop10ByOrderByStartedAtDesc()).thenReturn(List.of());
 
         assertThat(service.findRecentRuns()).isEmpty();
+    }
+
+    @Test
+    void shouldStartRunsInBatchAndReusePreCreatedRunIds() {
+        long[] nextId = {10L};
+        when(syncRunRepository.save(any(SyncRun.class))).thenAnswer(inv -> {
+            SyncRun run = inv.getArgument(0);
+            ReflectionTestUtils.setField(run, "id", nextId[0]++);
+            return run;
+        });
+
+        Map<SourceType, Long> runIds = service.startRuns(List.of(SourceType.AD, SourceType.GLPI, SourceType.AD));
+        assertThat(runIds).containsEntry(SourceType.AD, 10L).containsEntry(SourceType.GLPI, 11L).hasSize(2);
+
+        assertThat(service.resolveOrStartRunId(SourceType.AD, runIds)).isEqualTo(10L);
+        assertThat(service.resolveOrStartRunId(SourceType.DNS, runIds)).isEqualTo(12L);
+        assertThat(service.startRuns(List.of())).isEmpty();
+        assertThat(service.startRuns(null)).isEmpty();
     }
 }

@@ -28,6 +28,7 @@ public class SyncOrchestratorRoute extends RouteBuilder {
     public static final String DIRECT_SYNC_DLQ = "direct:sync-dlq";
     public static final String HEADER_SOURCE_TYPE = "ParkPulseSourceType";
     public static final String HEADER_SYNC_RUN_ID = "ParkPulseSyncRunId";
+    public static final String HEADER_PRECREATED_RUN_IDS = "ParkPulsePrecreatedSyncRunIds";
     public static final String PROP_PROCESSED_COUNT = "ParkPulseSyncProcessedCount";
     public static final String PROP_SYNC_LOCK_ACQUIRED = "ParkPulseSyncLockAcquired";
 

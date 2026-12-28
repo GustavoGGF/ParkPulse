@@ -1,13 +1,16 @@
 package com.parkpulse.integration.orchestration;
 
 import com.parkpulse.integration.config.SyncOrchestrationProperties;
+import com.parkpulse.observability.ParkPulseBusinessMetrics;
 import com.parkpulse.service.ReconciliationService;
+import java.time.Duration;
 import org.apache.camel.CamelContext;
 import org.apache.camel.builder.DeadLetterChannelBuilder;
 import org.apache.camel.builder.RouteBuilder;
 import org.apache.camel.spring.boot.CamelContextConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
@@ -31,6 +34,7 @@ public class SyncOrchestratorRoute extends RouteBuilder {
     public static final String HEADER_PRECREATED_RUN_IDS = "ParkPulsePrecreatedSyncRunIds";
     public static final String PROP_PROCESSED_COUNT = "ParkPulseSyncProcessedCount";
     public static final String PROP_SYNC_LOCK_ACQUIRED = "ParkPulseSyncLockAcquired";
+    public static final String PROP_SYNC_START_NANOS = "ParkPulseSyncStartNanos";
 
     public static final String ROUTE_ID_TIMER = "sync-timer-trigger";
     public static final String ROUTE_ID_ORCHESTRATOR = "sync-orchestrator";
@@ -45,6 +49,7 @@ public class SyncOrchestratorRoute extends RouteBuilder {
     private final ReconciliationService reconciliationService;
     private final SyncDeadLetterProcessor syncDeadLetterProcessor;
     private final SyncExecutionGuard syncExecutionGuard;
+    private final ParkPulseBusinessMetrics businessMetrics;
 
     public SyncOrchestratorRoute(
             SyncOrchestrationProperties properties,
@@ -52,11 +57,23 @@ public class SyncOrchestratorRoute extends RouteBuilder {
             ReconciliationService reconciliationService,
             SyncDeadLetterProcessor syncDeadLetterProcessor,
             SyncExecutionGuard syncExecutionGuard) {
+        this(properties, syncSourceRegistry, reconciliationService, syncDeadLetterProcessor, syncExecutionGuard, null);
+    }
+
+    @Autowired
+    public SyncOrchestratorRoute(
+            SyncOrchestrationProperties properties,
+            SyncSourceRegistry syncSourceRegistry,
+            ReconciliationService reconciliationService,
+            SyncDeadLetterProcessor syncDeadLetterProcessor,
+            SyncExecutionGuard syncExecutionGuard,
+            ParkPulseBusinessMetrics businessMetrics) {
         this.properties = properties;
         this.syncSourceRegistry = syncSourceRegistry;
         this.reconciliationService = reconciliationService;
         this.syncDeadLetterProcessor = syncDeadLetterProcessor;
         this.syncExecutionGuard = syncExecutionGuard;
+        this.businessMetrics = businessMetrics;
     }
 
     /** Registra o Dead Letter Channel como manipulador de erros padrão do CamelContext. */
@@ -103,12 +120,20 @@ public class SyncOrchestratorRoute extends RouteBuilder {
                 .routeId(ROUTE_ID_ORCHESTRATOR)
                 .onCompletion()
                     .onWhen(exchangeProperty(PROP_SYNC_LOCK_ACQUIRED).isEqualTo(true))
-                    .process(exchange -> syncExecutionGuard.release())
+                    .process(exchange -> {
+                        syncExecutionGuard.release();
+                        Long startNanos = exchange.getProperty(PROP_SYNC_START_NANOS, Long.class);
+                        if (businessMetrics != null && startNanos != null) {
+                            businessMetrics.recordSyncAllDuration(Duration.ofNanos(System.nanoTime() - startNanos));
+                        }
+                    })
                 .end()
                 .process(exchange -> {
                     boolean acquired = syncExecutionGuard.tryAcquire();
                     exchange.setProperty(PROP_SYNC_LOCK_ACQUIRED, acquired);
-                    if (!acquired) {
+                    if (acquired) {
+                        exchange.setProperty(PROP_SYNC_START_NANOS, System.nanoTime());
+                    } else {
                         log.info("Skipping direct:sync-all trigger because a synchronization is already in progress.");
                     }
                 })

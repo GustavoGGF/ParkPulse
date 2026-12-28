@@ -8,7 +8,7 @@ Documentação técnica viva **exclusivamente do que já está implementado** no
 
 ## 1. Visão Geral Técnica & Stack Atual
 
-- **Versão atual:** `1.1.1` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
+- **Versão atual:** `1.8.0` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
 - **Runtime & Frameworks:** Java 21, Spring Boot `3.5.16`, Apache Camel `4.14.9`.
 - **Banco de Dados:** PostgreSQL 16 + Spring Data JPA (`ddl-auto: validate`, `open-in-view: false`) + Flyway (`V1`–`V7`).
 - **Segurança & UI:** Spring Security + Thymeleaf + HTMX + Tailwind CSS.
@@ -278,6 +278,23 @@ Record imutável publicado pelas rotas em `direct:reconcile`:
 | `PARKPULSE_MESHCENTRAL_PASSWORD` | `parkpulse.connectors.meshcentral.password` | *(vazio)* |
 | `PARKPULSE_MESHCENTRAL_CONNECT_TIMEOUT_MS` | `parkpulse.connectors.meshcentral.connect-timeout-ms` | `5000` |
 | `PARKPULSE_MESHCENTRAL_READ_TIMEOUT_MS` | `parkpulse.connectors.meshcentral.read-timeout-ms` | `15000` |
+| `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` | `management.endpoints.web.exposure.include` | `health,info,prometheus` |
+| `PARKPULSE_PROMETHEUS_SCRAPE_TOKEN` | `parkpulse.observability.prometheus-scrape-token` | *(vazio)* |
+| `PARKPULSE_PROMETHEUS_PUBLIC` | `parkpulse.observability.prometheus-public` | `false` |
+| `PARKPULSE_METRICS_CACHE_TTL_SECONDS` | `parkpulse.observability.metrics-cache-ttl-seconds` | `30` |
+
+### Observabilidade (Prometheus & Grafana Remoto)
+
+- **Endpoints expostos:**
+  - `GET /actuator/health` — público (`show-details: when_authorized`).
+  - `GET /actuator/info` — público.
+  - `GET /actuator/prometheus` — exige `ROLE_ADMIN`, `Authorization: Bearer <PARKPULSE_PROMETHEUS_SCRAPE_TOKEN>` (`ROLE_METRICS_SCRAPER`), ou `PARKPULSE_PROMETHEUS_PUBLIC=true`.
+- **Métricas customizadas (`parkpulse_*`):**
+  - Gauges (cache TTL configurável): `parkpulse_machines_total`, `parkpulse_divergent_machines_total`, `parkpulse_machines_by_inactivity_band{band}`, `parkpulse_source_records_total{source}`, `parkpulse_divergences_total{type}`.
+  - Counters / Timers: `parkpulse_sync_runs_total{source,status}`, `parkpulse_sync_duration_seconds{source,status}`, `parkpulse_sync_all_duration_seconds`, `parkpulse_sync_dlq_total{source}`.
+- **Artefatos prontos:**
+  - `monitoring/prometheus/parkpulse-scrape.yml` — snippet de `scrape_configs` para o Prometheus remoto.
+  - `monitoring/grafana/parkpulse-dashboard.json` — dashboard JSON importável no Grafana remoto (`${DS_PROMETHEUS}`).
 
 ### Pré-requisitos DNS Manager via WinRM HTTPS (porta 5986)
 

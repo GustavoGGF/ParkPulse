@@ -17,4 +17,7 @@ public interface SourceRecordRepository extends JpaRepository<SourceRecord, Long
 
     /** Lista todos os registros coletados de uma determinada fonte. */
     List<SourceRecord> findBySourceType(SourceType sourceType);
+
+    /** Conta quantos registros foram coletados de uma determinada fonte. */
+    long countBySourceType(SourceType sourceType);
 }

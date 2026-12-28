@@ -1,0 +1,224 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "description": "Datasource Prometheus apontando para o ParkPulse",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "prometheus",
+      "name": "Prometheus",
+      "version": "1.0.0"
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 1,
+      "title": "Visao Geral do Parque",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 1 },
+      "id": 2,
+      "targets": [
+        { "expr": "parkpulse_machines_total", "legendFormat": "Maquinas", "refId": "A" }
+      ],
+      "title": "Total de Maquinas",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 1 },
+      "id": 3,
+      "targets": [
+        { "expr": "parkpulse_divergent_machines_total", "legendFormat": "Divergentes", "refId": "A" }
+      ],
+      "title": "Maquinas com Divergencia",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 1 },
+      "id": 4,
+      "targets": [
+        { "expr": "parkpulse_machines_by_inactivity_band", "legendFormat": "{{band}}", "refId": "A" }
+      ],
+      "title": "Maquinas por Faixa de Inatividade",
+      "type": "bargauge"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 6 },
+      "id": 5,
+      "targets": [
+        { "expr": "parkpulse_source_records_total", "legendFormat": "{{source}}", "refId": "A" }
+      ],
+      "title": "Registros por Fonte Externa",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 13 },
+      "id": 6,
+      "title": "Divergencias",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 14 },
+      "id": 7,
+      "targets": [
+        { "expr": "parkpulse_divergences_total", "legendFormat": "{{type}}", "refId": "A" }
+      ],
+      "title": "Evolucao de Divergencias por Tipo",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 22 },
+      "id": 8,
+      "title": "Sincronizacao e Conectores",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 23 },
+      "id": 9,
+      "targets": [
+        { "expr": "increase(parkpulse_sync_runs_total[1h])", "legendFormat": "{{source}} - {{status}}", "refId": "A" }
+      ],
+      "title": "Execucoes de Sync (1h)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 23 },
+      "id": 10,
+      "targets": [
+        { "expr": "increase(parkpulse_sync_dlq_total[1h])", "legendFormat": "{{source}}", "refId": "A" }
+      ],
+      "title": "Falhas na Dead Letter Channel (1h)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 30 },
+      "id": 11,
+      "targets": [
+        {
+          "expr": "rate(parkpulse_sync_duration_seconds_sum[5m]) / rate(parkpulse_sync_duration_seconds_count[5m])",
+          "legendFormat": "{{source}} - {{status}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Duracao Media por Conector",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 30 },
+      "id": 12,
+      "targets": [
+        {
+          "expr": "rate(parkpulse_sync_all_duration_seconds_sum[5m]) / rate(parkpulse_sync_all_duration_seconds_count[5m])",
+          "legendFormat": "direct:sync-all",
+          "refId": "A"
+        }
+      ],
+      "title": "Duracao Media do Sync Completo",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 37 },
+      "id": 13,
+      "title": "Saude da Aplicacao (JVM / HTTP / HikariCP)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 38 },
+      "id": 14,
+      "targets": [
+        { "expr": "sum(jvm_memory_used_bytes{area=\"heap\"})", "legendFormat": "Heap Usado", "refId": "A" },
+        { "expr": "sum(jvm_memory_max_bytes{area=\"heap\"})", "legendFormat": "Heap Max", "refId": "B" }
+      ],
+      "title": "JVM Heap Memory",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 38 },
+      "id": 15,
+      "targets": [
+        { "expr": "sum by (status) (rate(http_server_requests_seconds_count[5m]))", "legendFormat": "HTTP {{status}}", "refId": "A" }
+      ],
+      "title": "Throughput HTTP por Status",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 38 },
+      "id": 16,
+      "targets": [
+        { "expr": "hikaricp_connections_active", "legendFormat": "Ativas", "refId": "A" },
+        { "expr": "hikaricp_connections_pending", "legendFormat": "Pendentes", "refId": "B" }
+      ],
+      "title": "Pool de Conexoes PostgreSQL (HikariCP)",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["parkpulse", "observability", "prometheus"],
+  "templating": {
+    "list": [
+      {
+        "name": "DS_PROMETHEUS",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": { "selected": false, "text": "Prometheus", "value": "Prometheus" }
+      }
+    ]
+  },
+  "time": { "from": "now-6h", "to": "now" },
+  "timezone": "browser",
+  "title": "ParkPulse - Observabilidade",
+  "uid": "parkpulse-observability",
+  "version": 1
+}

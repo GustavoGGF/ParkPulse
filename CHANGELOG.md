@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-28
+
+### Added
+- Added Spring Boot Actuator and Micrometer Prometheus registry (`spring-boot-starter-actuator`, `micrometer-registry-prometheus`) exposing `/actuator/health`, `/actuator/info`, and `/actuator/prometheus` (#49).
+- Added `ObservabilityProperties` and `PrometheusScrapeAuthFilter` supporting Bearer Token authentication (`PARKPULSE_PROMETHEUS_SCRAPE_TOKEN`) with constant-time comparison, `ROLE_ADMIN` fallback, or optional `PARKPULSE_PROMETHEUS_PUBLIC=true` (#49).
+- Added `ParkPulseMetricsSnapshot` and `ParkPulseBusinessMetrics` with cached gauges (TTL via `PARKPULSE_METRICS_CACHE_TTL_SECONDS`, default `30s`) for machines, inactivity bands, source records, and divergences, plus sync run/duration/DLQ counters and timers (#49).
+- Added `SourceRecordRepository.countBySourceType(SourceType)` and instrumented `SyncRunService`, `SyncOrchestratorRoute`, and `SyncDeadLetterProcessor` (#49).
+- Added remote observability artifacts: `monitoring/prometheus/parkpulse-scrape.yml` and importable Grafana dashboard `monitoring/grafana/parkpulse-dashboard.json` (#49).
+- Added `ParkPulseBusinessMetricsTest` and `PrometheusScrapeAuthFilterTest`, and updated `README.md` and `docs/README.md` (#49).
+
+### Changed
+- Updated `SecurityConfig` (with `@EnableConfigurationProperties(ObservabilityProperties.class)`) and `ForcePasswordChangeFilter` to allow Actuator health/info and avoid redirecting scraper requests (#49).
+- Updated version references in `pom.xml`, `README.md`, and `docs/README.md` to `1.8.0`.
+
 ## [1.7.2] - 2026-12-28
 
 ### Changed

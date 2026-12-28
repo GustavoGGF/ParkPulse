@@ -37,6 +37,7 @@ public class ForcePasswordChangeFilter extends OncePerRequestFilter {
                 || "/error".equals(uri)
                 || uri.startsWith("/css/")
                 || uri.startsWith("/js/")
-                || uri.startsWith("/images/");
+                || uri.startsWith("/images/")
+                || uri.startsWith("/actuator/");
     }
 }

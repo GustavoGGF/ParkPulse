@@ -3,12 +3,14 @@ package com.parkpulse.integration.orchestration;
 import com.parkpulse.domain.SourceType;
 import com.parkpulse.domain.SyncRun;
 import com.parkpulse.integration.model.AssetSnapshot;
+import com.parkpulse.observability.ParkPulseBusinessMetrics;
 import com.parkpulse.service.SyncRunService;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.camel.Exchange;
 import org.apache.camel.Processor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -21,10 +23,20 @@ public class SyncDeadLetterProcessor implements Processor {
 
     private final SyncRunService syncRunService;
     private final SyncSourceRegistry syncSourceRegistry;
+    private final ParkPulseBusinessMetrics businessMetrics;
 
     public SyncDeadLetterProcessor(SyncRunService syncRunService, SyncSourceRegistry syncSourceRegistry) {
+        this(syncRunService, syncSourceRegistry, null);
+    }
+
+    @Autowired
+    public SyncDeadLetterProcessor(
+            SyncRunService syncRunService,
+            SyncSourceRegistry syncSourceRegistry,
+            ParkPulseBusinessMetrics businessMetrics) {
         this.syncRunService = syncRunService;
         this.syncSourceRegistry = syncSourceRegistry;
+        this.businessMetrics = businessMetrics;
     }
 
     /** Extrai a exceção e a fonte da falha no Exchange e persiste um {@link SyncRun} com erro. */
@@ -35,6 +47,9 @@ public class SyncDeadLetterProcessor implements Processor {
         String errorSummary = resolveErrorSummary(cause);
 
         log.error("Sync failure routed to DLQ for source {}: {}", sourceType, errorSummary, cause);
+        if (businessMetrics != null) {
+            businessMetrics.recordDlqFailure(sourceType);
+        }
 
         Long existingRunId = exchange.getIn().getHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, Long.class);
         if (existingRunId == null) {

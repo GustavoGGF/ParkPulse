@@ -1,5 +1,7 @@
 package com.parkpulse.security;
 
+import com.parkpulse.config.ObservabilityProperties;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -12,6 +14,7 @@ import org.springframework.security.web.savedrequest.RequestCache;
 
 /** Configuração principal de autenticação, autorização e troca obrigatória de senha. */
 @Configuration
+@EnableConfigurationProperties(ObservabilityProperties.class)
 public class SecurityConfig {
 
     /** Define o encoder BCrypt para armazenamento seguro de senhas. */
@@ -40,13 +43,21 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             RequestCache requestCache,
-            SafeLoginSuccessHandler safeLoginSuccessHandler) throws Exception {
+            SafeLoginSuccessHandler safeLoginSuccessHandler,
+            ObservabilityProperties observabilityProperties) throws Exception {
         return http
                 .requestCache(cache -> cache.requestCache(requestCache))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/error", "/css/**", "/js/**", "/images/**").permitAll()
-                        .requestMatchers("/settings/**", "/sync/**").hasRole("ADMIN")
-                        .anyRequest().authenticated())
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers("/login", "/error", "/css/**", "/js/**", "/images/**").permitAll();
+                    auth.requestMatchers("/actuator/health", "/actuator/info").permitAll();
+                    if (observabilityProperties.prometheusPublic()) {
+                        auth.requestMatchers("/actuator/prometheus").permitAll();
+                    } else {
+                        auth.requestMatchers("/actuator/prometheus").hasAnyRole("ADMIN", "METRICS_SCRAPER");
+                    }
+                    auth.requestMatchers("/settings/**", "/sync/**").hasRole("ADMIN");
+                    auth.anyRequest().authenticated();
+                })
                 .formLogin(login -> login
                         .loginPage("/login")
                         .successHandler(safeLoginSuccessHandler)
@@ -55,6 +66,9 @@ public class SecurityConfig {
                         .logoutUrl("/logout")
                         .logoutSuccessUrl("/login?logout")
                         .permitAll())
+                .addFilterBefore(
+                        new PrometheusScrapeAuthFilter(observabilityProperties),
+                        UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(new ForcePasswordChangeFilter(), UsernamePasswordAuthenticationFilter.class)
                 .build();
     }

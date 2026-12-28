@@ -6,7 +6,7 @@
 
 Plataforma de reconciliação de inventário de ativos de TI que cruza dados de **Active Directory**, **GLPI**, **DNS** e **MeshCentral** para revelar máquinas órfãs, registros desatualizados, lacunas de cobertura e dispositivos inativos — tudo em um único painel.
 
-![Versão](https://img.shields.io/badge/versão-1.1.1-0f766e?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-1.8.0-0f766e?style=for-the-badge)
 ![Java 21](https://img.shields.io/badge/Java-21-ed8b00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5.16-6db33f?style=for-the-badge&logo=springboot&logoColor=white)
 ![Apache Camel 4.14](https://img.shields.io/badge/Apache%20Camel-4.14.9-f26522?style=for-the-badge)
@@ -108,7 +108,16 @@ A aplicação ficará disponível em **`http://localhost:8086`**.
 - **Credenciais:** use o formato `DOMINIO\usuario` (ou `usuario@dominio`) com permissão em **Remote Management Users** (WinRM) e **DnsAdmins** (leitura DNS) no DC.
 - **Certificado autoassinado / CA interna:** a biblioteca `winrm4j`/CXF valida o HTTPS contra o truststore da JVM. Basta salvar o arquivo `.crt` (ou `.pem`) do servidor/CA em `./certs/`, descomentar o volume `- ./certs:/app/certs:ro` no `docker-compose.yml` e reiniciar o container — o `docker-entrypoint.sh` importa automaticamente os certificados ao iniciar.
 
-### 4. Desenvolvimento e Testes (Maven)
+### 4. Observabilidade (Prometheus + Grafana Remoto)
+
+O ParkPulse expõe métricas de infraestrutura (JVM, HTTP, HikariCP) e de negócio via Spring Boot Actuator + Micrometer:
+
+- **`/actuator/health`** e **`/actuator/info`**: públicos para healthchecks (`show-details: when_authorized`).
+- **`/actuator/prometheus`**: protegido por **Bearer Token** (`PARKPULSE_PROMETHEUS_SCRAPE_TOKEN`) ou perfil `ADMIN` (ou liberado em rede privada isolada via `PARKPULSE_PROMETHEUS_PUBLIC=true`).
+- **Prometheus remoto:** adicione o job de [`monitoring/prometheus/parkpulse-scrape.yml`](monitoring/prometheus/parkpulse-scrape.yml) ao `prometheus.yml` do servidor remoto.
+- **Grafana remoto:** importe [`monitoring/grafana/parkpulse-dashboard.json`](monitoring/grafana/parkpulse-dashboard.json) selecionando o datasource Prometheus.
+
+### 5. Desenvolvimento e Testes (Maven)
 
 ```bash
 # Executar suíte de testes

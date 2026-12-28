@@ -80,7 +80,7 @@ Executado após `UsernamePasswordAuthenticationFilter`. Quando o usuário autent
 
 | Método | URL | Acesso | O que faz | O que enviar | O que retorna |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/` | Autenticado | Exibe o painel inicial com KPIs consolidados (`DashboardSummary`). | — | `pages/dashboard` (`username`, `role`, `activeNav="dashboard"`, `summary`, `appVersion`). |
+| `GET` | `/` | Autenticado | Exibe o painel inicial com KPIs consolidados (`DashboardSummary`). O card **Conectores de Inventário** só é exibido para `ADMIN` quando `!hasAnyConnector`. | — | `pages/dashboard` (`username`, `role`, `activeNav="dashboard"`, `summary`, `appVersion`, `adPrimaryReady`, `hasAnyConnector`). |
 
 ### 3.3 Divergências (`DivergenceController`)
 

@@ -17,6 +17,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -66,7 +67,11 @@ class SettingsControllerTest {
                 .andExpect(view().name("pages/settings-connectors"))
                 .andExpect(content().string(containsString("Active Directory (LDAP)")))
                 .andExpect(content().string(containsString("Ativo")))
-                .andExpect(content().string(containsString("/settings/connectors/ad")));
+                .andExpect(content().string(containsString("/settings/connectors/ad")))
+                .andExpect(content().string(not(containsString("Antivírus"))))
+                .andExpect(content().string(not(containsString("Em breve"))))
+                .andExpect(content().string(not(containsString("Inatividade"))))
+                .andExpect(content().string(not(containsString("Usuários"))));
     }
 
     @Test

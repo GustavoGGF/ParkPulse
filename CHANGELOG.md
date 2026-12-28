@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-28
+
+### Changed
+- Removed the "Antivírus" ("Em breve") placeholder card from `pages/settings-connectors.html` (#67).
+- Removed the "Em breve" placeholder items (`Sincronização`, `Inatividade`, `Usuários`) from `fragments/settings-sidebar.html`, keeping only `Conectores` (#67).
+- Updated `SettingsControllerTest` to assert that removed placeholders are not rendered on `/settings/connectors`.
+
 ## [1.7.0] - 2026-12-28
 
 ### Added

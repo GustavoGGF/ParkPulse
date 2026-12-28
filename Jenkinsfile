@@ -311,7 +311,7 @@ pipeline {
                         fi
                     done
 
-                    docker service update --image parkpulse-nginx:latest parkpulse_nginx || true
+                    docker service update --force --image parkpulse-nginx:latest parkpulse_nginx || true
 
                     BLUE_REPLICAS=$(docker service inspect --format '{{.Spec.Mode.Replicated.Replicas}}' parkpulse_app-blue)
                     if [ "${BLUE_REPLICAS}" -ge 1 ]; then
@@ -361,7 +361,7 @@ pipeline {
                     docker exec "${NGINX_CID}" sh -c 'printf "set \\$parkpulse_upstream http://app-%s:8080;\n" "$1" > /etc/nginx/conf.d/upstream.inc && nginx -t && nginx -s reload' _ "${TARGET_COLOR}"
 
                     echo "Smoke-testing Nginx /actuator/health..."
-                    docker exec "${NGINX_CID}" sh -c "wget -qO- http://127.0.0.1/actuator/health | grep -q '\"status\":\"UP\"'"
+                    docker exec "${NGINX_CID}" wget -qO- http://127.0.0.1/actuator/health | grep -q '"status":"UP"'
 
                     echo "Scaling down old service ${OLD_SVC} to 0..."
                     docker service scale "${OLD_SVC}=0"

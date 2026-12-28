@@ -45,7 +45,7 @@
       "gridPos": { "h": 5, "w": 6, "x": 0, "y": 1 },
       "id": 2,
       "targets": [
-        { "expr": "parkpulse_machines_total", "legendFormat": "Maquinas", "refId": "A" }
+        { "expr": "parkpulse_machines", "legendFormat": "Maquinas", "refId": "A" }
       ],
       "title": "Total de Maquinas",
       "type": "stat"
@@ -56,7 +56,7 @@
       "gridPos": { "h": 5, "w": 6, "x": 6, "y": 1 },
       "id": 3,
       "targets": [
-        { "expr": "parkpulse_divergent_machines_total", "legendFormat": "Divergentes", "refId": "A" }
+        { "expr": "parkpulse_divergent_machines", "legendFormat": "Divergentes", "refId": "A" }
       ],
       "title": "Maquinas com Divergencia",
       "type": "stat"
@@ -78,7 +78,7 @@
       "gridPos": { "h": 7, "w": 24, "x": 0, "y": 6 },
       "id": 5,
       "targets": [
-        { "expr": "parkpulse_source_records_total", "legendFormat": "{{source}}", "refId": "A" }
+        { "expr": "parkpulse_source_records", "legendFormat": "{{source}}", "refId": "A" }
       ],
       "title": "Registros por Fonte Externa",
       "type": "timeseries"
@@ -96,7 +96,7 @@
       "gridPos": { "h": 8, "w": 24, "x": 0, "y": 14 },
       "id": 7,
       "targets": [
-        { "expr": "parkpulse_divergences_total", "legendFormat": "{{type}}", "refId": "A" }
+        { "expr": "parkpulse_divergences", "legendFormat": "{{type}}", "refId": "A" }
       ],
       "title": "Evolucao de Divergencias por Tipo",
       "type": "timeseries"

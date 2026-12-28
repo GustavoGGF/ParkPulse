@@ -31,6 +31,7 @@ services:
       PARKPULSE_SYNC_SCHEDULE_ENABLED: "true"
       PARKPULSE_SYNC_SCHEDULE_PERIOD_MS: "900000"
       PARKPULSE_SYNC_SCHEDULE_DELAY_MS: "10000"
+      PARKPULSE_PROMETHEUS_SCRAPE_TOKEN: "${PARKPULSE_PROMETHEUS_SCRAPE_TOKEN:-}"
     # Opcional: para certificados autoassinados ou CA interna no WinRM HTTPS (porta 5986),
     # coloque os arquivos .crt/.pem em ./certs e descomente o volume abaixo.
     # volumes:

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: html(pageTitle='Configurações SSL / TLS', content=~{::main})}">
+<body>
+<main class="min-h-screen">
+    <header th:replace="~{fragments/navbar :: header('settings', ${username}, ${role})}"></header>
+
+    <div class="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10 lg:flex-row">
+        <aside th:replace="~{fragments/settings-sidebar :: sidebar('tls')}"></aside>
+
+        <section class="min-w-0 flex-1 space-y-6">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight text-white">SSL / TLS (HTTPS)</h1>
+                    <p class="mt-1 text-sm text-slate-400">
+                        Importe o certificado PEM e a chave privada para habilitar acesso HTTPS no proxy reverso Nginx.
+                    </p>
+                </div>
+                <span th:if="${tlsForm.enabled}"
+                      class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-300">
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                    HTTPS Ativo
+                </span>
+                <span th:unless="${tlsForm.enabled}"
+                      class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1 text-xs font-medium text-slate-300">
+                    <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
+                    Somente HTTP
+                </span>
+            </div>
+
+            <div th:if="${saved}"
+                 class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+                Configurações de SSL/TLS salvas e exportadas para o Nginx. A recarga automática ocorre em alguns segundos.
+            </div>
+            <div th:if="${removed}"
+                 class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+                Certificado removido e HTTPS desabilitado.
+            </div>
+            <div th:if="${errorMessage}"
+                 class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+                 th:text="${errorMessage}">
+                Erro ao validar certificado.
+            </div>
+
+            <div th:if="${tlsForm.hasCertificate}"
+                 class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-sm font-semibold text-white">Certificado Importado</h2>
+                    <span th:if="${tlsForm.expired}"
+                          class="rounded-full border border-rose-500/30 bg-rose-500/15 px-2.5 py-0.5 text-xs font-medium text-rose-300">
+                        Expirado
+                    </span>
+                    <span th:unless="${tlsForm.expired}"
+                          class="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+                        Válido
+                    </span>
+                </div>
+                <dl class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                    <div>
+                        <dt class="text-xs text-slate-400">Subject</dt>
+                        <dd class="mt-0.5 break-all font-mono text-xs text-slate-200" th:text="${tlsForm.subjectCn}">—</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-400">Emissor (Issuer)</dt>
+                        <dd class="mt-0.5 break-all font-mono text-xs text-slate-200" th:text="${tlsForm.issuerCn}">—</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-400">Válido a partir de</dt>
+                        <dd class="mt-0.5 text-xs text-slate-200"
+                            th:text="${tlsForm.notBefore != null ? #temporals.format(tlsForm.notBefore, 'dd/MM/yyyy HH:mm') : '—'}">—</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-400">Expira em</dt>
+                        <dd class="mt-0.5 text-xs text-slate-200"
+                            th:text="${tlsForm.notAfter != null ? #temporals.format(tlsForm.notAfter, 'dd/MM/yyyy HH:mm') : '—'}">—</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <form th:action="@{/settings/tls}" th:object="${tlsForm}" method="post" enctype="multipart/form-data"
+                  class="space-y-6 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <label class="flex items-start gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4 cursor-pointer">
+                        <input type="checkbox" th:field="*{enabled}"
+                               class="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500"/>
+                        <span>
+                            <span class="block text-sm font-medium text-white">Habilitar HTTPS / TLS</span>
+                            <span class="block text-xs text-slate-400">Ativa a porta 443 no Nginx com o certificado importado.</span>
+                        </span>
+                    </label>
+
+                    <label class="flex items-start gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4 cursor-pointer">
+                        <input type="checkbox" th:field="*{redirectHttp}"
+                               class="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500"/>
+                        <span>
+                            <span class="block text-sm font-medium text-white">Redirecionar HTTP → HTTPS</span>
+                            <span class="block text-xs text-slate-400">Mantém healthchecks em HTTP e redireciona o restante com 301.</span>
+                        </span>
+                    </label>
+                </div>
+
+                <div class="max-w-xs">
+                    <label for="httpsPublicPort" class="block text-sm font-medium text-slate-200">
+                        Porta pública HTTPS
+                    </label>
+                    <input id="httpsPublicPort" type="number" min="1" max="65535" th:field="*{httpsPublicPort}"
+                           class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+                    <p th:if="${#fields.hasErrors('httpsPublicPort')}" th:errors="*{httpsPublicPort}"
+                       class="mt-1 text-xs text-rose-400"></p>
+                    <p class="mt-1 text-xs text-slate-500">Usada no redirecionamento HTTP → HTTPS (padrão 8443; omitida se 443).</p>
+                </div>
+
+                <div class="space-y-2 border-t border-slate-800 pt-5">
+                    <label for="certificateFile" class="block text-sm font-medium text-slate-200">
+                        Certificado Público (`.crt` / `.pem`)
+                    </label>
+                    <input id="certificateFile" name="certificateFile" type="file" accept=".crt,.pem,.cer"
+                           class="block w-full text-sm text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-2 file:text-xs file:font-medium file:text-slate-100 hover:file:bg-slate-700"/>
+                    <textarea id="certificatePem" th:field="*{certificatePem}" rows="4"
+                              placeholder="Ou cole aqui o conteúdo -----BEGIN CERTIFICATE----- ..."
+                              class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-200 placeholder-slate-600 focus:border-emerald-500 focus:outline-none"></textarea>
+                    <p th:if="${tlsForm.hasCertificate}" class="text-xs text-slate-500">
+                        Deixe em branco para manter o certificado atualmente salvo.
+                    </p>
+                </div>
+
+                <div class="space-y-2 border-t border-slate-800 pt-5">
+                    <label for="privateKeyFile" class="block text-sm font-medium text-slate-200">
+                        Chave Privada (`.key` / `.pem`)
+                    </label>
+                    <input id="privateKeyFile" name="privateKeyFile" type="file" accept=".key,.pem"
+                           class="block w-full text-sm text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-2 file:text-xs file:font-medium file:text-slate-100 hover:file:bg-slate-700"/>
+                    <textarea id="privateKeyPem" th:field="*{privateKeyPem}" rows="4"
+                              placeholder="Ou cole aqui o conteúdo -----BEGIN PRIVATE KEY----- ..."
+                              class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-200 placeholder-slate-600 focus:border-emerald-500 focus:outline-none"></textarea>
+                    <p th:if="${tlsForm.hasPrivateKey}" class="text-xs text-emerald-400/90">
+                        Uma chave privada criptografada já está salva. Deixe em branco para mantê-la.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-800 pt-5">
+                    <button type="submit"
+                            class="rounded-lg bg-emerald-500 px-5 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400">
+                        Salvar configuração TLS
+                    </button>
+                </div>
+            </form>
+
+            <div th:if="${tlsForm.hasCertificate or tlsForm.hasPrivateKey}"
+                 class="flex items-center justify-between rounded-2xl border border-rose-500/20 bg-rose-500/5 px-6 py-4">
+                <div>
+                    <h3 class="text-sm font-medium text-rose-200">Remover certificado</h3>
+                    <p class="text-xs text-slate-400">Exclui o certificado e a chave salvos e desabilita o HTTPS.</p>
+                </div>
+                <form th:action="@{/settings/tls/remove}" method="post">
+                    <button type="submit"
+                            class="rounded-lg border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25">
+                        Remover certificado
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

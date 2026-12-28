@@ -14,3 +14,6 @@ sbom.cdx.json
 .scannerwork/
 deploy-portainer.sh
 __pycache__
+
+# Local TLS certificates
+certs/

@@ -10,7 +10,9 @@ WORKDIR /app
 RUN addgroup -S parkpulse && adduser -S parkpulse -G parkpulse
 COPY --from=build /workspace/target/*.jar app.jar
 COPY docker-entrypoint.sh /app/docker-entrypoint.sh
-RUN chmod +x /app/docker-entrypoint.sh
+RUN chmod +x /app/docker-entrypoint.sh \
+    && mkdir -p /etc/parkpulse/tls \
+    && chown parkpulse:parkpulse /etc/parkpulse/tls
 USER parkpulse
 EXPOSE 8080
 ENTRYPOINT ["/app/docker-entrypoint.sh"]

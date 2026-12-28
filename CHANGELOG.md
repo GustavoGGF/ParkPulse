@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.2] - 2026-12-28
+
+### Fixed
+- Pre-created `/etc/parkpulse/tls` owned by `parkpulse:parkpulse` in `Dockerfile` so Docker initializes the shared `parkpulse-tls` volume with write permissions for the non-root app user.
+- Hardened `TlsConfigService.syncOnStartup()` to log and swallow export failures instead of aborting application startup, with unit test coverage in `TlsConfigServiceTest`.
+- Updated version references in `pom.xml`, `README.md`, and `docs/README.md` to `1.10.2`.
+
 ## [1.10.1] - 2026-12-28
 
 ### Added

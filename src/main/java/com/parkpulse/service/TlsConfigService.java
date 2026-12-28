@@ -149,7 +149,13 @@ public class TlsConfigService {
         if (exportDir.isEmpty()) {
             return;
         }
-        repository.findById(TlsConfig.SINGLETON_ID).ifPresent(this::exportToVolume);
+        repository.findById(TlsConfig.SINGLETON_ID).ifPresent(entity -> {
+            try {
+                exportToVolume(entity);
+            } catch (RuntimeException ex) {
+                log.error("Failed to synchronize TLS configuration on startup: {}", ex.getMessage(), ex);
+            }
+        });
     }
 
     /** Exporta {@code tls.env} e, quando ativo, {@code tls.crt} e {@code tls.key} para o diretório configurado. */

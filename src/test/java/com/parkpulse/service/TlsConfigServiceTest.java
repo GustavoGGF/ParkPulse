@@ -181,4 +181,19 @@ class TlsConfigServiceTest {
         TlsConfigService localOnly = new TlsConfigService(repository, cipherService, clock, "   ");
         assertThat(localOnly.isExportConfigured()).isFalse();
     }
+
+    @Test
+    void syncOnStartupLogsAndSwallowsExportFailure() throws IOException {
+        Path blockingFile = tempDir.resolve("not-a-dir");
+        Files.writeString(blockingFile, "block");
+        TlsConfigService failingService =
+                new TlsConfigService(repository, cipherService, clock, blockingFile.toString());
+
+        TlsConfig existing = new TlsConfig();
+        existing.setId(TlsConfig.SINGLETON_ID);
+        existing.setEnabled(false);
+        when(repository.findById(TlsConfig.SINGLETON_ID)).thenReturn(Optional.of(existing));
+
+        failingService.syncOnStartup();
+    }
 }

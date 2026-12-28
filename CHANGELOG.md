@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-28
+
+### Added
+- Added Nginx reverse proxy (`infra/nginx/Dockerfile`, `infra/nginx/nginx.conf`, `infra/nginx/upstream.inc`) with Docker Swarm DNS resolver (`127.0.0.11`), `/nginx-health` endpoint, and `X-Forwarded-*` headers (#56).
+
+### Changed
+- Changed `docker-compose.yml` to Blue/Green topology (`app-blue`, `app-green`, `nginx`) with `/actuator/health` healthcheck and removed fixed `container_name`/direct port mapping from backend services (#56).
+- Changed `src/main/resources/application.yml` to enable `server.forward-headers-strategy: framework` (#56).
+- Changed `Jenkinsfile` to build `parkpulse-nginx` and automate zero-downtime Blue/Green deployment in Docker Swarm with healthcheck verification, automatic rollback on failure, graceful `nginx -s reload`, and smoke test (#56).
+- Updated version references in `pom.xml`, `README.md`, and `docs/README.md` to `1.9.0`.
+
 ## [1.8.0] - 2026-12-28
 
 ### Added

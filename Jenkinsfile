@@ -290,6 +290,7 @@ pipeline {
                 sh '''
                     set -eu
                     docker build -t parkpulse:latest -t "parkpulse:${BUILD_NUMBER}" .
+                    docker build -t parkpulse-nginx:latest -t "parkpulse-nginx:${BUILD_NUMBER}" -f infra/nginx/Dockerfile infra/nginx
                 '''
             }
         }
@@ -302,7 +303,69 @@ pipeline {
             steps {
                 sh '''
                     set -eu
-                    docker service update --force --image parkpulse:latest parkpulse_app
+
+                    for svc in parkpulse_nginx parkpulse_app-blue parkpulse_app-green; do
+                        if ! docker service inspect "${svc}" >/dev/null 2>&1; then
+                            echo "ERROR: Service '${svc}' not found in Docker Swarm. Update the 'parkpulse' stack in Portainer with the new docker-compose.yml first."
+                            exit 1
+                        fi
+                    done
+
+                    docker service update --image parkpulse-nginx:latest parkpulse_nginx || true
+
+                    BLUE_REPLICAS=$(docker service inspect --format '{{.Spec.Mode.Replicated.Replicas}}' parkpulse_app-blue)
+                    if [ "${BLUE_REPLICAS}" -ge 1 ]; then
+                        OLD_COLOR="blue"
+                        TARGET_COLOR="green"
+                    else
+                        OLD_COLOR="green"
+                        TARGET_COLOR="blue"
+                    fi
+
+                    TARGET_SVC="parkpulse_app-${TARGET_COLOR}"
+                    OLD_SVC="parkpulse_app-${OLD_COLOR}"
+                    echo "Blue/Green deploy: active=${OLD_COLOR} -> target=${TARGET_COLOR}"
+
+                    docker service update --force --image parkpulse:latest --replicas 1 "${TARGET_SVC}"
+
+                    echo "Waiting up to 120s for ${TARGET_SVC} to become healthy..."
+                    HEALTHY=0
+                    for i in $(seq 1 24); do
+                        CID=$(docker ps -q --filter "label=com.docker.swarm.service.name=${TARGET_SVC}" --filter "status=running" | head -n 1 || true)
+                        if [ -n "${CID}" ]; then
+                            STATUS=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "${CID}" 2>/dev/null || echo "unknown")
+                            echo "[${i}/24] ${TARGET_SVC} (${CID}) health=${STATUS}"
+                            if [ "${STATUS}" = "healthy" ]; then
+                                HEALTHY=1
+                                break
+                            fi
+                        else
+                            echo "[${i}/24] ${TARGET_SVC} container not running yet..."
+                        fi
+                        sleep 5
+                    done
+
+                    if [ "${HEALTHY}" -ne 1 ]; then
+                        echo "ERROR: ${TARGET_SVC} failed to become healthy within 120s. Rolling back target to 0 replicas without touching Nginx."
+                        docker service scale "${TARGET_SVC}=0" || true
+                        exit 1
+                    fi
+
+                    NGINX_CID=$(docker ps -q --filter "label=com.docker.swarm.service.name=parkpulse_nginx" --filter "status=running" | head -n 1 || true)
+                    if [ -z "${NGINX_CID}" ]; then
+                        echo "ERROR: Running container for parkpulse_nginx not found."
+                        exit 1
+                    fi
+
+                    echo "Switching Nginx upstream to http://app-${TARGET_COLOR}:8080..."
+                    docker exec "${NGINX_CID}" sh -c "printf 'set \$parkpulse_upstream http://app-${TARGET_COLOR}:8080;\n' > /etc/nginx/conf.d/upstream.inc && nginx -t && nginx -s reload"
+
+                    echo "Smoke-testing Nginx /actuator/health..."
+                    docker exec "${NGINX_CID}" sh -c "wget -qO- http://127.0.0.1/actuator/health | grep -q '\"status\":\"UP\"'"
+
+                    echo "Scaling down old service ${OLD_SVC} to 0..."
+                    docker service scale "${OLD_SVC}=0"
+
                     docker system prune -f || true
                 '''
             }

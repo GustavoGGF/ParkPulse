@@ -1,3 +1,32 @@
+x-app-common: &app-common
+  image: parkpulse:latest
+  depends_on:
+    - postgres
+  environment:
+    SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-parkpulse}
+    SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-parkpulse}
+    SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-parkpulse}
+    PARKPULSE_ADMIN_USERNAME: ${PARKPULSE_ADMIN_USERNAME:-admin}
+    PARKPULSE_ADMIN_INITIAL_PASSWORD: ${PARKPULSE_ADMIN_INITIAL_PASSWORD:-admin}
+    PARKPULSE_SYNC_SCHEDULE_ENABLED: "true"
+    PARKPULSE_SYNC_SCHEDULE_PERIOD_MS: "900000"
+    PARKPULSE_SYNC_SCHEDULE_DELAY_MS: "10000"
+    PARKPULSE_PROMETHEUS_SCRAPE_TOKEN: "${PARKPULSE_PROMETHEUS_SCRAPE_TOKEN:-}"
+  # Opcional: para certificados autoassinados ou CA interna no WinRM HTTPS (porta 5986),
+  # coloque os arquivos .crt/.pem em ./certs e descomente o volume abaixo.
+  # volumes:
+  #   - ./certs:/app/certs:ro
+  # Opcional: se o container não resolver o FQDN do DC pelo DNS interno, descomente abaixo.
+  # extra_hosts:
+  #   - "dc01.empresa.local:10.0.0.10"
+  healthcheck:
+    test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+    start_period: 30s
+  restart: unless-stopped
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -15,30 +44,29 @@ services:
       retries: 10
     restart: unless-stopped
 
-  app:
-    image: parkpulse:latest
-    container_name: parkpulse-app
+  app-blue:
+    <<: *app-common
+    deploy:
+      replicas: 1
+
+  app-green:
+    <<: *app-common
+    deploy:
+      replicas: 0
+
+  nginx:
+    image: parkpulse-nginx:latest
     depends_on:
-      - postgres
+      - app-blue
     ports:
-      - "8086:8080"
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-parkpulse}
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-parkpulse}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-parkpulse}
-      PARKPULSE_ADMIN_USERNAME: ${PARKPULSE_ADMIN_USERNAME:-admin}
-      PARKPULSE_ADMIN_INITIAL_PASSWORD: ${PARKPULSE_ADMIN_INITIAL_PASSWORD:-admin}
-      PARKPULSE_SYNC_SCHEDULE_ENABLED: "true"
-      PARKPULSE_SYNC_SCHEDULE_PERIOD_MS: "900000"
-      PARKPULSE_SYNC_SCHEDULE_DELAY_MS: "10000"
-      PARKPULSE_PROMETHEUS_SCRAPE_TOKEN: "${PARKPULSE_PROMETHEUS_SCRAPE_TOKEN:-}"
-    # Opcional: para certificados autoassinados ou CA interna no WinRM HTTPS (porta 5986),
-    # coloque os arquivos .crt/.pem em ./certs e descomente o volume abaixo.
-    # volumes:
-    #   - ./certs:/app/certs:ro
-    # Opcional: se o container não resolver o FQDN do DC pelo DNS interno, descomente abaixo.
-    # extra_hosts:
-    #   - "dc01.empresa.local:10.0.0.10"
+      - "8086:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/nginx-health | grep -q 'ok'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      replicas: 1
     restart: unless-stopped
 
 volumes:

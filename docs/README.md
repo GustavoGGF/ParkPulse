@@ -8,7 +8,7 @@ Documentação técnica viva **exclusivamente do que já está implementado** no
 
 ## 1. Visão Geral Técnica & Stack Atual
 
-- **Versão atual:** `1.10.0` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
+- **Versão atual:** `1.10.1` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
 - **Runtime & Frameworks:** Java 21, Spring Boot `3.5.16`, Apache Camel `4.14.9`.
 - **Banco de Dados:** PostgreSQL 16 + Spring Data JPA (`ddl-auto: validate`, `open-in-view: false`) + Flyway (`V1`–`V7`).
 - **Segurança & UI:** Spring Security + Thymeleaf + HTMX + Tailwind CSS.
@@ -308,7 +308,7 @@ Record imutável publicado pelas rotas em `direct:reconcile`:
   - `nginx` (`parkpulse-nginx:latest`, construído a partir de `infra/nginx/Dockerfile`) expõe as portas externas `8086:80` e `${PARKPULSE_HTTPS_PORT:-8443}:443`, usa `resolver 127.0.0.11 valid=5s ipv6=off;` para resolução dinâmica no Docker Swarm e expõe `GET /nginx-health` para healthcheck próprio.
 - **Terminação SSL/TLS (HTTPS) no Nginx (`infra/nginx/10-configure-tls.sh` e `20-tls-watcher.sh`):**
   - Gerenciada pela interface administrativa em `GET/POST /settings/tls` (`POST /settings/tls/remove`), persistida em `tls_config` (`V10__create_tls_config_table.sql`) com chave privada criptografada via `SecretCipherService`.
-  - A aplicação exporta `tls.env`, `tls.crt` e `tls.key` para `PARKPULSE_TLS_EXPORT_DIR` (`/etc/parkpulse/tls` no volume compartilhado `parkpulse-tls`), lido em `:ro` pelo Nginx em `/etc/nginx/certs`. O watcher recarrega automaticamente o Nginx quando os arquivos mudam.
+  - A aplicação exporta `tls.env`, `tls.crt` e `tls.key` para `PARKPULSE_TLS_EXPORT_DIR` (`/etc/parkpulse/tls` no volume compartilhado `parkpulse-tls`), lido em `:ro` pelo Nginx em `/etc/nginx/certs`. O watcher (`inotifywait` com fallback para `sleep 5`) recarrega instantaneamente o Nginx quando os arquivos mudam.
   - Variáveis de ambiente suportadas: `PARKPULSE_TLS_EXPORT_DIR`, `PARKPULSE_TLS_CERT_FILE`, `PARKPULSE_TLS_KEY_FILE`, `PARKPULSE_TLS_REDIRECT` e `PARKPULSE_HTTPS_PUBLIC_PORT` (default `8443`).
   - `app-blue` (`deploy.replicas: 1`) e `app-green` (`deploy.replicas: 0`) compartilham a âncora `x-app-common` com healthcheck em `http://127.0.0.1:8080/actuator/health` (sem `container_name` nem portas publicadas diretamente).
 - **Proxy headers no Spring Boot (`application.yml`):** `server.forward-headers-strategy: framework` para honrar `X-Forwarded-*` enviados pelo Nginx (preparando também a terminação SSL/TLS).

@@ -16,21 +16,37 @@
                         Importe o certificado PEM e a chave privada para habilitar acesso HTTPS no proxy reverso Nginx.
                     </p>
                 </div>
-                <span th:if="${tlsForm.enabled}"
-                      class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-300">
-                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-                    HTTPS Ativo
-                </span>
-                <span th:unless="${tlsForm.enabled}"
-                      class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1 text-xs font-medium text-slate-300">
-                    <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
-                    Somente HTTP
-                </span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span th:if="${tlsForm.enabled}"
+                          class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-300">
+                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                        HTTPS Ativo
+                    </span>
+                    <a th:if="${tlsForm.enabled and httpsUrl != null}"
+                       th:href="${httpsUrl}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-200 transition hover:bg-emerald-500/20">
+                        <span>Abrir em HTTPS</span>
+                        <span class="font-mono text-[11px] opacity-80" th:text="${httpsUrl}">https://localhost:8443</span>
+                    </a>
+                    <span th:unless="${tlsForm.enabled}"
+                          class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1 text-xs font-medium text-slate-300">
+                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
+                        Somente HTTP
+                    </span>
+                </div>
             </div>
 
+            <div th:if="${!exportConfigured}"
+                 class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+                <strong class="font-semibold">Modo local detectado:</strong> a variável
+                <code class="rounded bg-slate-900/60 px-1 py-0.5 text-xs">PARKPULSE_TLS_EXPORT_DIR</code>
+                não está configurada. As configurações ficam salvas no banco, mas não serão exportadas automaticamente para um proxy Nginx.
+            </div>
             <div th:if="${saved}"
                  class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
-                Configurações de SSL/TLS salvas e exportadas para o Nginx. A recarga automática ocorre em alguns segundos.
+                Configurações de SSL/TLS salvas e exportadas para o Nginx com recarga instantânea.
             </div>
             <div th:if="${removed}"
                  class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.14] - 2026-12-28
+
+### Changed
+- Removed the redundant "Último contato" (`rec.lastSeenAt`) field from the DNS source card in `fragments/machine-dns-card.html`, keeping "Atualizado em" (`rec.updatedAt`) alongside "IP no DNS" and "Timestamp DNS".
+
 ## [1.6.13] - 2026-12-23
 
 ### Fixed

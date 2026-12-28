@@ -70,14 +70,21 @@ public class AdConnectorRoute extends RouteBuilder implements SyncSourceEndpoint
                 .process(exchange -> {
                     Set<Long> seenMachineIds = ConcurrentHashMap.newKeySet();
                     exchange.setProperty(PROP_SEEN_MACHINE_IDS, seenMachineIds);
+                    @SuppressWarnings("unchecked")
+                    java.util.Map<SourceType, Long> preCreatedRunIds = exchange.getIn()
+                            .getHeader(SyncOrchestratorRoute.HEADER_PRECREATED_RUN_IDS, java.util.Map.class);
                     Optional<AdConnectionSettings> settings = configService.resolveRuntimeSettings();
                     if (settings.isEmpty()) {
+                        Long preCreatedId = preCreatedRunIds != null ? preCreatedRunIds.get(SourceType.AD) : null;
+                        if (preCreatedId != null) {
+                            syncRunService.finishRun(preCreatedId, 0, 0, null);
+                        }
                         exchange.getIn().setBody(List.of());
                     } else {
-                        SyncRun run = syncRunService.startRun(SourceType.AD);
-                        if (run != null && run.getId() != null) {
-                            exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, run.getId());
-                            exchange.setProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, run.getId());
+                        Long runId = syncRunService.resolveOrStartRunId(SourceType.AD, preCreatedRunIds);
+                        if (runId != null) {
+                            exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, runId);
+                            exchange.setProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, runId);
                         }
                         exchange.setProperty(SyncOrchestratorRoute.PROP_PROCESSED_COUNT, new AtomicInteger(0));
                         exchange.getIn().setBody(ldapClient.fetchComputers(settings.get()));

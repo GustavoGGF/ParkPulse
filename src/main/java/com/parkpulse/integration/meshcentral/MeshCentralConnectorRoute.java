@@ -86,15 +86,23 @@ public class MeshCentralConnectorRoute extends RouteBuilder implements SyncSourc
                 .setHeader(SyncOrchestratorRoute.HEADER_SOURCE_TYPE, constant(SourceType.MESHCENTRAL))
                 .process(exchange -> {
                     exchange.setProperty(PROP_SEEN_MACHINE_IDS, ConcurrentHashMap.newKeySet());
+                    @SuppressWarnings("unchecked")
+                    java.util.Map<SourceType, Long> preCreatedRunIds = exchange.getIn()
+                            .getHeader(SyncOrchestratorRoute.HEADER_PRECREATED_RUN_IDS, java.util.Map.class);
                     Optional<MeshCentralProperties> settings = configService.resolveRuntimeSettings();
                     exchange.setProperty(PROP_RUNTIME_SETTINGS, settings.orElse(null));
                     if (settings.isPresent()) {
-                        SyncRun run = syncRunService.startRun(SourceType.MESHCENTRAL);
-                        if (run != null && run.getId() != null) {
-                            exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, run.getId());
-                            exchange.setProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, run.getId());
+                        Long runId = syncRunService.resolveOrStartRunId(SourceType.MESHCENTRAL, preCreatedRunIds);
+                        if (runId != null) {
+                            exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, runId);
+                            exchange.setProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, runId);
                         }
                         exchange.setProperty(SyncOrchestratorRoute.PROP_PROCESSED_COUNT, new AtomicInteger(0));
+                    } else {
+                        Long preCreatedId = preCreatedRunIds != null ? preCreatedRunIds.get(SourceType.MESHCENTRAL) : null;
+                        if (preCreatedId != null) {
+                            syncRunService.finishRun(preCreatedId, 0, 0, null);
+                        }
                     }
                 })
                 .filter(exchangeProperty(PROP_RUNTIME_SETTINGS).isNotNull())

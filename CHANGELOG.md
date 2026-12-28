@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-28
+
+### Added
+- Pre-created `SyncRun` entries in `RUNNING` state for all active connectors immediately on `POST /sync/trigger` via `SyncSourceRegistry.resolveActiveSourceTypes()`, `SyncRunService.startRuns(...)`, and `SyncRunService.resolveOrStartRunId(...)`, reusing pre-created IDs through the `ParkPulsePrecreatedSyncRunIds` header across AD, DNS, GLPI, and MeshCentral routes (#53).
+- Added a sync/refresh icon to the "Sincronizar Agora" button in `pages/sync.html` alongside the existing `#sync-spinner` indicator.
+
+### Changed
+- Reduced HTMX polling interval in `fragments/sync-panel.html` from `every 5s` to `every 2s` with a pulsing real-time status indicator and animated `RUNNING` badge, stopping automatically when no sync is active (#53).
+- Updated `SyncController` to dispatch `direct:sync-all` via `ProducerTemplate.asyncRequestBodyAndHeader(...)` and finalize pre-created runs as failed if dispatch throws an exception.
+- Updated `SyncSourceRegistryTest`, `SyncRunServiceTest`, `SyncControllerTest`, and `docs/README.md`.
+
 ## [1.6.14] - 2026-12-28
 
 ### Changed

@@ -101,8 +101,8 @@ Executado após `UsernamePasswordAuthenticationFilter`. Quando o usuário autent
 | Método | URL | Acesso | O que faz | O que enviar | O que retorna |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/sync` | `ROLE_ADMIN` | Exibe a tela de disparo manual e histórico recente de `SyncRun` (horários exibidos em `America/Sao_Paulo`). | — | `pages/sync` (`username`, `role`, `activeNav="sync"`, `syncRuns`, `pollingActive`). |
-| `POST` | `/sync/trigger` **(HTMX)** | `ROLE_ADMIN` | Verifica `SyncExecutionGuard` e, se não houver execução ativa, dispara `direct:sync-all` de forma assíncrona via `ProducerTemplate.asyncSendBody` (botão com `hx-disabled-elt="this"`). | `_csrf`. | `fragments/sync-panel :: panel` (`syncRuns`, `feedbackSuccess`, `feedbackMessage`, `pollingActive`). |
-| `GET` | `/sync/history` **(HTMX)** | `ROLE_ADMIN` | Atualiza o histórico de execuções (polling). | — | `fragments/sync-panel :: panel` (`syncRuns`, `pollingActive`). |
+| `POST` | `/sync/trigger` **(HTMX)** | `ROLE_ADMIN` | Verifica `SyncExecutionGuard` e, se não houver execução ativa, pré-cria `SyncRun` com status `RUNNING` para todos os conectores ativos (`SyncSourceRegistry.resolveActiveSourceTypes()` + `SyncRunService.startRuns`) e dispara `direct:sync-all` de forma assíncrona via `ProducerTemplate.asyncRequestBodyAndHeader` (`ParkPulsePrecreatedSyncRunIds`); botão com ícone de sincronização e `hx-disabled-elt="this"`. | `_csrf`. | `fragments/sync-panel :: panel` (`syncRuns`, `feedbackSuccess`, `feedbackMessage`, `pollingActive`). |
+| `GET` | `/sync/history` **(HTMX)** | `ROLE_ADMIN` | Atualiza o histórico de execuções em tempo real (polling `every 2s` enquanto houver sincronização ativa, encerrando automaticamente ao finalizar). | — | `fragments/sync-panel :: panel` (`syncRuns`, `pollingActive`). |
 
 ### 3.6 Configurações & Catálogo de Conectores (`SettingsController`)
 

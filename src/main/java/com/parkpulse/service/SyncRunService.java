@@ -8,7 +8,9 @@ import com.parkpulse.repository.SyncRunRepository;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +43,38 @@ public class SyncRunService {
     @Transactional
     public SyncRun startRun(SourceType sourceType) {
         return syncRunRepository.save(new SyncRun(sourceType, clock.instant()));
+    }
+
+    /** Inicia em lote execuções {@code RUNNING} para os conectores ativos informados, preservando a ordem. */
+    @Transactional
+    public Map<SourceType, Long> startRuns(Collection<SourceType> sourceTypes) {
+        Map<SourceType, Long> runIds = new LinkedHashMap<>();
+        if (sourceTypes == null || sourceTypes.isEmpty()) {
+            return runIds;
+        }
+        for (SourceType sourceType : sourceTypes) {
+            if (sourceType == null || runIds.containsKey(sourceType)) {
+                continue;
+            }
+            SyncRun saved = syncRunRepository.save(new SyncRun(sourceType, clock.instant()));
+            if (saved != null && saved.getId() != null) {
+                runIds.put(sourceType, saved.getId());
+            }
+        }
+        return runIds;
+    }
+
+    /** Reaproveita o identificador de {@code SyncRun} pré-criado ou inicia uma nova execução como fallback. */
+    @Transactional
+    public Long resolveOrStartRunId(SourceType sourceType, Map<SourceType, Long> preCreatedRunIds) {
+        if (preCreatedRunIds != null) {
+            Long existingId = preCreatedRunIds.get(sourceType);
+            if (existingId != null) {
+                return existingId;
+            }
+        }
+        SyncRun run = startRun(sourceType);
+        return run != null ? run.getId() : null;
     }
 
     /** Finaliza uma execução existente calculando o status final com base nos contadores. */

@@ -28,6 +28,22 @@ public class SyncSourceRegistry {
         return List.copyOf(activeUris);
     }
 
+    /** Resolve os tipos de fonte ativos (sem duplicatas), priorizando o conector principal (AD) antes dos secundários. */
+    public List<SourceType> resolveActiveSourceTypes() {
+        Set<SourceType> activeSources = new LinkedHashSet<>();
+        for (SyncSourceEndpoint endpoint : endpoints) {
+            if (isValidEnabledEndpoint(endpoint) && endpoint.sourceType() == SourceType.AD) {
+                activeSources.add(SourceType.AD);
+            }
+        }
+        for (SyncSourceEndpoint endpoint : endpoints) {
+            if (isValidEnabledEndpoint(endpoint) && endpoint.sourceType() != null && endpoint.sourceType() != SourceType.AD) {
+                activeSources.add(endpoint.sourceType());
+            }
+        }
+        return List.copyOf(activeSources);
+    }
+
     /** Resolve as URIs ativas do conector principal ({@link SourceType#AD}). */
     public List<String> resolvePrimaryEndpoints() {
         Set<String> primaryUris = new LinkedHashSet<>();

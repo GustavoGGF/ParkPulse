@@ -358,7 +358,7 @@ pipeline {
                     fi
 
                     echo "Switching Nginx upstream to http://app-${TARGET_COLOR}:8080..."
-                    docker exec "${NGINX_CID}" sh -c "printf 'set \$parkpulse_upstream http://app-${TARGET_COLOR}:8080;\n' > /etc/nginx/conf.d/upstream.inc && nginx -t && nginx -s reload"
+                    docker exec "${NGINX_CID}" sh -c 'printf "set \\$parkpulse_upstream http://app-%s:8080;\n" "$1" > /etc/nginx/conf.d/upstream.inc && nginx -t && nginx -s reload' _ "${TARGET_COLOR}"
 
                     echo "Smoke-testing Nginx /actuator/health..."
                     docker exec "${NGINX_CID}" sh -c "wget -qO- http://127.0.0.1/actuator/health | grep -q '\"status\":\"UP\"'"

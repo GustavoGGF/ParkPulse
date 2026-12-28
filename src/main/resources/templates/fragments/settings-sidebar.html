@@ -14,6 +14,14 @@
             </svg>
             <span>Conectores</span>
         </a>
+        <a th:href="@{/settings/tls}"
+           th:classappend="${activeTab == 'tls'} ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'border-transparent text-slate-400 hover:bg-slate-900 hover:text-slate-200'"
+           class="flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm font-medium transition">
+            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/>
+            </svg>
+            <span>SSL / TLS (HTTPS)</span>
+        </a>
     </nav>
 </aside>
 </body>

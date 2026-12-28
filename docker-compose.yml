@@ -12,6 +12,9 @@ x-app-common: &app-common
     PARKPULSE_SYNC_SCHEDULE_PERIOD_MS: "900000"
     PARKPULSE_SYNC_SCHEDULE_DELAY_MS: "10000"
     PARKPULSE_PROMETHEUS_SCRAPE_TOKEN: "${PARKPULSE_PROMETHEUS_SCRAPE_TOKEN:-}"
+    PARKPULSE_TLS_EXPORT_DIR: /etc/parkpulse/tls
+  volumes:
+    - parkpulse-tls:/etc/parkpulse/tls
   # Opcional: para certificados autoassinados ou CA interna no WinRM HTTPS (porta 5986),
   # coloque os arquivos .crt/.pem em ./certs e descomente o volume abaixo.
   # volumes:
@@ -60,6 +63,15 @@ services:
       - app-blue
     ports:
       - "8086:80"
+      - "${PARKPULSE_HTTPS_PORT:-8443}:443"
+    environment:
+      PARKPULSE_TLS_CERT_FILE: ${PARKPULSE_TLS_CERT_FILE:-/etc/nginx/certs/tls.crt}
+      PARKPULSE_TLS_KEY_FILE: ${PARKPULSE_TLS_KEY_FILE:-/etc/nginx/certs/tls.key}
+      PARKPULSE_TLS_REDIRECT: ${PARKPULSE_TLS_REDIRECT:-false}
+      PARKPULSE_HTTPS_PUBLIC_PORT: ${PARKPULSE_HTTPS_PUBLIC_PORT:-8443}
+    # Opcional: para habilitar HTTPS/TLS sem usar a interface (/settings/tls), monte os arquivos PEM:
+    volumes:
+      - parkpulse-tls:/etc/nginx/certs:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/nginx-health | grep -q 'ok'"]
       interval: 10s
@@ -71,3 +83,4 @@ services:
 
 volumes:
   parkpulse-pgdata:
+  parkpulse-tls:

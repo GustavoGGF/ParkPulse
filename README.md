@@ -6,7 +6,7 @@
 
 Plataforma de reconciliação de inventário de ativos de TI que cruza dados de **Active Directory**, **GLPI**, **DNS** e **MeshCentral** para revelar máquinas órfãs, registros desatualizados, lacunas de cobertura e dispositivos inativos — tudo em um único painel.
 
-![Versão](https://img.shields.io/badge/versão-1.9.0-0f766e?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-1.10.0-0f766e?style=for-the-badge)
 ![Java 21](https://img.shields.io/badge/Java-21-ed8b00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5.16-6db33f?style=for-the-badge&logo=springboot&logoColor=white)
 ![Apache Camel 4.14](https://img.shields.io/badge/Apache%20Camel-4.14.9-f26522?style=for-the-badge)
@@ -94,7 +94,9 @@ docker build -t parkpulse-nginx:latest -f infra/nginx/Dockerfile infra/nginx
 docker compose up -d
 ```
 
-A aplicação ficará disponível em **`http://localhost:8086`**, servida pelo proxy reverso **Nginx** (`parkpulse-nginx:latest`), que alterna o tráfego entre `app-blue` e `app-green` com zero-downtime durante os deploys automáticos via **Jenkins** (Docker Swarm).
+A aplicação ficará disponível em **`http://localhost:8086`** (e **`https://localhost:8443`** quando o certificado TLS estiver montado), servida pelo proxy reverso **Nginx** (`parkpulse-nginx:latest`), que alterna o tráfego entre `app-blue` e `app-green` com zero-downtime durante os deploys automáticos via **Jenkins** (Docker Swarm).
+
+> **HTTPS/TLS opcional via interface:** acesse **Configurações → SSL / TLS (`/settings/tls`)** para habilitar HTTPS, importar o certificado (`.crt`/`.pem`) e a chave privada (`.key`/`.pem`) e ativar o redirecionamento HTTP → HTTPS. Os arquivos são exportados para o volume compartilhado `parkpulse-tls` (`PARKPULSE_TLS_EXPORT_DIR=/etc/parkpulse/tls`), e o Nginx recarrega automaticamente. Sem certificado habilitado, o Nginx opera normalmente em HTTP.
 
 ### 2. Primeiros Passos na Aplicação
 

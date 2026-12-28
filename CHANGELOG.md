@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-28
+
+### Added
+- Added UI-managed SSL/TLS (HTTPS) configuration at `/settings/tls` (`TlsSettingsController`, `TlsConfigForm`, `pages/settings-tls.html`, sidebar link) with PEM certificate/key upload, X.509 validation, and certificate metadata display (#38).
+- Added Flyway migration `V10__create_tls_config_table.sql`, entity `TlsConfig`, repository `TlsConfigRepository`, and `TlsConfigService` encrypting the private key with `SecretCipherService` and atomically exporting `tls.env`, `tls.crt`, and `tls.key` to `PARKPULSE_TLS_EXPORT_DIR` (#38).
+- Added Nginx TLS entrypoint script `infra/nginx/10-configure-tls.sh` and hot-reload watcher `infra/nginx/20-tls-watcher.sh`, keeping `/nginx-health` and `/actuator/health` accessible over HTTP when redirect is enabled (#38).
+- Added unit and MVC tests (`TlsConfigServiceTest`, `TlsSettingsControllerTest`) (#38).
+
+### Changed
+- Updated `docker-compose.yml` to expose `${PARKPULSE_HTTPS_PORT:-8443}:443`, set `PARKPULSE_TLS_EXPORT_DIR: /etc/parkpulse/tls`, and mount shared volume `parkpulse-tls` (RW on app, RO on Nginx) (#38).
+- Updated `.gitignore` to ignore local `certs/` directory (#38).
+- Updated version references in `pom.xml`, `README.md`, and `docs/README.md` to `1.10.0`.
+
 ## [1.9.0] - 2026-12-28
 
 ### Added

@@ -2,6 +2,7 @@ package com.parkpulse.web;
 
 import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.service.TlsConfigService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -34,9 +35,11 @@ public class TlsSettingsController {
     @GetMapping
     public String view(
             @AuthenticationPrincipal ParkPulseUserDetails principal,
+            HttpServletRequest request,
             Model model) {
-        populateCommon(principal, model);
-        model.addAttribute("tlsForm", tlsConfigService.getForm());
+        TlsConfigForm form = tlsConfigService.getForm();
+        populateCommon(principal, model, request, form.getHttpsPublicPort());
+        model.addAttribute("tlsForm", form);
         return "pages/settings-tls";
     }
 
@@ -48,9 +51,10 @@ public class TlsSettingsController {
             BindingResult bindingResult,
             @RequestParam(value = "certificateFile", required = false) MultipartFile certificateFile,
             @RequestParam(value = "privateKeyFile", required = false) MultipartFile privateKeyFile,
+            HttpServletRequest request,
             Model model,
             RedirectAttributes redirectAttributes) {
-        populateCommon(principal, model);
+        populateCommon(principal, model, request, form.getHttpsPublicPort());
         if (bindingResult.hasErrors()) {
             copyMetadata(tlsConfigService.getForm(), form);
             return "pages/settings-tls";
@@ -93,12 +97,26 @@ public class TlsSettingsController {
         target.setExpired(source.isExpired());
     }
 
-    private static void populateCommon(ParkPulseUserDetails principal, Model model) {
+    private void populateCommon(
+            ParkPulseUserDetails principal,
+            Model model,
+            HttpServletRequest request,
+            int httpsPublicPort) {
         if (principal != null) {
             model.addAttribute("username", principal.getUsername());
             model.addAttribute("role", principal.getRole().name());
         }
         model.addAttribute("activeNav", "settings");
         model.addAttribute("activeSettingsTab", "tls");
+        model.addAttribute("exportConfigured", tlsConfigService.isExportConfigured());
+        model.addAttribute("httpsUrl", buildHttpsUrl(request, httpsPublicPort));
+    }
+
+    private static String buildHttpsUrl(HttpServletRequest request, int httpsPublicPort) {
+        String host = request.getServerName();
+        if (httpsPublicPort == 443) {
+            return "https://" + host;
+        }
+        return "https://" + host + ":" + httpsPublicPort;
     }
 }

@@ -38,12 +38,29 @@ class TlsSettingsControllerTest {
         TlsConfigForm form = new TlsConfigForm();
         form.setHttpsPublicPort(8443);
         when(tlsConfigService.getForm()).thenReturn(form);
+        when(tlsConfigService.isExportConfigured()).thenReturn(true);
 
         mockMvc.perform(get("/settings/tls").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/settings-tls"))
                 .andExpect(model().attribute("activeNav", "settings"))
-                .andExpect(model().attribute("activeSettingsTab", "tls"));
+                .andExpect(model().attribute("activeSettingsTab", "tls"))
+                .andExpect(model().attribute("exportConfigured", true))
+                .andExpect(model().attribute("httpsUrl", "https://localhost:8443"));
+    }
+
+    @Test
+    void viewOmitsDefaultPort443FromHttpsUrl() throws Exception {
+        TlsConfigForm form = new TlsConfigForm();
+        form.setEnabled(true);
+        form.setHttpsPublicPort(443);
+        when(tlsConfigService.getForm()).thenReturn(form);
+        when(tlsConfigService.isExportConfigured()).thenReturn(false);
+
+        mockMvc.perform(get("/settings/tls").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("exportConfigured", false))
+                .andExpect(model().attribute("httpsUrl", "https://localhost"));
     }
 
     @Test

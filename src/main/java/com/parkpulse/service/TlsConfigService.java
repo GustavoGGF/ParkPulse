@@ -138,6 +138,11 @@ public class TlsConfigService {
         exportToVolume(entity);
     }
 
+    /** Indica se o diretório de exportação para o Nginx ({@code PARKPULSE_TLS_EXPORT_DIR}) está configurado. */
+    public boolean isExportConfigured() {
+        return !exportDir.isEmpty();
+    }
+
     /** Sincroniza os arquivos TLS no volume compartilhado quando a aplicação inicia. */
     @EventListener(ApplicationReadyEvent.class)
     public void syncOnStartup() {

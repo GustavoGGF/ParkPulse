@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-28
+
+### Added
+- Added clickable `Abrir em HTTPS` link (`httpsUrl`, omitting port `443`) and local-mode warning (`exportConfigured`) in `/settings/tls` (`TlsConfigService`, `TlsSettingsController`, `pages/settings-tls.html`).
+- Added unit and MVC test coverage for `isExportConfigured()`, `exportConfigured`, and `httpsUrl` (`TlsConfigServiceTest`, `TlsSettingsControllerTest`).
+
+### Changed
+- Changed Nginx TLS watcher (`infra/nginx/Dockerfile`, `infra/nginx/20-tls-watcher.sh`) to use `inotify-tools` / `inotifywait` for instant reload with `sleep 5` fallback.
+- Updated version references in `pom.xml`, `README.md`, and `docs/README.md` to `1.10.1`.
+
 ## [1.10.0] - 2026-12-28
 
 ### Added

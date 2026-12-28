@@ -174,4 +174,11 @@ class TlsConfigServiceTest {
         assertThat(Files.exists(tempDir.resolve("tls.key"))).isFalse();
         assertThat(Files.readString(tempDir.resolve("tls.env"))).contains("PARKPULSE_TLS_ENABLED=false");
     }
+
+    @Test
+    void isExportConfiguredReflectsExportDir() {
+        assertThat(service.isExportConfigured()).isTrue();
+        TlsConfigService localOnly = new TlsConfigService(repository, cipherService, clock, "   ");
+        assertThat(localOnly.isExportConfigured()).isFalse();
+    }
 }

@@ -48,15 +48,7 @@
     </dl>
 
     <div th:if="${rec != null}" class="mt-3 space-y-3 text-xs">
-        <dl class="grid grid-cols-2 gap-3 text-slate-400">
-            <div>
-                <dt>Último contato</dt>
-                <dd class="mt-0.5 text-slate-200">
-                    <span th:if="${rec.lastSeenAt != null}"
-                          th:text="${#temporals.format(rec.lastSeenAt, 'dd/MM/yyyy HH:mm')}">-</span>
-                    <span th:unless="${rec.lastSeenAt != null}">-</span>
-                </dd>
-            </div>
+        <dl class="grid grid-cols-1 gap-3 text-slate-400">
             <div>
                 <dt>Atualizado em</dt>
                 <dd class="mt-0.5 text-slate-200">

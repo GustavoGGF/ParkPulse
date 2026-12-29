@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Locale;
 
 /** Histórico de execução das coletas e reconciliações por fonte. */
 @Entity
@@ -19,9 +20,8 @@ public class SyncRun {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "source_type", length = 32)
-    private SourceType sourceType;
+    @Column(name = "source_type", length = 64)
+    private String sourceKey;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
@@ -45,9 +45,16 @@ public class SyncRun {
     protected SyncRun() {
     }
 
-    /** Inicia uma nova execução de sincronização com status em andamento. */
+    /** Inicia uma nova execução de sincronização para uma fonte nativa com status em andamento. */
     public SyncRun(SourceType sourceType, Instant startedAt) {
-        this.sourceType = sourceType;
+        this(sourceType != null ? sourceType.name() : null, startedAt);
+    }
+
+    /** Inicia uma nova execução de sincronização para uma chave de fonte dinâmica. */
+    public SyncRun(String sourceKey, Instant startedAt) {
+        this.sourceKey = (sourceKey == null || sourceKey.isBlank())
+                ? null
+                : sourceKey.trim().toUpperCase(Locale.ROOT);
         this.status = SyncStatus.RUNNING;
         this.startedAt = startedAt;
         this.processedCount = 0;
@@ -72,8 +79,14 @@ public class SyncRun {
         return id;
     }
 
+    /** Retorna a chave textual da fonte (nativa ou customizada). */
+    public String getSourceKey() {
+        return sourceKey;
+    }
+
+    /** Retorna o {@link SourceType} nativo correspondente, ou {@code null} se for fonte customizada. */
     public SourceType getSourceType() {
-        return sourceType;
+        return SourceType.fromKeyOrNull(sourceKey);
     }
 
     public SyncStatus getStatus() {

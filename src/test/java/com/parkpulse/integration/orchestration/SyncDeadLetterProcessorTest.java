@@ -97,13 +97,28 @@ class SyncDeadLetterProcessorTest {
         when(syncRunService.startRun(SourceType.AD)).thenReturn(started);
 
         Exchange exchange = new DefaultExchange(camelContext);
-        exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SOURCE_TYPE, "INVALID_SOURCE");
         exchange.setProperty(Exchange.FAILURE_ENDPOINT, "direct:collect-ad");
 
         processor.process(exchange);
 
         verify(syncRunService).startRun(SourceType.AD);
         verify(syncRunService).finishRun(13L, 0, 1, "Unknown sync error");
+    }
+
+    @Test
+    void shouldRecordSyncRunFailureForCustomSourceKeyHeader() {
+        SyncRun started = new SyncRun("CROWDSTRIKE", Instant.now());
+        org.springframework.test.util.ReflectionTestUtils.setField(started, "id", 99L);
+        when(syncRunService.startRun("CROWDSTRIKE")).thenReturn(started);
+
+        Exchange exchange = new DefaultExchange(camelContext);
+        exchange.getIn().setHeader(SyncOrchestratorRoute.HEADER_SOURCE_TYPE, "crowdstrike");
+        exchange.setProperty(Exchange.EXCEPTION_CAUGHT, new IllegalStateException("EDR timeout"));
+
+        processor.process(exchange);
+
+        verify(syncRunService).startRun("CROWDSTRIKE");
+        verify(syncRunService).finishRun(99L, 0, 1, "EDR timeout");
     }
 
     @Test

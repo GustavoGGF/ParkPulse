@@ -13,7 +13,7 @@
 
     <groupId>com.parkpulse</groupId>
     <artifactId>parkpulse</artifactId>
-    <version>1.10.2</version>
+    <version>1.11.0</version>
     <name>ParkPulse</name>
     <description>IT Asset Inventory Reconciliation &amp; Hygiene Platform</description>
 
@@ -107,6 +107,16 @@
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mariadb.jdbc</groupId>
+            <artifactId>mariadb-java-client</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.microsoft.sqlserver</groupId>
+            <artifactId>mssql-jdbc</artifactId>
             <scope>runtime</scope>
         </dependency>
 

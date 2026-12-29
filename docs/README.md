@@ -8,9 +8,9 @@ Documentação técnica viva **exclusivamente do que já está implementado** no
 
 ## 1. Visão Geral Técnica & Stack Atual
 
-- **Versão atual:** `1.10.2` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
+- **Versão atual:** `1.11.0` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
 - **Runtime & Frameworks:** Java 21, Spring Boot `3.5.16`, Apache Camel `4.14.9`.
-- **Banco de Dados:** PostgreSQL 16 + Spring Data JPA (`ddl-auto: validate`, `open-in-view: false`) + Flyway (`V1`–`V7`).
+- **Banco de Dados:** PostgreSQL 16 + Spring Data JPA (`ddl-auto: validate`, `open-in-view: false`) + Flyway (`V1`–`V11`).
 - **Segurança & UI:** Spring Security + Thymeleaf + HTMX + Tailwind CSS.
 - **Qualidade:** JUnit 5, Spring Boot Test, `@WebMvcTest`, `camel-test-spring-junit5`, H2 (modo PostgreSQL nos testes) e JaCoCo (`>= 80%` linha / `>= 75%` branch).
 
@@ -198,7 +198,7 @@ Record imutável publicado pelas rotas em `direct:reconcile`:
 
 ---
 
-## 5. Banco de Dados (`V1`–`V9`) e Enums de Domínio
+## 5. Banco de Dados (`V1`–`V11`) e Enums de Domínio
 
 ### Migrations Flyway
 
@@ -295,6 +295,44 @@ Record imutável publicado pelas rotas em `direct:reconcile`:
 - **Artefatos prontos:**
   - `monitoring/prometheus/parkpulse-scrape.yml` — snippet de `scrape_configs` para o Prometheus remoto.
   - `monitoring/grafana/parkpulse-dashboard.json` — dashboard JSON importável no Grafana remoto (`${DS_PROMETHEUS}`).
+
+---
+
+## 7. Conectores Customizados (Issue #35)
+
+Permite cadastrar, testar, habilitar/desabilitar e excluir conectores externos diretamente pela interface web (`ROLE_ADMIN`), sem alterar o núcleo de reconciliação.
+
+### Migration `V11__support_custom_connectors.sql`
+- Amplia `source_records.source_type` e `sync_runs.source_type` de `VARCHAR(32)` para `VARCHAR(64)`.
+- Cria a tabela `custom_connectors` com configurações comuns, blocos `JSONB` (`protocol_config`, `auth_config`, `mapping_config`), segredos criptografados (`encrypted_secrets` via `SecretCipherService`) e flags de reconciliação/divergência.
+
+### Endpoints (`/settings/connectors/custom`, `ROLE_ADMIN`)
+| Método | URL | Função |
+| :--- | :--- | :--- |
+| `GET` | `/settings/connectors/custom/new` | Exibe o formulário de criação. |
+| `GET` | `/settings/connectors/custom/{id}` | Exibe o formulário de edição (segredos nunca são reexibidos). |
+| `POST` | `/settings/connectors/custom` | Valida e cria um novo conector customizado. |
+| `POST` | `/settings/connectors/custom/{id}` | Valida e atualiza (preserva segredos quando campos vêm em branco). |
+| `POST` | `/settings/connectors/custom/{id}/toggle` | Alterna habilitado/desabilitado. |
+| `POST` | `/settings/connectors/custom/{id}/delete` | Exclui o conector, seus `SourceRecord`s e máquinas órfãs. |
+| `POST` | `/settings/connectors/custom/test` **(HTMX)** | Testa conexão e retorna amostra de até 5 `AssetSnapshot` mapeados. |
+| `GET` | `/settings/connectors/custom/protocol-fields` **(HTMX)** | Retorna os campos dinâmicos do protocolo selecionado. |
+| `GET` | `/settings/connectors/custom/auth-fields` **(HTMX)** | Retorna apenas os campos do modo de autenticação selecionado. |
+
+### Protocolos, Autenticação & Rotas Camel
+- **Protocolos (`CustomConnectorProtocol`):** `REST` (JSON com paginação `NONE`, `PAGE_NUMBER`, `OFFSET_LIMIT`, `CURSOR`, `NEXT_URL`/`Link`), `LDAP` (JNDI genérico com `PagedResultsControl` e suporte a `trustAllCerts` em `ldaps://`), `SQL` (somente leitura: PostgreSQL, MySQL, MariaDB e SQL Server; validação bloqueando DML/DDL e múltiplas instruções) e `WEBSOCKET` (JDK 21 `ws://`/`wss://` com filtro opcional de resposta).
+- **Autenticação (`CustomConnectorAuthType`):** `NONE`, `BASIC`, `BEARER_TOKEN`, `API_KEY` (header/query), `OAUTH2_CLIENT_CREDENTIALS`, `OAUTH2_PASSWORD`, `SESSION_LOGIN` (login prévio + extração JSONPath + logout opcional), `SIMPLE_BIND` (LDAP) e `WS_AUTH_MESSAGE` (WebSocket).
+- **Rotas Camel (`CustomConnectorSyncRoute`):** `direct:sync-custom-all` (fan-out paralelo dos conectores habilitados, acionada por `SyncSourceRegistry.resolveSecondaryEndpoints()`) e `direct:sync-custom` (execução individual com `SyncRun`, *prune* opcional e *Dead Letter Channel*).
+- **Divergências dinâmicas (`DivergenceType`):** `MISSING_IN_CUSTOM_CONNECTOR`, `IN_CUSTOM_CONNECTOR_MISSING_AD` e `DISABLED_IN_AD_ACTIVE_IN_CUSTOM_CONNECTOR` (exibidas em `/divergences` e `/machines/{id}` com `displayName` do conector).
+
+### Exemplos Práticos de Configuração
+
+| Cenário | Protocolo & Auth | Configuração Principal | Mapeamento (`AssetSnapshot`) |
+| :--- | :--- | :--- | :--- |
+| **EDR / Antivírus (REST)** | `REST` + `BEARER_TOKEN` (ou `OAUTH2_CLIENT_CREDENTIALS`) | `baseUrl`: `https://edr.empresa.com`, `endpointPath`: `/api/v1/hosts`, `paginationType`: `CURSOR`, `cursorPath`: `$.meta.next`, `cursorParam`: `cursor` | `itemsPath`: `$.resources`, `hostname`: `hostname`, `serialNumber`: `serial_number`, `macAddress`: `mac_address`, `operatingSystem`: `os_version`, `sourceStatus`: `status`, `lastSeenAt`: `last_seen` (`ISO_8601`) |
+| **Diretório LDAP Alternativo** | `LDAP` + `SIMPLE_BIND` | `ldapUrl`: `ldaps://ipa.empresa.local:636`, `baseDn`: `cn=computers,dc=empresa,dc=local`, `searchFilter`: `(objectClass=ipHost)`, `searchScope`: `SUBTREE`, `trustAllCerts`: `true` | `hostname`: `cn`, `fqdn`: `fqdn`, `macAddress`: `macAddress`, `operatingSystem`: `operatingSystem`, `lastSeenAt`: `modifyTimestamp` (`LDAP_GENERALIZED_TIME`) |
+| **Banco de Inventário Legado (SQL)** | `SQL` + `BASIC` | `dbEngine`: `SQLSERVER` (ou `POSTGRESQL`/`MYSQL`/`MARIADB`), `sqlQuery`: `SELECT hostname, fqdn, serial_number, mac_address, os_name, status, last_seen_at FROM computers` | Colunas diretas do `ResultSet`: `hostname`, `fqdn`, `serial_number`, `mac_address`, `os_name`, `status`, `last_seen_at` (`ISO_8601`) |
+| **Agente em Tempo Real (WebSocket)** | `WEBSOCKET` + `WS_AUTH_MESSAGE` | `wsUrl`: `wss://agentes.empresa.local/ws`, `authWsMessage`: `{"action":"auth","token":"..."}`, `requestMessage`: `{"action":"nodes"}`, `responseMatchField`: `$.action`, `responseMatchValue`: `nodes` | `itemsPath`: `$.data`, `hostname`: `name`, `operatingSystem`: `os`, `sourceStatus`: `online` (`true=ACTIVE`, `false=INACTIVE`), `lastSeenAt`: `lastSeen` (`EPOCH_MILLIS`) |
 
 ### Pré-requisitos DNS Manager via WinRM HTTPS (porta 5986)
 

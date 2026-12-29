@@ -2,11 +2,13 @@ package com.parkpulse.web;
 
 import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.service.AdConnectorConfigService;
+import com.parkpulse.service.CustomConnectorConfigService;
 import com.parkpulse.service.DashboardSummaryService;
 import com.parkpulse.service.DnsConnectorConfigService;
 import com.parkpulse.service.GlpiConnectorConfigService;
 import com.parkpulse.service.MeshCentralConnectorConfigService;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -23,6 +25,7 @@ public class DashboardController {
     private final DnsConnectorConfigService dnsConnectorConfigService;
     private final MeshCentralConnectorConfigService meshCentralConnectorConfigService;
     private final ObjectProvider<BuildProperties> buildPropertiesProvider;
+    private final CustomConnectorConfigService customConnectorConfigService;
 
     public DashboardController(
             DashboardSummaryService dashboardSummaryService,
@@ -31,12 +34,34 @@ public class DashboardController {
             DnsConnectorConfigService dnsConnectorConfigService,
             MeshCentralConnectorConfigService meshCentralConnectorConfigService,
             ObjectProvider<BuildProperties> buildPropertiesProvider) {
+        this(
+                dashboardSummaryService,
+                adConnectorConfigService,
+                glpiConnectorConfigService,
+                dnsConnectorConfigService,
+                meshCentralConnectorConfigService,
+                buildPropertiesProvider,
+                null);
+    }
+
+    @Autowired
+    public DashboardController(
+            DashboardSummaryService dashboardSummaryService,
+            AdConnectorConfigService adConnectorConfigService,
+            GlpiConnectorConfigService glpiConnectorConfigService,
+            DnsConnectorConfigService dnsConnectorConfigService,
+            MeshCentralConnectorConfigService meshCentralConnectorConfigService,
+            ObjectProvider<BuildProperties> buildPropertiesProvider,
+            ObjectProvider<CustomConnectorConfigService> customConnectorConfigServiceProvider) {
         this.dashboardSummaryService = dashboardSummaryService;
         this.adConnectorConfigService = adConnectorConfigService;
         this.glpiConnectorConfigService = glpiConnectorConfigService;
         this.dnsConnectorConfigService = dnsConnectorConfigService;
         this.meshCentralConnectorConfigService = meshCentralConnectorConfigService;
         this.buildPropertiesProvider = buildPropertiesProvider;
+        this.customConnectorConfigService = customConnectorConfigServiceProvider != null
+                ? customConnectorConfigServiceProvider.getIfAvailable()
+                : null;
     }
 
     /** Exibe o painel inicial do ParkPulse com KPIs consolidados para o usuário autenticado. */
@@ -54,7 +79,8 @@ public class DashboardController {
         boolean hasAnyConnector = (adForm != null && isNotBlank(adForm.getLdapUrl()))
                 || (glpiForm != null && isNotBlank(glpiForm.getBaseUrl()))
                 || (dnsForm != null && isNotBlank(dnsForm.getServer()))
-                || (meshForm != null && isNotBlank(meshForm.getUrl()));
+                || (meshForm != null && isNotBlank(meshForm.getUrl()))
+                || (customConnectorConfigService != null && !customConnectorConfigService.findAll().isEmpty());
         model.addAttribute("username", userDetails.getUsername());
         model.addAttribute("role", userDetails.getRole().name());
         model.addAttribute("activeNav", "dashboard");

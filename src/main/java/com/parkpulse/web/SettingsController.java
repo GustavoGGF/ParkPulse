@@ -2,9 +2,13 @@ package com.parkpulse.web;
 
 import com.parkpulse.security.ParkPulseUserDetails;
 import com.parkpulse.service.AdConnectorConfigService;
+import com.parkpulse.service.CustomConnectorConfigService;
 import com.parkpulse.service.DnsConnectorConfigService;
 import com.parkpulse.service.GlpiConnectorConfigService;
 import com.parkpulse.service.MeshCentralConnectorConfigService;
+import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -22,16 +26,28 @@ public class SettingsController {
     private final GlpiConnectorConfigService glpiConfigService;
     private final DnsConnectorConfigService dnsConfigService;
     private final MeshCentralConnectorConfigService meshCentralConfigService;
+    private final CustomConnectorConfigService customConnectorConfigService;
 
     public SettingsController(
             AdConnectorConfigService configService,
             GlpiConnectorConfigService glpiConfigService,
             DnsConnectorConfigService dnsConfigService,
             MeshCentralConnectorConfigService meshCentralConfigService) {
+        this(configService, glpiConfigService, dnsConfigService, meshCentralConfigService, null);
+    }
+
+    @Autowired
+    public SettingsController(
+            AdConnectorConfigService configService,
+            GlpiConnectorConfigService glpiConfigService,
+            DnsConnectorConfigService dnsConfigService,
+            MeshCentralConnectorConfigService meshCentralConfigService,
+            ObjectProvider<CustomConnectorConfigService> customConnectorConfigServiceProvider) {
         this.configService = configService;
         this.glpiConfigService = glpiConfigService;
         this.dnsConfigService = dnsConfigService;
         this.meshCentralConfigService = meshCentralConfigService;
+        this.customConnectorConfigService = customConnectorConfigServiceProvider.getIfAvailable();
     }
 
     /** Redireciona a raiz de configurações para o catálogo de conectores. */
@@ -67,6 +83,8 @@ public class SettingsController {
         model.addAttribute("dnsConfigured", dnsConfigured);
         model.addAttribute("meshConfig", meshForm);
         model.addAttribute("meshConfigured", meshConfigured);
+        model.addAttribute("customConnectors",
+                customConnectorConfigService != null ? customConnectorConfigService.findAll() : List.of());
         return "pages/settings-connectors";
     }
 }

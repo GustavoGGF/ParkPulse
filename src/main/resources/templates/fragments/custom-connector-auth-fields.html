@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="fields" th:object="${form}" class="grid gap-4 md:grid-cols-2">
+    <p th:if="${form.authType.name() == 'NONE'}" class="md:col-span-2 text-xs text-slate-400">
+        Nenhuma credencial adicional será enviada na consulta.
+    </p>
+
+    <!-- BASIC -->
+    <th:block th:if="${form.authType.name() == 'BASIC'}">
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Usuário</label>
+            <input type="text" th:field="*{authUsername}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Senha</label>
+            <input type="password" th:field="*{authPassword}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+    </th:block>
+
+    <!-- SIMPLE_BIND -->
+    <th:block th:if="${form.authType.name() == 'SIMPLE_BIND'}">
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Bind DN (LDAP Simple Bind)</label>
+            <input type="text" th:field="*{authBindDn}" placeholder="cn=svc-parkpulse,dc=empresa,dc=local" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Senha de Bind</label>
+            <input type="password" th:field="*{authPassword}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+    </th:block>
+
+    <!-- BEARER_TOKEN -->
+    <div th:if="${form.authType.name() == 'BEARER_TOKEN'}" class="md:col-span-2">
+        <label class="block text-xs font-medium text-slate-300">Bearer Token</label>
+        <input type="password" th:field="*{authToken}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+    </div>
+
+    <!-- API_KEY -->
+    <th:block th:if="${form.authType.name() == 'API_KEY'}">
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Nome da API Key (Header ou Query)</label>
+            <input type="text" th:field="*{authApiKeyName}" placeholder="X-API-Key" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Valor (segredo)</label>
+                <input type="password" th:field="*{authApiKeyValue}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Local</label>
+                <select th:field="*{authApiKeyLocation}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+                    <option value="HEADER">HEADER</option>
+                    <option value="QUERY_PARAM">QUERY_PARAM</option>
+                </select>
+            </div>
+        </div>
+    </th:block>
+
+    <!-- OAUTH2 -->
+    <th:block th:if="${form.authType.name() == 'OAUTH2_CLIENT_CREDENTIALS' or form.authType.name() == 'OAUTH2_PASSWORD'}">
+        <div>
+            <label class="block text-xs font-medium text-slate-300">OAuth2 Token URL</label>
+            <input type="text" th:field="*{authTokenUrl}" placeholder="https://api.exemplo.com/oauth2/token" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Scope</label>
+                <input type="text" th:field="*{authScope}" placeholder="api" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-white"/>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Placement</label>
+                <select th:field="*{authOauthPlacement}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-white">
+                    <option value="BODY">BODY</option>
+                    <option value="BASIC_HEADER">BASIC_HEADER</option>
+                </select>
+            </div>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Client ID</label>
+            <input type="text" th:field="*{authClientId}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Client Secret</label>
+            <input type="password" th:field="*{authClientSecret}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+        </div>
+        <th:block th:if="${form.authType.name() == 'OAUTH2_PASSWORD'}">
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Usuário OAuth2</label>
+                <input type="text" th:field="*{authUsername}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Senha OAuth2</label>
+                <input type="password" th:field="*{authOauthPassword}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+            </div>
+        </th:block>
+    </th:block>
+
+    <!-- SESSION_LOGIN -->
+    <th:block th:if="${form.authType.name() == 'SESSION_LOGIN'}">
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Login URL</label>
+            <input type="text" th:field="*{authLoginUrl}" placeholder="https://api.exemplo.com/login" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Método Login</label>
+                <select th:field="*{authLoginMethod}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-white">
+                    <option value="POST">POST</option>
+                    <option value="GET">GET</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Header Sessão</label>
+                <input type="text" th:field="*{authSessionHeaderName}" placeholder="Session-Token" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-white"/>
+            </div>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Usuário (substitui {{username}})</label>
+            <input type="text" th:field="*{authUsername}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Senha (substitui {{password}})</label>
+            <input type="password" th:field="*{authPassword}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Token JSONPath</label>
+            <input type="text" th:field="*{authLoginTokenJsonPath}" placeholder="$.session_token" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Logout URL (opcional)</label>
+            <input type="text" th:field="*{authLogoutUrl}" placeholder="https://api.exemplo.com/logout" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+        </div>
+        <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-300">Body Template (JSON com {{username}}, {{password}}, {{token}})</label>
+            <textarea th:field="*{authLoginBodyTemplate}" rows="2" placeholder='{"user":"{{username}}","password":"{{password}}"}' class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"></textarea>
+        </div>
+    </th:block>
+
+    <!-- WS_AUTH_MESSAGE -->
+    <div th:if="${form.authType.name() == 'WS_AUTH_MESSAGE'}" class="md:col-span-2">
+        <label class="block text-xs font-medium text-slate-300">Mensagem JSON de Autenticação (enviada ao abrir conexão WebSocket)</label>
+        <textarea th:field="*{authWsMessage}" rows="3" placeholder='{"action":"auth","token":"..."}' class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"></textarea>
+    </div>
+</div>
+</body>
+</html>

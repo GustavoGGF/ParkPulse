@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="result" class="rounded-xl border p-4 text-sm"
+     th:classappend="${testResult.success ? ' border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : ' border-rose-500/40 bg-rose-500/10 text-rose-200'}">
+    <div class="flex items-center justify-between gap-3">
+        <p class="font-medium" th:text="${testResult.message}">Resultado do teste</p>
+        <span class="shrink-0 rounded-full border border-current/30 px-2 py-0.5 text-[11px]"
+              th:text="${testResult.latencyMs + ' ms'}">12 ms</span>
+    </div>
+
+    <div th:if="${!testResult.sampleSnapshots.empty}" class="mt-4 overflow-x-auto rounded-lg border border-slate-800 bg-slate-950">
+        <table class="min-w-full divide-y divide-slate-800 text-left text-xs text-slate-300">
+            <thead class="bg-slate-900 text-[11px] uppercase tracking-wide text-slate-400">
+                <tr>
+                    <th class="px-3 py-2">Hostname</th>
+                    <th class="px-3 py-2">FQDN</th>
+                    <th class="px-3 py-2">Serial</th>
+                    <th class="px-3 py-2">MAC</th>
+                    <th class="px-3 py-2">SO</th>
+                    <th class="px-3 py-2">Status</th>
+                    <th class="px-3 py-2">Último contato</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80">
+                <tr th:each="snap : ${testResult.sampleSnapshots}">
+                    <td class="px-3 py-2 font-mono text-white" th:text="${snap.normalizedHostname ?: '-'}">-</td>
+                    <td class="px-3 py-2" th:text="${snap.fqdn ?: '-'}">-</td>
+                    <td class="px-3 py-2 font-mono" th:text="${snap.serialNumber ?: '-'}">-</td>
+                    <td class="px-3 py-2 font-mono" th:text="${snap.macAddress ?: '-'}">-</td>
+                    <td class="px-3 py-2" th:text="${snap.operatingSystem ?: '-'}">-</td>
+                    <td class="px-3 py-2" th:text="${snap.sourceStatus ?: '-'}">-</td>
+                    <td class="px-3 py-2" th:text="${snap.lastSeenAt != null ? #temporals.format(snap.lastSeenAt, 'dd/MM/yyyy HH:mm') : '-'}">-</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div th:if="${testResult.rawPreviewJson != null}" class="mt-3">
+        <p class="mb-1 text-xs text-slate-300">Prévia do 1º registro bruto:</p>
+        <pre class="max-h-48 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] text-slate-300"
+             th:text="${testResult.rawPreviewJson}">{}</pre>
+    </div>
+</div>
+</body>
+</html>

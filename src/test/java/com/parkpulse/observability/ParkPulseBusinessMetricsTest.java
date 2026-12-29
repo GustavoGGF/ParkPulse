@@ -103,11 +103,11 @@ class ParkPulseBusinessMetricsTest {
     @Test
     void shouldRecordSyncRunSyncAllAndDlqMetrics() {
         metrics.recordSyncRun(SourceType.AD, SyncStatus.SUCCESS, Duration.ofSeconds(4));
-        metrics.recordSyncRun(null, null, Duration.ofMillis(-1));
+        metrics.recordSyncRun((SourceType) null, null, Duration.ofMillis(-1));
         metrics.recordSyncAllDuration(Duration.ofSeconds(12));
         metrics.recordSyncAllDuration(null);
         metrics.recordDlqFailure(SourceType.GLPI);
-        metrics.recordDlqFailure(null);
+        metrics.recordDlqFailure((SourceType) null);
 
         assertThat(meterRegistry.get("parkpulse_sync_runs_total")
                 .tag("source", "AD").tag("status", "SUCCESS").counter().count()).isEqualTo(1.0);

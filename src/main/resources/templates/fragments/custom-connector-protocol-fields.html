@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="fields" th:object="${form}" class="space-y-4">
+    <!-- REST -->
+    <div th:if="${form.protocol.name() == 'REST'}" class="grid gap-4 md:grid-cols-2">
+        <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-300">URL Base</label>
+            <input type="text" th:field="*{restBaseUrl}" placeholder="https://api.exemplo.com"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Endpoint / Caminho</label>
+            <input type="text" th:field="*{restEndpointPath}" placeholder="/api/v1/devices"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Método HTTP</label>
+            <select th:field="*{restHttpMethod}"
+                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Query Params (chave=valor por linha)</label>
+            <textarea th:field="*{restQueryParamsText}" rows="3" placeholder="type=workstation"
+                      class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"></textarea>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Headers Customizados (chave=valor por linha)</label>
+            <textarea th:field="*{restHeadersText}" rows="3" placeholder="X-Tenant-Id=123"
+                      class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"></textarea>
+        </div>
+        <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-300">Corpo JSON da Requisição (para POST)</label>
+            <textarea th:field="*{restRequestBody}" rows="2" placeholder='{"filter":"active"}'
+                      class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"></textarea>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Paginação</label>
+            <select th:field="*{restPaginationType}"
+                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
+                <option value="NONE">NONE (Resposta única)</option>
+                <option value="PAGE_NUMBER">PAGE_NUMBER (page / size)</option>
+                <option value="OFFSET_LIMIT">OFFSET_LIMIT (offset / limit)</option>
+                <option value="CURSOR">CURSOR (next_token)</option>
+                <option value="NEXT_URL">NEXT_URL / Link Header</option>
+            </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Page Size</label>
+                <input type="number" th:field="*{restPageSize}" min="1" max="1000"
+                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Max Pages</label>
+                <input type="number" th:field="*{restMaxPages}" min="1" max="500"
+                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+            </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3 md:col-span-2">
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Param Página</label>
+                <input type="text" th:field="*{restPageParam}"
+                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Param Tamanho</label>
+                <input type="text" th:field="*{restSizeParam}"
+                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Param Offset</label>
+                <input type="text" th:field="*{restOffsetParam}"
+                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+            </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3 md:col-span-2">
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Cursor JSONPath</label>
+                <input type="text" th:field="*{restCursorPath}" placeholder="$.meta.next_cursor"
+                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Param/Header Cursor</label>
+                <input type="text" th:field="*{restCursorParam}" placeholder="cursor"
+                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300">Next URL JSONPath</label>
+                <input type="text" th:field="*{restNextUrlPath}" placeholder="$.next"
+                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+            </div>
+        </div>
+    </div>
+
+    <!-- LDAP -->
+    <div th:if="${form.protocol.name() == 'LDAP'}" class="grid gap-4 md:grid-cols-2">
+        <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-300">URL LDAP / LDAPS</label>
+            <input type="text" th:field="*{ldapUrl}" placeholder="ldaps://ipa.empresa.local:636"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Base DN</label>
+            <input type="text" th:field="*{ldapBaseDn}" placeholder="dc=empresa,dc=local"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Filtro de Busca</label>
+            <input type="text" th:field="*{ldapSearchFilter}" placeholder="(objectClass=computer)"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Escopo</label>
+            <select th:field="*{ldapSearchScope}"
+                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
+                <option value="SUBTREE">SUBTREE</option>
+                <option value="ONELEVEL">ONELEVEL</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Page Size</label>
+            <input type="number" th:field="*{ldapPageSize}" min="1" max="2000"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+    </div>
+
+    <!-- SQL -->
+    <div th:if="${form.protocol.name() == 'SQL'}" class="grid gap-4 md:grid-cols-2">
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Banco de Dados</label>
+            <select th:field="*{sqlDbEngine}"
+                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
+                <option value="POSTGRESQL">PostgreSQL</option>
+                <option value="MYSQL">MySQL</option>
+                <option value="MARIADB">MariaDB</option>
+                <option value="SQLSERVER">SQL Server</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Nome do Banco</label>
+            <input type="text" th:field="*{sqlDatabaseName}" placeholder="inventory"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Host</label>
+            <input type="text" th:field="*{sqlHost}" placeholder="db.empresa.local"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Porta</label>
+            <input type="number" th:field="*{sqlPort}" min="1" max="65535"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-300">JDBC URL customizada (opcional)</label>
+            <input type="text" th:field="*{sqlCustomJdbcUrl}" placeholder="jdbc:postgresql://host:5432/db?sslmode=require"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-300">Consulta SQL (somente SELECT / WITH)</label>
+            <textarea th:field="*{sqlQuery}" rows="4"
+                      placeholder="SELECT hostname, fqdn, serial_number, mac_address, os_name, status, last_seen_at FROM computers"
+                      class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"></textarea>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Query Timeout (s)</label>
+            <input type="number" th:field="*{sqlQueryTimeoutSeconds}" min="1" max="300"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Máximo de Linhas</label>
+            <input type="number" th:field="*{sqlMaxRows}" min="1" max="100000"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+    </div>
+
+    <!-- WebSocket -->
+    <div th:if="${form.protocol.name() == 'WEBSOCKET'}" class="grid gap-4 md:grid-cols-2">
+        <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-300">URL WebSocket (ws:// ou wss://)</label>
+            <input type="text" th:field="*{wsUrl}" placeholder="wss://sistema.empresa.local/ws"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-300">Mensagem de Solicitação (JSON)</label>
+            <textarea th:field="*{wsRequestMessage}" rows="2" placeholder='{"action":"nodes"}'
+                      class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"></textarea>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Campo para filtrar resposta (opcional)</label>
+            <input type="text" th:field="*{wsResponseMatchField}" placeholder="$.action"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-300">Valor esperado na resposta (opcional)</label>
+            <input type="text" th:field="*{wsResponseMatchValue}" placeholder="nodes"
+                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+        </div>
+    </div>
+</div>
+</body>
+</html>

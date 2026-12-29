@@ -70,8 +70,8 @@ public class SyncController {
             success = true;
             message = "Uma sincronização já está em andamento. Aguarde a conclusão.";
         } else {
-            List<SourceType> activeSources = syncSourceRegistry.resolveActiveSourceTypes();
-            Map<SourceType, Long> preCreatedRunIds = syncRunService.startRuns(activeSources);
+            List<String> activeSourceKeys = syncSourceRegistry.resolveActiveSourceKeys();
+            Map<String, Long> preCreatedRunIds = syncRunService.startRunsByKeys(activeSourceKeys);
             try {
                 producerTemplate.asyncRequestBodyAndHeader(
                         SyncOrchestratorRoute.DIRECT_SYNC_ALL,

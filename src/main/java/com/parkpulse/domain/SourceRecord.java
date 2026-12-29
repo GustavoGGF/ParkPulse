@@ -2,8 +2,6 @@ package com.parkpulse.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -12,6 +10,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Locale;
+import java.util.Objects;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -28,9 +28,8 @@ public class SourceRecord {
     @JoinColumn(name = "machine_id", nullable = false)
     private Machine machine;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "source_type", nullable = false, length = 32)
-    private SourceType sourceType;
+    @Column(name = "source_type", nullable = false, length = 64)
+    private String sourceKey;
 
     @Column(name = "source_status", length = 64)
     private String sourceStatus;
@@ -51,7 +50,7 @@ public class SourceRecord {
     protected SourceRecord() {
     }
 
-    /** Cria um novo registro de presença da máquina em determinada fonte externa. */
+    /** Cria um novo registro de presença da máquina em uma fonte nativa. */
     public SourceRecord(
             Machine machine,
             SourceType sourceType,
@@ -59,8 +58,25 @@ public class SourceRecord {
             Instant lastSeenAt,
             String rawPayload,
             Instant now) {
+        this(
+                machine,
+                Objects.requireNonNull(sourceType, "sourceType must not be null").name(),
+                sourceStatus,
+                lastSeenAt,
+                rawPayload,
+                now);
+    }
+
+    /** Cria um novo registro de presença da máquina usando a chave dinâmica da fonte. */
+    public SourceRecord(
+            Machine machine,
+            String sourceKey,
+            String sourceStatus,
+            Instant lastSeenAt,
+            String rawPayload,
+            Instant now) {
         this.machine = machine;
-        this.sourceType = sourceType;
+        this.sourceKey = normalizeSourceKey(sourceKey);
         this.sourceStatus = sourceStatus;
         this.lastSeenAt = lastSeenAt;
         this.rawPayload = rawPayload;
@@ -84,8 +100,14 @@ public class SourceRecord {
         return machine;
     }
 
+    /** Retorna a chave textual da fonte (nativa ou customizada). */
+    public String getSourceKey() {
+        return sourceKey;
+    }
+
+    /** Retorna o {@link SourceType} nativo correspondente, ou {@code null} se for fonte customizada. */
     public SourceType getSourceType() {
-        return sourceType;
+        return SourceType.fromKeyOrNull(sourceKey);
     }
 
     public String getSourceStatus() {
@@ -106,5 +128,12 @@ public class SourceRecord {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    private static String normalizeSourceKey(String key) {
+        if (key == null || key.isBlank()) {
+            throw new IllegalArgumentException("sourceKey must not be blank");
+        }
+        return key.trim().toUpperCase(Locale.ROOT);
     }
 }

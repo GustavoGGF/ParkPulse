@@ -279,6 +279,8 @@ class MachineDetailServiceTest {
         verify(reconciliationService, org.mockito.Mockito.never())
                 .reconcile(org.mockito.ArgumentMatchers.any(AssetSnapshot.class));
         verify(reconciliationService, org.mockito.Mockito.never())
-                .removeSourceRecord(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+                .removeSourceRecord(
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(SourceType.class));
     }
 }

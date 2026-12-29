@@ -6,10 +6,10 @@
 
 Plataforma de reconciliação de inventário de ativos de TI que cruza dados de **Active Directory**, **GLPI**, **DNS** e **MeshCentral** para revelar máquinas órfãs, registros desatualizados, lacunas de cobertura e dispositivos inativos — tudo em um único painel.
 
-![Versão](https://img.shields.io/badge/versão-1.13.0-0f766e?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-1.14.0-0f766e?style=for-the-badge)
 ![Java 21](https://img.shields.io/badge/Java-21-ed8b00?style=for-the-badge&logo=openjdk&logoColor=white)
-![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5.16-6db33f?style=for-the-badge&logo=springboot&logoColor=white)
-![Apache Camel 4.14](https://img.shields.io/badge/Apache%20Camel-4.14.9-f26522?style=for-the-badge)
+![Spring Boot 4.2](https://img.shields.io/badge/Spring%20Boot-4.2.1-6db33f?style=for-the-badge&logo=springboot&logoColor=white)
+![Apache Camel 4.24](https://img.shields.io/badge/Apache%20Camel-4.24.0-f26522?style=for-the-badge)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Licença](https://img.shields.io/badge/Licença-Proprietária%20(Não%20Comercial)-b91c1c?style=for-the-badge)
 
@@ -140,7 +140,7 @@ mvn verify
 
 | Camada | Tecnologias |
 | :--- | :--- |
-| **Core & Integração** | Java 21 (LTS), Spring Boot 3.5.16, Apache Camel 4.14.9 (`camel-spring-boot-starter`, `camel-http`, `camel-dns`, `camel-vertx-websocket`), `winrm4j` 0.12.3 |
+| **Core & Integração** | Java 21 (LTS), Spring Boot 4.2.1, Apache Camel 4.24.0 (`camel-spring-boot-starter`, `camel-http`, `camel-dns`, `camel-vertx-websocket`), `winrm4j` 0.12.3 |
 | **Banco de Dados** | PostgreSQL 16, Spring Data JPA, Flyway (`V1`–`V7`) |
 | **Segurança & UI** | Spring Security, Thymeleaf, HTMX, Tailwind CSS |
 | **Qualidade & CI/CD** | JUnit 5, Spring Boot Test, `@WebMvcTest`, Camel Test, JaCoCo, SonarQube, Jenkins, Docker / Docker Compose |

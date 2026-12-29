@@ -1,8 +1,8 @@
 package com.parkpulse.integration.meshcentral;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
@@ -97,7 +97,7 @@ public class MeshCentralWebSocketClient {
         try {
             JsonNode root = objectMapper.readTree(message);
             return "nodes".equals(root.path("action").asText()) || root.has("nodes");
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             return false;
         }
     }

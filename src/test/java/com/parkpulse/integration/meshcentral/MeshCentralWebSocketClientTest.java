@@ -3,7 +3,7 @@ package com.parkpulse.integration.meshcentral;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.vertx.core.Vertx;
 import io.vertx.core.http.HttpServer;
 import io.vertx.core.http.ServerWebSocket;
@@ -32,12 +32,12 @@ class MeshCentralWebSocketClientTest {
     void tearDown() throws Exception {
         if (server != null) {
             CountDownLatch latch = new CountDownLatch(1);
-            server.close(ar -> latch.countDown());
+            server.close().onComplete(ar -> latch.countDown());
             latch.await(5, TimeUnit.SECONDS);
         }
         if (vertx != null) {
             CountDownLatch latch = new CountDownLatch(1);
-            vertx.close(ar -> latch.countDown());
+            vertx.close().onComplete(ar -> latch.countDown());
             latch.await(5, TimeUnit.SECONDS);
         }
     }
@@ -139,7 +139,7 @@ class MeshCentralWebSocketClientTest {
         CountDownLatch latch = new CountDownLatch(1);
         server = vertx.createHttpServer().webSocketHandler(wsHandler::accept);
         AtomicReference<Throwable> error = new AtomicReference<>();
-        server.listen(0, "127.0.0.1", ar -> {
+        server.listen(0, "127.0.0.1").onComplete(ar -> {
             if (ar.failed()) {
                 error.set(ar.cause());
             }

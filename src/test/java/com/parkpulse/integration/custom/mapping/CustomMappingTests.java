@@ -2,8 +2,8 @@ package com.parkpulse.integration.custom.mapping;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.parkpulse.integration.custom.FieldMappingConfig;
 import com.parkpulse.integration.custom.RawAssetRecord;
 import com.parkpulse.integration.model.AssetSnapshot;

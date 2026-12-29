@@ -115,6 +115,7 @@ class DefectDojoUploadTest(unittest.TestCase):
                 self.assertEqual(req.get_header("Authorization"), "Token secret-token")
                 self.assertIn(b"auto_create_context", req.data)
                 self.assertIn(b"close_old_findings", req.data)
+                self.assertIn(b"close_old_findings_product_scope", req.data)
                 self.assertIn(b"abc1234", req.data)
 
             summary = (tmp / "defectdojo-summary.txt").read_text(encoding="utf-8")
@@ -188,6 +189,9 @@ class DefectDojoUploadTest(unittest.TestCase):
             )
 
         self.assertIn("140", result)
+        findings_calls = [r for r in requests_made if "api/v2/findings/" in r[1]]
+        self.assertEqual(len(findings_calls), 1)
+        self.assertIn("ordering=numerical_severity", findings_calls[0][1])
         post_calls = [r for r in requests_made if r[0] == "POST"]
         self.assertEqual(len(post_calls), 1)
         payload = json.loads(post_calls[0][2])
@@ -340,6 +344,154 @@ class DefectDojoUploadTest(unittest.TestCase):
         payload = json.loads(patch_calls[0][2])
         self.assertNotIn("state", payload)
         self.assertIn("Qualidade / Cobertura (SonarQube)", payload["body"])
+
+    def test_build_issue_body_orders_findings_by_severity_critical_first(self):
+        findings = [
+            {"title": "Info item", "severity": "Info"},
+            {"title": "Medium item", "severity": "Medium"},
+            {"title": "Critical item", "severity": "Critical"},
+            {"title": "Low item", "severity": "Low"},
+            {"title": "High item", "severity": "High"},
+        ]
+        body = self.mod._build_issue_body(findings, branch="main", build_id="1", commit="abc1234")
+        pos_critical = body.index("[CRITICAL]")
+        pos_high = body.index("[HIGH]")
+        pos_medium = body.index("[MEDIUM]")
+        pos_low = body.index("[LOW]")
+        pos_info = body.index("[INFO]")
+        self.assertLess(pos_critical, pos_high)
+        self.assertLess(pos_high, pos_medium)
+        self.assertLess(pos_medium, pos_low)
+        self.assertLess(pos_low, pos_info)
+
+    def test_fetch_active_findings_filters_by_engagement_when_found(self):
+        urls = []
+
+        def fake_urlopen(req, timeout=30):
+            urls.append(req.full_url)
+            if "api/v2/products/" in req.full_url:
+                return _FakeResponse(200, '{"results": [{"id": 7, "name": "ParkPulse"}]}')
+            if "api/v2/engagements/" in req.full_url:
+                return _FakeResponse(200, '{"results": [{"id": 42, "name": "Jenkins CI"}]}')
+            if "api/v2/findings/" in req.full_url:
+                return _FakeResponse(200, '{"results": [{"title": "Finding 1", "severity": "High"}]}')
+            raise AssertionError(f"Unexpected URL: {req.full_url}")
+
+        with mock.patch.object(self.mod.urllib.request, "urlopen", side_effect=fake_urlopen):
+            results = self.mod._fetch_active_findings(
+                "http://localhost:8080",
+                "dojo-token",
+                "ParkPulse",
+                engagement_name="Jenkins CI",
+            )
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(len(urls), 3)
+        self.assertIn("api/v2/products/", urls[0])
+        self.assertIn("name=ParkPulse", urls[0])
+        self.assertIn("api/v2/engagements/", urls[1])
+        self.assertIn("name=Jenkins+CI", urls[1])
+        self.assertIn("product=7", urls[1])
+        self.assertIn("test__engagement=42", urls[2])
+
+    def test_fetch_active_findings_falls_back_when_engagement_not_found(self):
+        urls = []
+
+        def fake_urlopen(req, timeout=30):
+            urls.append(req.full_url)
+            if "api/v2/products/" in req.full_url:
+                return _FakeResponse(200, '{"results": [{"id": 7, "name": "ParkPulse"}]}')
+            if "api/v2/engagements/" in req.full_url:
+                return _FakeResponse(200, '{"results": []}')
+            if "api/v2/findings/" in req.full_url:
+                return _FakeResponse(200, '{"results": []}')
+            raise AssertionError(f"Unexpected URL: {req.full_url}")
+
+        with mock.patch.object(self.mod.urllib.request, "urlopen", side_effect=fake_urlopen):
+            results = self.mod._fetch_active_findings(
+                "http://localhost:8080",
+                "dojo-token",
+                "ParkPulse",
+                engagement_name="Jenkins CI",
+            )
+
+        self.assertEqual(results, [])
+        self.assertEqual(len(urls), 3)
+        self.assertNotIn("test__engagement=", urls[2])
+
+    def test_fetch_active_findings_falls_back_when_product_not_found(self):
+        urls = []
+
+        def fake_urlopen(req, timeout=30):
+            urls.append(req.full_url)
+            if "api/v2/products/" in req.full_url:
+                return _FakeResponse(200, '{"results": []}')
+            if "api/v2/findings/" in req.full_url:
+                return _FakeResponse(200, '{"results": []}')
+            raise AssertionError(f"Unexpected URL: {req.full_url}")
+
+        with mock.patch.object(self.mod.urllib.request, "urlopen", side_effect=fake_urlopen):
+            results = self.mod._fetch_active_findings(
+                "http://localhost:8080",
+                "dojo-token",
+                "ParkPulse",
+                engagement_name="Jenkins CI",
+            )
+
+        self.assertEqual(results, [])
+        self.assertEqual(len(urls), 2)
+        self.assertIn("api/v2/products/", urls[0])
+        self.assertIn("api/v2/findings/", urls[1])
+        self.assertNotIn("test__engagement=", urls[1])
+
+
+    def test_fetch_active_findings_paginates_absolute_and_relative_next_urls(self):
+        urls = []
+        pages = [
+            json.dumps({
+                "next": "http://localhost:8080/api/v2/findings/?limit=100&offset=100",
+                "results": [{"id": 1, "severity": "Critical"}],
+            }),
+            json.dumps({
+                "next": "/api/v2/findings/?limit=100&offset=200",
+                "results": [{"id": 2, "severity": "High"}],
+            }),
+            json.dumps({
+                "next": None,
+                "results": [{"id": 3, "severity": "Medium"}],
+            }),
+        ]
+
+        def fake_urlopen(req, timeout=30):
+            urls.append(req.full_url)
+            return _FakeResponse(200, pages.pop(0))
+
+        with mock.patch.object(self.mod.urllib.request, "urlopen", side_effect=fake_urlopen):
+            results = self.mod._fetch_active_findings("http://localhost:8080", "dojo-token", "ParkPulse")
+
+        self.assertEqual([r["id"] for r in results], [1, 2, 3])
+        self.assertEqual(len(urls), 3)
+        self.assertEqual(urls[1], "http://localhost:8080/api/v2/findings/?limit=100&offset=100")
+        self.assertEqual(urls[2], "http://localhost:8080/api/v2/findings/?limit=100&offset=200")
+
+
+    def test_build_issue_body_truncation_notice_and_total_counts(self):
+        findings = (
+            [{"severity": "Low", "title": f"low-{i}"} for i in range(15)]
+            + [{"severity": "Medium", "title": f"med-{i}"} for i in range(20)]
+            + [{"severity": "High", "title": f"high-{i}"} for i in range(15)]
+            + [{"severity": "Critical", "title": f"crit-{i}"} for i in range(5)]
+        )
+        body = self.mod._build_issue_body(findings, "fix/test", "12", "abcdef123456")
+        self.assertIn("| 5 | 15 | 20 | 15 | 0 |", body)
+        self.assertIn("## Achados Ativos (55)", body)
+        self.assertEqual(body.count("- [ ] **["), 50)
+        self.assertIn("crit-0", body)
+        self.assertIn("high-0", body)
+        self.assertIn("Exibindo os 50 achados mais críticos de 55 ativos", body)
+
+        short_body = self.mod._build_issue_body(findings[:10], "fix/test", "12", "abcdef123456")
+        self.assertNotIn("Exibindo os 50 achados mais críticos", short_body)
 
 
 if __name__ == "__main__":

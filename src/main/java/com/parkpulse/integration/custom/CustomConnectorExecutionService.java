@@ -1,7 +1,7 @@
 package com.parkpulse.integration.custom;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.parkpulse.domain.CustomConnectorConfig;
 import com.parkpulse.domain.CustomConnectorProtocol;
 import com.parkpulse.integration.custom.mapping.UniversalAssetSnapshotMapper;

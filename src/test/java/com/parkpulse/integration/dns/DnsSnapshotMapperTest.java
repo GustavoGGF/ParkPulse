@@ -1,6 +1,6 @@
 package com.parkpulse.integration.dns;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.parkpulse.domain.SourceType;
 import com.parkpulse.integration.model.AssetSnapshot;
 import com.parkpulse.service.DnsPayloadIpExtractor;

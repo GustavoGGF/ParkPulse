@@ -11,6 +11,7 @@ import urllib.request
 import uuid
 
 ISSUE_MARKER = "<!-- defectdojo-jenkins-issue -->"
+SEVERITY_ORDER = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3, "Info": 4}
 
 REPORT_SPECS = (
     {
@@ -81,6 +82,7 @@ def _build_fields(spec: dict[str, str]) -> dict[str, str]:
         "active": "true",
         "verified": "false",
         "close_old_findings": "true",
+        "close_old_findings_product_scope": "true",
     }
     branch = os.environ.get("GIT_BRANCH") or os.environ.get("BRANCH_NAME") or ""
     commit = os.environ.get("GIT_COMMIT") or ""
@@ -124,24 +126,59 @@ def _upload_report(base_url: str, api_key: str, spec: dict[str, str], file_path:
         return "FAILED", f"Connection error: {exc.reason}"
 
 
-def _fetch_active_findings(base_url: str, api_key: str, product_name: str) -> list[dict]:
-    query = urllib.parse.urlencode(
-        {
-            "product_name": product_name,
-            "active": "true",
-            "duplicate": "false",
-            "is_mitigated": "false",
-            "limit": "100",
-        }
-    )
-    req = urllib.request.Request(
-        f"{base_url}/api/v2/findings/?{query}",
-        method="GET",
-        headers={"Authorization": f"Token {api_key}"},
-    )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        data = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
-    return data.get("results", []) if isinstance(data, dict) else []
+def _fetch_first_id(url: str, api_key: str) -> int | None:
+    req = urllib.request.Request(url, method="GET", headers={"Authorization": f"Token {api_key}"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
+    except (urllib.error.HTTPError, urllib.error.URLError, json.JSONDecodeError):
+        return None
+    results = data.get("results", []) if isinstance(data, dict) else []
+    if results and isinstance(results[0], dict) and results[0].get("id") is not None:
+        return int(results[0]["id"])
+    return None
+
+
+def _resolve_engagement_id(
+    base_url: str,
+    api_key: str,
+    product_name: str,
+    engagement_name: str,
+) -> int | None:
+    product_query = urllib.parse.urlencode({"name": product_name, "limit": "1"})
+    product_id = _fetch_first_id(f"{base_url}/api/v2/products/?{product_query}", api_key)
+    if product_id is None:
+        return None
+    eng_query = urllib.parse.urlencode({"name": engagement_name, "product": str(product_id), "limit": "1"})
+    return _fetch_first_id(f"{base_url}/api/v2/engagements/?{eng_query}", api_key)
+
+
+def _fetch_active_findings(
+    base_url: str,
+    api_key: str,
+    product_name: str,
+    engagement_name: str | None = None,
+    max_pages: int = 50,
+) -> list[dict]:
+    params = {"product_name": product_name, "active": "true", "duplicate": "false", "is_mitigated": "false", "ordering": "numerical_severity", "limit": "100"}
+    if engagement_name:
+        engagement_id = _resolve_engagement_id(base_url, api_key, product_name, engagement_name)
+        if engagement_id is not None:
+            params["test__engagement"] = str(engagement_id)
+    findings: list[dict] = []
+    url = f"{base_url}/api/v2/findings/?{urllib.parse.urlencode(params)}"
+    for _ in range(max_pages):
+        req = urllib.request.Request(url, method="GET", headers={"Authorization": f"Token {api_key}"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
+        if not isinstance(data, dict):
+            break
+        findings.extend(data.get("results", []))
+        next_url = data.get("next")
+        if not next_url:
+            break
+        url = urllib.parse.urljoin(f"{base_url}/", next_url)
+    return findings
 
 
 def _github_request(method: str, url: str, token: str, payload: dict | None = None) -> dict | list:
@@ -203,13 +240,22 @@ def _build_issue_body(
         f"## Achados Ativos ({len(findings)})",
         "",
     ]
-    for item in findings[:50]:
+    ordered_findings = sorted(
+        findings,
+        key=lambda item: (
+            SEVERITY_ORDER.get(str(item.get("severity") or "Info").capitalize(), 99),
+            str(item.get("title") or "").lower(),
+        ),
+    )
+    for item in ordered_findings[:50]:
         sev = str(item.get("severity") or "Info").upper()
         title = str(item.get("title") or "Sem título")
         fpath = str(item.get("file_path") or "").strip()
         line_no = item.get("line")
         loc = f" (`{fpath}:{line_no}`)" if fpath and line_no else (f" (`{fpath}`)" if fpath else "")
         lines.append(f"- [ ] **[{sev}]** {title}{loc}")
+    if len(ordered_findings) > 50:
+        lines.extend(["", f"> _Exibindo os 50 achados mais críticos de {len(ordered_findings)} ativos. Consulte o DefectDojo para a lista completa._"])
     if sonar_issue:
         lines.extend(["", "## Qualidade / Cobertura (SonarQube)", "", f"- [ ] **[QUALITY GATE]** {sonar_issue}"])
     return "\n".join(lines) + "\n"
@@ -225,9 +271,10 @@ def sync_github_issue(
     build_id: str,
     commit: str,
     root: pathlib.Path | None = None,
+    engagement_name: str | None = None,
 ) -> str:
     try:
-        findings = _fetch_active_findings(base_url, api_key, product_name)
+        findings = _fetch_active_findings(base_url, api_key, product_name, engagement_name=engagement_name)
         sonar_issue = _read_sonarqube_issue(root)
         issues = _github_request(
             "GET",
@@ -335,6 +382,7 @@ def main(workdir: str | None = None) -> int:
             build_id=os.environ.get("BUILD_NUMBER") or "",
             commit=os.environ.get("GIT_COMMIT") or "",
             root=root,
+            engagement_name=os.environ.get("DEFECTDOJO_ENGAGEMENT_NAME", "Jenkins CI"),
         )
 
     return 1 if has_failure else 0

@@ -8,8 +8,8 @@ Documentação técnica viva **exclusivamente do que já está implementado** no
 
 ## 1. Visão Geral Técnica & Stack Atual
 
-- **Versão atual:** `1.13.0` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
-- **Runtime & Frameworks:** Java 21, Spring Boot `3.5.16`, Apache Camel `4.14.9`.
+- **Versão atual:** `1.14.0` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
+- **Runtime & Frameworks:** Java 21, Spring Boot `4.2.1`, Apache Camel `4.24.0`.
 - **Banco de Dados:** PostgreSQL 16 + Spring Data JPA (`ddl-auto: validate`, `open-in-view: false`) + Flyway (`V1`–`V11`).
 - **Segurança & UI:** Spring Security + Thymeleaf + HTMX + Tailwind CSS.
 - **Qualidade:** JUnit 5, Spring Boot Test, `@WebMvcTest`, `camel-test-spring-junit5`, H2 (modo PostgreSQL nos testes) e JaCoCo (`>= 80%` linha / `>= 75%` branch).

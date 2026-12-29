@@ -3,7 +3,7 @@ package com.parkpulse.integration.custom.adapter;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.parkpulse.domain.CustomConnectorAuthType;
 import com.parkpulse.domain.CustomConnectorCategory;
 import com.parkpulse.domain.CustomConnectorProtocol;

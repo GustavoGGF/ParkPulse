@@ -1,8 +1,8 @@
 package com.parkpulse.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.parkpulse.domain.CustomConnectorConfig;
 import com.parkpulse.domain.Machine;
 import com.parkpulse.domain.SourceRecord;
@@ -226,7 +226,7 @@ public class MachineDetailService {
                     return idNode.asText("");
                 }
             }
-        } catch (JsonProcessingException ignored) {
+        } catch (JacksonException ignored) {
             return "";
         }
         return "";
@@ -255,7 +255,7 @@ public class MachineDetailService {
                     }
                     errorMessage = textOrNull(root.get("error"));
                 }
-            } catch (JsonProcessingException ignored) {
+            } catch (JacksonException ignored) {
                 // Mantém apenas os dados já disponíveis no SourceRecord.
             }
         }

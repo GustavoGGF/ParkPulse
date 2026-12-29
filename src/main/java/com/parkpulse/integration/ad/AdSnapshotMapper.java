@@ -1,7 +1,7 @@
 package com.parkpulse.integration.ad;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.parkpulse.domain.SourceType;
 import com.parkpulse.integration.model.AssetSnapshot;
 import java.time.Instant;
@@ -42,7 +42,7 @@ public class AdSnapshotMapper {
     private String serializePayload(AdComputerEntry entry) {
         try {
             return objectMapper.writeValueAsString(entry);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalStateException("Failed to serialize AD entry payload", ex);
         }
     }

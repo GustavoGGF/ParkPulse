@@ -7,6 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-29
+
+### Changed
+- Migrated `spring-boot-starter-parent` from `3.5.16` to `4.2.1` (Spring Framework `7.1.1`, Spring Security `7.2.1`, Tomcat `11.0.30`, Flyway `12.11.0`, Jackson 3) and `camel.version` from `4.14.9` to `4.24.0` (Vert.x 5) to address critical DefectDojo vulnerabilities (#1).
+- Replaced `org.flywaydb:flyway-core` with `org.springframework.boot:spring-boot-starter-flyway` and added modularized Spring Boot 4 test starters (`spring-boot-starter-webmvc-test`, `spring-boot-starter-data-jpa-test`, `spring-boot-starter-security-test`).
+- Migrated Jackson 2 (`com.fasterxml.jackson.*`) imports and renamed APIs (`isContainer()`, `properties().iterator()`) to Jackson 3 (`tools.jackson.*`).
+- Updated Spring Boot 4 test slice imports, Vert.x 5 `onComplete` callbacks in `MeshCentralWebSocketClientTest`, and Spring Security 7 relative redirect assertions across controller and integration tests.
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.0`.
+
+## [1.13.4] - 2026-12-29
+
+### Fixed
+- Paginated active DefectDojo findings in `scripts/ci/defectdojo-upload.py` (`_fetch_active_findings()`) following `next` URLs so GitHub Issue #1 computes accurate severity totals across all active findings instead of truncating at 100 (#1).
+- Added explicit truncation notice in `_build_issue_body()` when more than 50 active findings exist (#1).
+- Paginated unresolved SonarQube issues in `scripts/ci/sonarqube-report.py` (`fetch_all_issues()`) across pages (`ps=500`) so all open issues are exported to SARIF (#1).
+
+### Changed
+- Added unit tests in `scripts/ci/test_defectdojo_upload.py` and `scripts/ci/test_sonarqube_report.py` covering DefectDojo pagination, Issue #1 truncation notice/totals, and SonarQube issue pagination (#1).
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.13.4`.
+
+## [1.13.3] - 2026-12-29
+
+### Fixed
+- Scoped DefectDojo engagement resolution in `scripts/ci/defectdojo-upload.py` by product (`GET /api/v2/products/?name=<product_name>&limit=1` followed by `GET /api/v2/engagements/?name=<engagement_name>&product=<product_id>&limit=1`) via `_fetch_first_id()` so shared engagement names like `Jenkins CI` across multiple products do not return another product's engagement ID (#1).
+
+### Changed
+- Updated unit tests in `scripts/ci/test_defectdojo_upload.py` to cover product-scoped engagement resolution and fallback when the product is not found (#1).
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.13.3`.
+
+## [1.13.2] - 2026-12-29
+
+### Fixed
+- Filtered active DefectDojo findings in `scripts/ci/defectdojo-upload.py` by the Jenkins CI engagement (`DEFECTDOJO_ENGAGEMENT_NAME`, default `Jenkins CI`) via `_resolve_engagement_id()` and `test__engagement` query parameter, with graceful fallback to product-wide query when no matching engagement is found (#1).
+
+### Changed
+- Added unit tests in `scripts/ci/test_defectdojo_upload.py` covering engagement-filtered queries and fallback behavior when the engagement is missing (#1).
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.13.2`.
+
+## [1.13.1] - 2026-12-29
+
+### Fixed
+- Configured `scripts/ci/defectdojo-upload.py` to send `close_old_findings_product_scope=true` on DefectDojo reimport so obsolete findings from previous scans/engagements are closed automatically (#1).
+- Ordered active DefectDojo findings by severity (`CRITICAL` → `HIGH` → `MEDIUM` → `LOW` → `INFO`) both via API (`ordering=numerical_severity`) and when rendering the consolidated GitHub security issue body (#1).
+
+### Changed
+- Updated unit tests in `scripts/ci/test_defectdojo_upload.py` to cover product-scope closing, severity ordering in the DefectDojo API query, and deterministic severity sorting in the GitHub issue body (#1).
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.13.1`.
+
 ## [1.13.0] - 2026-12-29
 
 ### Added

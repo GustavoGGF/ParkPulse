@@ -1,10 +1,10 @@
 package com.parkpulse.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import com.parkpulse.domain.SourceRecord;
 import com.parkpulse.domain.SourceType;
 import com.parkpulse.integration.dns.DnsManagerClient;
@@ -196,7 +196,7 @@ public class DnsDuplicateIpResolutionService {
                 }
             }
             return objectMapper.writeValueAsString(obj);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             return rawPayload;
         }
     }

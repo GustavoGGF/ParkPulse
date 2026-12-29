@@ -115,6 +115,32 @@ def build_summary(qg_status: str, metrics: dict) -> str:
     )
 
 
+def fetch_all_issues(
+    base_url: str,
+    token: str,
+    project_key: str,
+    page_size: int = 500,
+    max_pages: int = 20,
+) -> dict:
+    """Fetch all unresolved SonarQube issues across pages up to the API limit."""
+    all_issues: list[dict] = []
+    total = 0
+    for page in range(1, max_pages + 1):
+        endpoint = (
+            f"/api/issues/search?componentKeys={urllib.parse.quote(project_key)}"
+            f"&resolved=false&ps={page_size}&p={page}"
+        )
+        payload = api_get(base_url, token, endpoint)
+        page_issues = payload.get("issues", [])
+        if not page_issues:
+            break
+        all_issues.extend(page_issues)
+        total = int(payload.get("total", len(all_issues)))
+        if len(all_issues) >= total or len(page_issues) < page_size:
+            break
+    return {"total": total, "issues": all_issues}
+
+
 def build_sarif_report(issues_data: dict, project_key: str) -> dict:
     rules_map: dict[str, dict] = {}
     results: list[dict] = []
@@ -208,11 +234,7 @@ def main() -> int:
             token,
             f"/api/measures/component?component={urllib.parse.quote(project_key)}&metricKeys={METRICS}",
         )
-        issues_payload = api_get(
-            base_url,
-            token,
-            f"/api/issues/search?componentKeys={urllib.parse.quote(project_key)}&resolved=false&ps=100",
-        )
+        issues_payload = fetch_all_issues(base_url, token, project_key)
 
         qg = qg_payload.get("projectStatus", {})
         qg_status = qg.get("status", "UNKNOWN")

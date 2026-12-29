@@ -1,8 +1,8 @@
 package com.parkpulse.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -30,7 +30,7 @@ public class DnsPayloadIpExtractor {
         JsonNode root;
         try {
             root = objectMapper.readTree(rawPayload);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             return Set.of();
         }
         if (root == null || !root.isObject()) {

@@ -1,7 +1,7 @@
 package com.parkpulse.integration.custom.adapter;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.parkpulse.domain.CustomConnectorProtocol;
 import com.parkpulse.integration.custom.CustomConnectorAdapter;
 import com.parkpulse.integration.custom.CustomConnectorDefinition;

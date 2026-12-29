@@ -1,7 +1,7 @@
 package com.parkpulse.integration.dns;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.parkpulse.integration.ad.AdConnectionSettings;
 import com.parkpulse.service.AdConnectorConfigService;
 import io.cloudsoft.winrm4j.client.WinRmClientContext;

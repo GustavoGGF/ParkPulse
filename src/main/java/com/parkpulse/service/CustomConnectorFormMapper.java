@@ -1,6 +1,6 @@
 package com.parkpulse.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.parkpulse.domain.CustomConnectorConfig;
 import com.parkpulse.domain.CustomConnectorProtocol;
 import com.parkpulse.integration.custom.AuthConfig;

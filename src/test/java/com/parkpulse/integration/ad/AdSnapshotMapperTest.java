@@ -2,7 +2,7 @@ package com.parkpulse.integration.ad;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.parkpulse.domain.SourceType;
 import com.parkpulse.integration.model.AssetSnapshot;
 import java.time.Instant;

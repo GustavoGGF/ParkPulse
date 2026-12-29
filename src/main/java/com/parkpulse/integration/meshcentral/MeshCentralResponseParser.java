@@ -1,8 +1,8 @@
 package com.parkpulse.integration.meshcentral;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -31,7 +31,7 @@ public class MeshCentralResponseParser {
         JsonNode root;
         try {
             root = objectMapper.readTree(payload);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalArgumentException("Invalid JSON payload from MeshCentral", ex);
         }
 
@@ -42,7 +42,7 @@ public class MeshCentralResponseParser {
 
         List<MeshCentralNodeEntry> entries = new ArrayList<>();
         if (nodesNode.isObject()) {
-            Iterator<Map.Entry<String, JsonNode>> fields = nodesNode.fields();
+            Iterator<Map.Entry<String, JsonNode>> fields = nodesNode.properties().iterator();
             while (fields.hasNext()) {
                 JsonNode groupNodes = fields.next().getValue();
                 if (groupNodes != null && groupNodes.isArray()) {

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-29
+
+### Changed
+- Migrated `spring-boot-starter-parent` from `3.5.16` to `4.2.1` (Spring Framework `7.1.1`, Spring Security `7.2.1`, Tomcat `11.0.30`, Flyway `12.11.0`, Jackson 3) and `camel.version` from `4.14.9` to `4.24.0` (Vert.x 5) to address critical DefectDojo vulnerabilities (#1).
+- Replaced `org.flywaydb:flyway-core` with `org.springframework.boot:spring-boot-starter-flyway` and added modularized Spring Boot 4 test starters (`spring-boot-starter-webmvc-test`, `spring-boot-starter-data-jpa-test`, `spring-boot-starter-security-test`).
+- Migrated Jackson 2 (`com.fasterxml.jackson.*`) imports and renamed APIs (`isContainer()`, `properties().iterator()`) to Jackson 3 (`tools.jackson.*`).
+- Updated Spring Boot 4 test slice imports, Vert.x 5 `onComplete` callbacks in `MeshCentralWebSocketClientTest`, and Spring Security 7 relative redirect assertions across controller and integration tests.
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.0`.
+
 ## [1.13.4] - 2026-12-29
 
 ### Fixed

@@ -1,8 +1,8 @@
 package com.parkpulse.integration.glpi;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -40,7 +40,7 @@ public class GlpiResponseParser {
                 throw new IllegalStateException("GLPI " + context + " response missing " + field);
             }
             return valueNode.asText().trim();
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalStateException("Failed to parse GLPI " + context + " response", ex);
         }
     }
@@ -63,7 +63,7 @@ public class GlpiResponseParser {
                 entries.add(toEntry(node));
             }
             return entries;
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalStateException("Failed to parse GLPI /Computer response", ex);
         }
     }

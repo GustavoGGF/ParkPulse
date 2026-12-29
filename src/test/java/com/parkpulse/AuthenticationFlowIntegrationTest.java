@@ -21,7 +21,7 @@ import com.parkpulse.repository.SourceRecordRepository;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -88,7 +88,7 @@ class AuthenticationFlowIntegrationTest {
 
         MvcResult unauthenticatedResult = mockMvc.perform(get("/machines/57?tab=ad"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("http://localhost/login"))
+                .andExpect(redirectedUrl("/login"))
                 .andReturn();
 
         MockHttpSession session = (MockHttpSession) unauthenticatedResult.getRequest().getSession(false);
@@ -110,7 +110,7 @@ class AuthenticationFlowIntegrationTest {
         MvcResult unauthenticatedResult = mockMvc.perform(get("/machines/57")
                         .header("HX-Request", "true"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("http://localhost/login"))
+                .andExpect(redirectedUrl("/login"))
                 .andReturn();
 
         MockHttpSession session = (MockHttpSession) unauthenticatedResult.getRequest().getSession(false);
@@ -139,7 +139,7 @@ class AuthenticationFlowIntegrationTest {
                         .param("username", "redirect-user")
                         .param("password", "ParkPulse@2026"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("http://localhost/"))
+                .andExpect(redirectedUrl("/"))
                 .andReturn();
 
         MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);

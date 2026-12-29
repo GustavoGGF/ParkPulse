@@ -1,6 +1,6 @@
 package com.parkpulse.integration.dns;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.parkpulse.integration.ad.AdConnectionSettings;
 import com.parkpulse.service.AdConnectorConfigService;
 import com.sun.net.httpserver.HttpsConfigurator;

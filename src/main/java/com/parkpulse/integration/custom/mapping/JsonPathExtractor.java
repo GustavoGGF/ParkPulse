@@ -1,6 +1,6 @@
 package com.parkpulse.integration.custom.mapping;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -72,9 +72,9 @@ public final class JsonPathExtractor {
                 return null;
             }
             JsonNode first = node.get(0);
-            return (first == null || first.isNull() || first.isContainerNode()) ? null : first.asText();
+            return (first == null || first.isNull() || first.isContainer()) ? null : first.asText();
         }
-        return node.isContainerNode() ? node.toString() : node.asText();
+        return node.isContainer() ? node.toString() : node.asText();
     }
 
     /** Extrai uma lista de itens JSON a partir do caminho informado. */

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.2] - 2026-12-29
+
+### Fixed
+- Filtered active DefectDojo findings in `scripts/ci/defectdojo-upload.py` by the Jenkins CI engagement (`DEFECTDOJO_ENGAGEMENT_NAME`, default `Jenkins CI`) via `_resolve_engagement_id()` and `test__engagement` query parameter, with graceful fallback to product-wide query when no matching engagement is found (#1).
+
+### Changed
+- Added unit tests in `scripts/ci/test_defectdojo_upload.py` covering engagement-filtered queries and fallback behavior when the engagement is missing (#1).
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.13.2`.
+
 ## [1.13.1] - 2026-12-29
 
 ### Fixed

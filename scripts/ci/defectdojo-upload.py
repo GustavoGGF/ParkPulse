@@ -126,17 +126,43 @@ def _upload_report(base_url: str, api_key: str, spec: dict[str, str], file_path:
         return "FAILED", f"Connection error: {exc.reason}"
 
 
-def _fetch_active_findings(base_url: str, api_key: str, product_name: str) -> list[dict]:
-    query = urllib.parse.urlencode(
-        {
-            "product_name": product_name,
-            "active": "true",
-            "duplicate": "false",
-            "is_mitigated": "false",
-            "ordering": "numerical_severity",
-            "limit": "100",
-        }
+def _resolve_engagement_id(base_url: str, api_key: str, engagement_name: str) -> int | None:
+    query = urllib.parse.urlencode({"name": engagement_name, "limit": "1"})
+    req = urllib.request.Request(
+        f"{base_url}/api/v2/engagements/?{query}",
+        method="GET",
+        headers={"Authorization": f"Token {api_key}"},
     )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
+    except (urllib.error.HTTPError, urllib.error.URLError, json.JSONDecodeError):
+        return None
+    results = data.get("results", []) if isinstance(data, dict) else []
+    if results and isinstance(results[0], dict) and results[0].get("id") is not None:
+        return int(results[0]["id"])
+    return None
+
+
+def _fetch_active_findings(
+    base_url: str,
+    api_key: str,
+    product_name: str,
+    engagement_name: str | None = None,
+) -> list[dict]:
+    params = {
+        "product_name": product_name,
+        "active": "true",
+        "duplicate": "false",
+        "is_mitigated": "false",
+        "ordering": "numerical_severity",
+        "limit": "100",
+    }
+    if engagement_name:
+        engagement_id = _resolve_engagement_id(base_url, api_key, engagement_name)
+        if engagement_id is not None:
+            params["test__engagement"] = str(engagement_id)
+    query = urllib.parse.urlencode(params)
     req = urllib.request.Request(
         f"{base_url}/api/v2/findings/?{query}",
         method="GET",
@@ -235,9 +261,10 @@ def sync_github_issue(
     build_id: str,
     commit: str,
     root: pathlib.Path | None = None,
+    engagement_name: str | None = None,
 ) -> str:
     try:
-        findings = _fetch_active_findings(base_url, api_key, product_name)
+        findings = _fetch_active_findings(base_url, api_key, product_name, engagement_name=engagement_name)
         sonar_issue = _read_sonarqube_issue(root)
         issues = _github_request(
             "GET",
@@ -345,6 +372,7 @@ def main(workdir: str | None = None) -> int:
             build_id=os.environ.get("BUILD_NUMBER") or "",
             commit=os.environ.get("GIT_COMMIT") or "",
             root=root,
+            engagement_name=os.environ.get("DEFECTDOJO_ENGAGEMENT_NAME", "Jenkins CI"),
         )
 
     return 1 if has_failure else 0

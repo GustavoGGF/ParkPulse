@@ -364,6 +364,54 @@ class DefectDojoUploadTest(unittest.TestCase):
         self.assertLess(pos_medium, pos_low)
         self.assertLess(pos_low, pos_info)
 
+    def test_fetch_active_findings_filters_by_engagement_when_found(self):
+        urls = []
+
+        def fake_urlopen(req, timeout=30):
+            urls.append(req.full_url)
+            if "api/v2/engagements/" in req.full_url:
+                return _FakeResponse(200, '{"results": [{"id": 42, "name": "Jenkins CI"}]}')
+            if "api/v2/findings/" in req.full_url:
+                return _FakeResponse(200, '{"results": [{"title": "Finding 1", "severity": "High"}]}')
+            raise AssertionError(f"Unexpected URL: {req.full_url}")
+
+        with mock.patch.object(self.mod.urllib.request, "urlopen", side_effect=fake_urlopen):
+            results = self.mod._fetch_active_findings(
+                "http://localhost:8080",
+                "dojo-token",
+                "ParkPulse",
+                engagement_name="Jenkins CI",
+            )
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(len(urls), 2)
+        self.assertIn("api/v2/engagements/", urls[0])
+        self.assertIn("name=Jenkins+CI", urls[0])
+        self.assertIn("test__engagement=42", urls[1])
+
+    def test_fetch_active_findings_falls_back_when_engagement_not_found(self):
+        urls = []
+
+        def fake_urlopen(req, timeout=30):
+            urls.append(req.full_url)
+            if "api/v2/engagements/" in req.full_url:
+                return _FakeResponse(200, '{"results": []}')
+            if "api/v2/findings/" in req.full_url:
+                return _FakeResponse(200, '{"results": []}')
+            raise AssertionError(f"Unexpected URL: {req.full_url}")
+
+        with mock.patch.object(self.mod.urllib.request, "urlopen", side_effect=fake_urlopen):
+            results = self.mod._fetch_active_findings(
+                "http://localhost:8080",
+                "dojo-token",
+                "ParkPulse",
+                engagement_name="Jenkins CI",
+            )
+
+        self.assertEqual(results, [])
+        self.assertEqual(len(urls), 2)
+        self.assertNotIn("test__engagement=", urls[1])
+
 
 if __name__ == "__main__":
     unittest.main()

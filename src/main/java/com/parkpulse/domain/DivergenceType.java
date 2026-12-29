@@ -19,5 +19,11 @@ public enum DivergenceType {
     /** Computadores diferentes compartilhando o mesmo endereço IP no DNS. */
     DNS_DUPLICATE_IP,
     /** Registro DNS inalterado há mais de 90 dias (limiar configurável). */
-    DNS_STALE
+    DNS_STALE,
+    /** Máquina ativa no AD ausente em um conector customizado que exige presença. */
+    MISSING_IN_CUSTOM_CONNECTOR,
+    /** Máquina presente em um conector customizado sem correspondência no AD. */
+    IN_CUSTOM_CONNECTOR_MISSING_AD,
+    /** Máquina desativada no AD, mas ainda ativa em um conector customizado. */
+    DISABLED_IN_AD_ACTIVE_IN_CUSTOM_CONNECTOR
 }

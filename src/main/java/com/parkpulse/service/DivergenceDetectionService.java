@@ -1,28 +1,33 @@
 package com.parkpulse.service;
 
 import com.parkpulse.config.DivergenceProperties;
+import com.parkpulse.domain.CustomConnectorConfig;
 import com.parkpulse.domain.DivergenceType;
 import com.parkpulse.domain.Machine;
 import com.parkpulse.domain.SourceRecord;
 import com.parkpulse.domain.SourceType;
+import com.parkpulse.repository.CustomConnectorConfigRepository;
 import com.parkpulse.repository.MachineRepository;
 import com.parkpulse.repository.SourceRecordRepository;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.EnumMap;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Serviço responsável por avaliar e consultar divergências entre fontes por máquina. */
+/** Serviço responsável por avaliar e consultar divergências entre fontes nativas e customizadas por máquina. */
 @Service
 public class DivergenceDetectionService {
 
@@ -34,6 +39,7 @@ public class DivergenceDetectionService {
     private final DnsPayloadIpExtractor dnsPayloadIpExtractor;
     private final DivergenceProperties properties;
     private final Clock clock;
+    private final CustomConnectorConfigRepository customConnectorConfigRepository;
 
     public DivergenceDetectionService(
             MachineRepository machineRepository,
@@ -41,11 +47,23 @@ public class DivergenceDetectionService {
             DnsPayloadIpExtractor dnsPayloadIpExtractor,
             DivergenceProperties properties,
             Clock clock) {
+        this(machineRepository, sourceRecordRepository, dnsPayloadIpExtractor, properties, clock, null);
+    }
+
+    @Autowired
+    public DivergenceDetectionService(
+            MachineRepository machineRepository,
+            SourceRecordRepository sourceRecordRepository,
+            DnsPayloadIpExtractor dnsPayloadIpExtractor,
+            DivergenceProperties properties,
+            Clock clock,
+            CustomConnectorConfigRepository customConnectorConfigRepository) {
         this.machineRepository = machineRepository;
         this.sourceRecordRepository = sourceRecordRepository;
         this.dnsPayloadIpExtractor = dnsPayloadIpExtractor;
         this.properties = properties;
         this.clock = clock;
+        this.customConnectorConfigRepository = customConnectorConfigRepository;
     }
 
     /** Avalia todas as máquinas cadastradas e retorna suas divergências consolidadas. */
@@ -53,6 +71,7 @@ public class DivergenceDetectionService {
     public List<MachineDivergence> detectAll() {
         List<Machine> machines = machineRepository.findAll();
         List<SourceRecord> allRecords = sourceRecordRepository.findAll();
+        List<CustomConnectorConfig> enabledCustom = loadEnabledCustomConnectors();
         Map<Long, List<SourceRecord>> recordsByMachine = allRecords.stream()
                 .collect(Collectors.groupingBy(record -> record.getMachine().getId()));
         Set<String> duplicateDnsIps = findDuplicateDnsIps(
@@ -60,7 +79,10 @@ public class DivergenceDetectionService {
 
         return machines.stream()
                 .map(machine -> toMachineDivergence(
-                        machine, recordsByMachine.getOrDefault(machine.getId(), List.of()), duplicateDnsIps))
+                        machine,
+                        recordsByMachine.getOrDefault(machine.getId(), List.of()),
+                        duplicateDnsIps,
+                        enabledCustom))
                 .toList();
     }
 
@@ -77,57 +99,41 @@ public class DivergenceDetectionService {
                         || item.divergences().contains(filter.divergenceType()))
                 .filter(item -> filter.inactivityBand() == null
                         || item.machine().getInactivityBand() == filter.inactivityBand())
-                .filter(item -> filter.sourceType() == null
-                        || item.presentSources().contains(filter.sourceType()))
+                .filter(item -> filter.sourceKey() == null
+                        || item.presentSourceKeys().contains(filter.sourceKey()))
                 .filter(item -> matchesHostnameQuery(item.machine(), normalizedQuery))
                 .toList();
     }
 
-    private String normalizeQuery(String query) {
-        if (query == null || query.isBlank()) {
-            return null;
-        }
-        return query.trim().toLowerCase(Locale.ROOT);
-    }
-
-    private boolean matchesHostnameQuery(Machine machine, String normalizedQuery) {
-        if (normalizedQuery == null) {
-            return true;
-        }
-        String hostname = machine.getHostname();
-        if (hostname != null && hostname.toLowerCase(Locale.ROOT).contains(normalizedQuery)) {
-            return true;
-        }
-        String fqdn = machine.getFqdn();
-        return fqdn != null && fqdn.toLowerCase(Locale.ROOT).contains(normalizedQuery);
-    }
-
-    /** Avalia as divergências de uma máquina específica considerando IPs DNS duplicados no parque. */
+    /** Avalia as divergências de uma máquina específica considerando IPs DNS duplicados e conectores customizados. */
     @Transactional(readOnly = true)
     public Optional<MachineDivergence> detectForMachine(Long machineId) {
         return machineRepository.findById(machineId).map(machine -> {
             List<SourceRecord> machineRecords = sourceRecordRepository.findByMachineId(machineId);
             Set<String> duplicateDnsIps = findDuplicateDnsIps(sourceRecordRepository.findBySourceType(SourceType.DNS));
-            return toMachineDivergence(machine, machineRecords, duplicateDnsIps);
+            return toMachineDivergence(machine, machineRecords, duplicateDnsIps, loadEnabledCustomConnectors());
         });
     }
 
-    /** Avalia as regras da matriz de divergências para uma máquina sem contexto global de IPs duplicados. */
+    /** Avalia as regras da matriz de divergências nativas para uma máquina sem contexto global de IPs duplicados. */
     public Set<DivergenceType> evaluate(Machine machine, List<SourceRecord> records) {
         return evaluate(machine, records, Set.of());
     }
 
-    /** Avalia as regras da matriz de divergências para uma máquina a partir de seus registros de fonte. */
+    /** Avalia as regras da matriz de divergências nativas para uma máquina a partir de seus registros de fonte. */
     public Set<DivergenceType> evaluate(
             Machine machine, List<SourceRecord> records, Set<String> duplicateDnsIps) {
-        List<SourceRecord> effectiveRecords = records == null
-                ? List.of()
-                : records.stream().filter(this::isEffectiveRecord).toList();
-        Map<SourceType, SourceRecord> byType = indexLatestBySourceType(effectiveRecords);
-        SourceRecord ad = byType.get(SourceType.AD);
-        SourceRecord dns = byType.get(SourceType.DNS);
-        SourceRecord glpi = byType.get(SourceType.GLPI);
-        SourceRecord mesh = byType.get(SourceType.MESHCENTRAL);
+        List<SourceRecord> effectiveRecords = filterEffectiveRecords(records);
+        Map<String, SourceRecord> byKey = indexLatestBySourceKey(effectiveRecords);
+        return Set.copyOf(evaluateNative(byKey, duplicateDnsIps));
+    }
+
+    private EnumSet<DivergenceType> evaluateNative(
+            Map<String, SourceRecord> byKey, Set<String> duplicateDnsIps) {
+        SourceRecord ad = byKey.get(SourceType.AD.name());
+        SourceRecord dns = byKey.get(SourceType.DNS.name());
+        SourceRecord glpi = byKey.get(SourceType.GLPI.name());
+        SourceRecord mesh = byKey.get(SourceType.MESHCENTRAL.name());
 
         EnumSet<DivergenceType> divergences = EnumSet.noneOf(DivergenceType.class);
         if (isActiveRecord(ad) && glpi == null) {
@@ -157,19 +163,72 @@ public class DivergenceDetectionService {
         if (hasDuplicateDnsIp(dns, duplicateDnsIps)) {
             divergences.add(DivergenceType.DNS_DUPLICATE_IP);
         }
-        return Set.copyOf(divergences);
+        return divergences;
+    }
+
+    private List<CustomConnectorDivergence> evaluateCustom(
+            Map<String, SourceRecord> byKey,
+            List<CustomConnectorConfig> enabledCustom,
+            EnumSet<DivergenceType> allTypes) {
+        if (enabledCustom == null || enabledCustom.isEmpty()) {
+            return List.of();
+        }
+        SourceRecord ad = byKey.get(SourceType.AD.name());
+        List<CustomConnectorDivergence> result = new ArrayList<>();
+        for (CustomConnectorConfig config : enabledCustom) {
+            SourceRecord customRecord = byKey.get(config.getSourceKey());
+            if (config.isAlertWhenMissingInConnector() && isActiveRecord(ad) && customRecord == null) {
+                allTypes.add(DivergenceType.MISSING_IN_CUSTOM_CONNECTOR);
+                result.add(new CustomConnectorDivergence(
+                        DivergenceType.MISSING_IN_CUSTOM_CONNECTOR, config.getSourceKey(), config.getDisplayName()));
+            }
+            if (config.isAlertWhenMissingInAd() && customRecord != null && ad == null) {
+                allTypes.add(DivergenceType.IN_CUSTOM_CONNECTOR_MISSING_AD);
+                result.add(new CustomConnectorDivergence(
+                        DivergenceType.IN_CUSTOM_CONNECTOR_MISSING_AD, config.getSourceKey(), config.getDisplayName()));
+            }
+            if (config.isAlertWhenDisabledInAdActiveHere()
+                    && ad != null
+                    && isDisabledStatus(ad.getSourceStatus())
+                    && isActiveRecord(customRecord)) {
+                allTypes.add(DivergenceType.DISABLED_IN_AD_ACTIVE_IN_CUSTOM_CONNECTOR);
+                result.add(new CustomConnectorDivergence(
+                        DivergenceType.DISABLED_IN_AD_ACTIVE_IN_CUSTOM_CONNECTOR,
+                        config.getSourceKey(),
+                        config.getDisplayName()));
+            }
+        }
+        return result;
     }
 
     private MachineDivergence toMachineDivergence(
-            Machine machine, List<SourceRecord> records, Set<String> duplicateDnsIps) {
-        List<SourceRecord> effectiveRecords = records == null
-                ? List.of()
-                : records.stream().filter(this::isEffectiveRecord).toList();
+            Machine machine,
+            List<SourceRecord> records,
+            Set<String> duplicateDnsIps,
+            List<CustomConnectorConfig> enabledCustom) {
+        List<SourceRecord> effectiveRecords = filterEffectiveRecords(records);
+        Map<String, SourceRecord> byKey = indexLatestBySourceKey(effectiveRecords);
         Set<SourceType> presentSources = effectiveRecords.stream()
                 .map(SourceRecord::getSourceType)
+                .filter(Objects::nonNull)
                 .collect(Collectors.toUnmodifiableSet());
-        Set<DivergenceType> divergences = evaluate(machine, effectiveRecords, duplicateDnsIps);
-        return new MachineDivergence(machine, presentSources, divergences);
+        Set<String> presentSourceKeys = effectiveRecords.stream()
+                .map(SourceRecord::getSourceKey)
+                .collect(Collectors.toUnmodifiableSet());
+        EnumSet<DivergenceType> divergences = evaluateNative(byKey, duplicateDnsIps);
+        List<CustomConnectorDivergence> customDivergences = evaluateCustom(byKey, enabledCustom, divergences);
+        return new MachineDivergence(
+                machine, presentSources, presentSourceKeys, Set.copyOf(divergences), customDivergences);
+    }
+
+    private List<CustomConnectorConfig> loadEnabledCustomConnectors() {
+        return customConnectorConfigRepository == null
+                ? List.of()
+                : customConnectorConfigRepository.findByEnabledTrueOrderByDisplayNameAsc();
+    }
+
+    private List<SourceRecord> filterEffectiveRecords(List<SourceRecord> records) {
+        return records == null ? List.of() : records.stream().filter(this::isEffectiveRecord).toList();
     }
 
     private boolean isEffectiveRecord(SourceRecord record) {
@@ -187,16 +246,13 @@ public class DivergenceDetectionService {
         return true;
     }
 
-    private Map<SourceType, SourceRecord> indexLatestBySourceType(List<SourceRecord> records) {
-        Map<SourceType, SourceRecord> byType = new EnumMap<>(SourceType.class);
-        if (records == null) {
-            return byType;
-        }
+    private Map<String, SourceRecord> indexLatestBySourceKey(List<SourceRecord> records) {
+        Map<String, SourceRecord> byKey = new LinkedHashMap<>();
         for (SourceRecord record : records) {
-            byType.merge(record.getSourceType(), record, (existing, candidate) ->
+            byKey.merge(record.getSourceKey(), record, (existing, candidate) ->
                     candidate.getUpdatedAt().isAfter(existing.getUpdatedAt()) ? candidate : existing);
         }
-        return byType;
+        return byKey;
     }
 
     private Set<String> findDuplicateDnsIps(List<SourceRecord> dnsRecords) {
@@ -220,8 +276,7 @@ public class DivergenceDetectionService {
         if (dns.getLastSeenAt() == null) {
             return true;
         }
-        long days = Duration.between(dns.getLastSeenAt(), clock.instant()).toDays();
-        return days > properties.dnsStaleDays();
+        return Duration.between(dns.getLastSeenAt(), clock.instant()).toDays() > properties.dnsStaleDays();
     }
 
     private boolean hasDuplicateDnsIp(SourceRecord dns, Set<String> duplicateDnsIps) {
@@ -230,6 +285,22 @@ public class DivergenceDetectionService {
         }
         return dnsPayloadIpExtractor.extractIps(dns.getRawPayload()).stream()
                 .anyMatch(duplicateDnsIps::contains);
+    }
+
+    private String normalizeQuery(String query) {
+        return (query == null || query.isBlank()) ? null : query.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private boolean matchesHostnameQuery(Machine machine, String normalizedQuery) {
+        if (normalizedQuery == null) {
+            return true;
+        }
+        String hostname = machine.getHostname();
+        if (hostname != null && hostname.toLowerCase(Locale.ROOT).contains(normalizedQuery)) {
+            return true;
+        }
+        String fqdn = machine.getFqdn();
+        return fqdn != null && fqdn.toLowerCase(Locale.ROOT).contains(normalizedQuery);
     }
 
     private boolean isActiveRecord(SourceRecord record) {

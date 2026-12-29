@@ -145,17 +145,18 @@ class SyncControllerTest {
     @Test
     void adminTriggersAsyncSyncSuccessfully() throws Exception {
         Instant now = Instant.parse("2026-12-21T10:00:00Z");
-        List<SourceType> activeSources = List.of(SourceType.AD, SourceType.GLPI);
-        Map<SourceType, Long> preCreatedRunIds = new LinkedHashMap<>();
-        preCreatedRunIds.put(SourceType.AD, 10L);
-        preCreatedRunIds.put(SourceType.GLPI, 11L);
+        List<String> activeSourceKeys = List.of("AD", "GLPI", "CROWDSTRIKE");
+        Map<String, Long> preCreatedRunIds = new LinkedHashMap<>();
+        preCreatedRunIds.put("AD", 10L);
+        preCreatedRunIds.put("GLPI", 11L);
+        preCreatedRunIds.put("CROWDSTRIKE", 12L);
         SyncRunSummary adRunning = new SyncRunSummary(
                 SourceType.AD, SyncStatus.RUNNING, now, null, 0, 0, null);
         SyncRunSummary glpiRunning = new SyncRunSummary(
                 SourceType.GLPI, SyncStatus.RUNNING, now, null, 0, 0, null);
 
-        when(syncSourceRegistry.resolveActiveSourceTypes()).thenReturn(activeSources);
-        when(syncRunService.startRuns(activeSources)).thenReturn(preCreatedRunIds);
+        when(syncSourceRegistry.resolveActiveSourceKeys()).thenReturn(activeSourceKeys);
+        when(syncRunService.startRunsByKeys(activeSourceKeys)).thenReturn(preCreatedRunIds);
         when(syncRunService.findRecentRuns()).thenReturn(List.of(adRunning, glpiRunning));
 
         mockMvc.perform(post("/sync/trigger").with(user(admin())).with(csrf()))
@@ -167,7 +168,7 @@ class SyncControllerTest {
                 .andExpect(content().string(containsString("RUNNING")))
                 .andExpect(content().string(containsString("hx-trigger=\"every 2s\"")));
 
-        verify(syncRunService).startRuns(activeSources);
+        verify(syncRunService).startRunsByKeys(activeSourceKeys);
         verify(producerTemplate).asyncRequestBodyAndHeader(
                 SyncOrchestratorRoute.DIRECT_SYNC_ALL,
                 null,
@@ -177,10 +178,10 @@ class SyncControllerTest {
 
     @Test
     void adminSeesErrorFeedbackWhenTriggerFails() throws Exception {
-        List<SourceType> activeSources = List.of(SourceType.AD);
-        Map<SourceType, Long> preCreatedRunIds = Map.of(SourceType.AD, 21L);
-        when(syncSourceRegistry.resolveActiveSourceTypes()).thenReturn(activeSources);
-        when(syncRunService.startRuns(activeSources)).thenReturn(preCreatedRunIds);
+        List<String> activeSourceKeys = List.of("AD");
+        Map<String, Long> preCreatedRunIds = Map.of("AD", 21L);
+        when(syncSourceRegistry.resolveActiveSourceKeys()).thenReturn(activeSourceKeys);
+        when(syncRunService.startRunsByKeys(activeSourceKeys)).thenReturn(preCreatedRunIds);
         when(producerTemplate.asyncRequestBodyAndHeader(
                 SyncOrchestratorRoute.DIRECT_SYNC_ALL,
                 null,

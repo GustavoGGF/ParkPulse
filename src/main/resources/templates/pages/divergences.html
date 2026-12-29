@@ -83,7 +83,7 @@
                     Fonte Presente
                 </label>
                 <select id="filter-source"
-                        name="sourceType"
+                        name="sourceKey"
                         hx-get="/divergences/table"
                         hx-trigger="change"
                         hx-target="#divergence-table-container"
@@ -94,7 +94,11 @@
                     <option th:each="source : ${sourceTypes}"
                             th:value="${source.name()}"
                             th:text="${source.name()}"
-                            th:selected="${source == selectedSource}">AD</option>
+                            th:selected="${source.name() == selectedSourceKey}">AD</option>
+                    <option th:each="cc : ${customConnectors}"
+                            th:value="${cc.sourceKey}"
+                            th:text="${cc.displayName + ' (' + cc.sourceKey + ')'}"
+                            th:selected="${cc.sourceKey == selectedSourceKey}">CUSTOM</option>
                 </select>
             </div>
         </form>

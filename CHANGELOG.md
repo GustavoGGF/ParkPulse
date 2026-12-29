@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-29
+
+### Added
+- Added UI-managed Custom Connectors at `/settings/connectors/custom` (`CustomConnectorController`, `CustomConnectorForm`, `CustomConnectorConfigService`, `CustomConnectorTestService`, `CustomConnectorFormMapper`, `pages/settings-custom-connector.html`, HTMX dynamic fragments for protocol fields, auth fields, and test/preview results) (#35).
+- Added Flyway migration `V11__support_custom_connectors.sql` widening `source_records.source_type` and `sync_runs.source_type` to `VARCHAR(64)` and creating `custom_connectors` with `JSONB` protocol/auth/mapping configs and encrypted secrets via `SecretCipherService` (#35).
+- Added 4 protocol adapters (`RestCustomConnectorAdapter`, `LdapCustomConnectorAdapter` with `TrustAllLdapSocketFactory` for LDAPS `trustAllCerts`, `SqlCustomConnectorAdapter` with `SqlQuerySafetyValidator` for read-only PostgreSQL/MySQL/MariaDB/SQL Server, and `WebSocketCustomConnectorAdapter`) plus `RestAuthResolver` (supporting 9 auth modes including `OAUTH2_*`, `SESSION_LOGIN`, `SIMPLE_BIND`, and `WS_AUTH_MESSAGE`) (#35).
+- Added universal mapping (`JsonPathExtractor`, `FlexibleTimestampParser`, `UniversalAssetSnapshotMapper`) and Camel orchestration (`CustomConnectorSyncRoute` with `direct:sync-custom-all` and `direct:sync-custom`) (#35).
+- Added dynamic divergence types (`MISSING_IN_CUSTOM_CONNECTOR`, `IN_CUSTOM_CONNECTOR_MISSING_AD`, `DISABLED_IN_AD_ACTIVE_IN_CUSTOM_CONNECTOR`) integrated with `/divergences`, `/machines/{id}`, and `DashboardController` (`hasAnyConnector`) (#35).
+- Added unit, integration, Camel, and MockMvc tests covering custom connectors, adapters, mapping, services, and UI (#35).
+
+### Changed
+- Evolved `SourceRecord`, `SyncRun`, `AssetSnapshot`, `ReconciliationService`, `DivergenceDetectionService`, `SyncRunService`, `ParkPulseBusinessMetrics`, `SyncSourceRegistry`, and `SyncDeadLetterProcessor` to support dynamic `sourceKey` while preserving full `SourceType` backward compatibility (#35).
+- Added runtime JDBC drivers `mariadb-java-client` and `mssql-jdbc` to `pom.xml` (#35).
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.11.0`.
+
 ## [1.10.2] - 2026-12-28
 
 ### Fixed

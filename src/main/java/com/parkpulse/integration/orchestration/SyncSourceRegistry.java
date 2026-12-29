@@ -1,23 +1,37 @@
 package com.parkpulse.integration.orchestration;
 
+import com.parkpulse.domain.CustomConnectorConfig;
 import com.parkpulse.domain.SourceType;
 import com.parkpulse.integration.config.SyncOrchestrationProperties;
+import com.parkpulse.integration.custom.CustomConnectorSyncRoute;
+import com.parkpulse.repository.CustomConnectorConfigRepository;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-/** Registro central de endpoints de conectores ativos para o fan-out paralelo do Camel. */
+/** Registro central de endpoints de conectores ativos (nativos e customizados) para o fan-out paralelo do Camel. */
 @Component
 public class SyncSourceRegistry {
 
     private final List<SyncSourceEndpoint> endpoints;
     private final SyncOrchestrationProperties properties;
+    private final CustomConnectorConfigRepository customConnectorConfigRepository;
 
     public SyncSourceRegistry(List<SyncSourceEndpoint> endpoints, SyncOrchestrationProperties properties) {
+        this(endpoints, properties, null);
+    }
+
+    @Autowired
+    public SyncSourceRegistry(
+            List<SyncSourceEndpoint> endpoints,
+            SyncOrchestrationProperties properties,
+            CustomConnectorConfigRepository customConnectorConfigRepository) {
         this.endpoints = endpoints != null ? List.copyOf(endpoints) : List.of();
         this.properties = properties;
+        this.customConnectorConfigRepository = customConnectorConfigRepository;
     }
 
     /** Resolve a lista de URIs ativas (sem duplicatas), priorizando o conector principal (AD) antes dos secundários. */
@@ -28,7 +42,7 @@ public class SyncSourceRegistry {
         return List.copyOf(activeUris);
     }
 
-    /** Resolve os tipos de fonte ativos (sem duplicatas), priorizando o conector principal (AD) antes dos secundários. */
+    /** Resolve os tipos de fonte nativos ativos (sem duplicatas), priorizando AD. */
     public List<SourceType> resolveActiveSourceTypes() {
         Set<SourceType> activeSources = new LinkedHashSet<>();
         for (SyncSourceEndpoint endpoint : endpoints) {
@@ -44,6 +58,20 @@ public class SyncSourceRegistry {
         return List.copyOf(activeSources);
     }
 
+    /** Resolve todas as chaves de fonte ativas (nativas e customizadas), priorizando AD. */
+    public List<String> resolveActiveSourceKeys() {
+        Set<String> keys = new LinkedHashSet<>();
+        for (SourceType nativeType : resolveActiveSourceTypes()) {
+            keys.add(nativeType.name());
+        }
+        if (customConnectorConfigRepository != null) {
+            for (CustomConnectorConfig config : customConnectorConfigRepository.findByEnabledTrueOrderByDisplayNameAsc()) {
+                keys.add(config.getSourceKey());
+            }
+        }
+        return List.copyOf(keys);
+    }
+
     /** Resolve as URIs ativas do conector principal ({@link SourceType#AD}). */
     public List<String> resolvePrimaryEndpoints() {
         Set<String> primaryUris = new LinkedHashSet<>();
@@ -55,13 +83,16 @@ public class SyncSourceRegistry {
         return List.copyOf(primaryUris);
     }
 
-    /** Resolve as URIs ativas dos conectores secundários (não-AD) e endpoints extras configurados. */
+    /** Resolve as URIs ativas dos conectores secundários (não-AD), customizados e endpoints extras configurados. */
     public List<String> resolveSecondaryEndpoints() {
         Set<String> secondaryUris = new LinkedHashSet<>();
         for (SyncSourceEndpoint endpoint : endpoints) {
             if (isValidEnabledEndpoint(endpoint) && endpoint.sourceType() != SourceType.AD) {
                 secondaryUris.add(endpoint.endpointUri().trim());
             }
+        }
+        if (customConnectorConfigRepository != null && customConnectorConfigRepository.existsByEnabledTrue()) {
+            secondaryUris.add(CustomConnectorSyncRoute.DIRECT_SYNC_CUSTOM_ALL);
         }
         if (properties != null && properties.extraSourceEndpoints() != null) {
             secondaryUris.addAll(properties.extraSourceEndpoints());

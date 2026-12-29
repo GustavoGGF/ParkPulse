@@ -5,6 +5,7 @@ import com.parkpulse.domain.SyncRun;
 import com.parkpulse.integration.model.AssetSnapshot;
 import com.parkpulse.observability.ParkPulseBusinessMetrics;
 import com.parkpulse.service.SyncRunService;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.camel.Exchange;
 import org.apache.camel.Processor;
@@ -43,12 +44,12 @@ public class SyncDeadLetterProcessor implements Processor {
     @Override
     public void process(Exchange exchange) {
         Exception cause = exchange.getProperty(Exchange.EXCEPTION_CAUGHT, Exception.class);
-        SourceType sourceType = resolveSourceType(exchange);
+        String sourceKey = resolveSourceKey(exchange);
         String errorSummary = resolveErrorSummary(cause);
 
-        log.error("Sync failure routed to DLQ for source {}: {}", sourceType, errorSummary, cause);
+        log.error("Sync failure routed to DLQ for source {}: {}", sourceKey, errorSummary, cause);
         if (businessMetrics != null) {
-            businessMetrics.recordDlqFailure(sourceType);
+            businessMetrics.recordDlqFailure(sourceKey);
         }
 
         Long existingRunId = exchange.getIn().getHeader(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, Long.class);
@@ -62,29 +63,28 @@ public class SyncDeadLetterProcessor implements Processor {
         if (existingRunId != null) {
             syncRunService.finishRun(existingRunId, processedCount, 1, errorSummary);
         } else {
-            SyncRun run = syncRunService.startRun(sourceType);
+            SourceType nativeType = SourceType.fromKeyOrNull(sourceKey);
+            SyncRun run = (nativeType != null || sourceKey == null)
+                    ? syncRunService.startRun(nativeType)
+                    : syncRunService.startRun(sourceKey);
             syncRunService.finishRun(run.getId(), 0, 1, errorSummary);
         }
     }
 
-    private SourceType resolveSourceType(Exchange exchange) {
+    private String resolveSourceKey(Exchange exchange) {
         Object headerValue = exchange.getIn().getHeader(SyncOrchestratorRoute.HEADER_SOURCE_TYPE);
         if (headerValue instanceof SourceType sourceType) {
-            return sourceType;
+            return sourceType.name();
         }
         if (headerValue instanceof String text && !text.isBlank()) {
-            try {
-                return SourceType.valueOf(text.trim().toUpperCase());
-            } catch (IllegalArgumentException ignored) {
-                log.debug("Unknown ParkPulseSourceType header value: {}", text);
-            }
+            return text.trim().toUpperCase(Locale.ROOT);
         }
         Object body = exchange.getIn().getBody();
         if (body instanceof AssetSnapshot snapshot) {
-            return snapshot.sourceType();
+            return snapshot.sourceKey();
         }
         String failureEndpoint = exchange.getProperty(Exchange.FAILURE_ENDPOINT, String.class);
-        return syncSourceRegistry.resolveSourceType(failureEndpoint).orElse(null);
+        return syncSourceRegistry.resolveSourceType(failureEndpoint).map(SourceType::name).orElse(null);
     }
 
     private String resolveErrorSummary(Exception cause) {

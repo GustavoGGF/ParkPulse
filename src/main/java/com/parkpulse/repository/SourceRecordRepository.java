@@ -12,12 +12,30 @@ public interface SourceRecordRepository extends JpaRepository<SourceRecord, Long
     /** Lista todos os registros de fontes associados a uma máquina. */
     List<SourceRecord> findByMachineId(Long machineId);
 
-    /** Busca o registro de uma máquina em uma fonte específica. */
-    Optional<SourceRecord> findByMachineIdAndSourceType(Long machineId, SourceType sourceType);
+    /** Busca o registro de uma máquina pela chave dinâmica da fonte. */
+    Optional<SourceRecord> findByMachineIdAndSourceKey(Long machineId, String sourceKey);
 
-    /** Lista todos os registros coletados de uma determinada fonte. */
-    List<SourceRecord> findBySourceType(SourceType sourceType);
+    /** Lista todos os registros coletados de uma chave de fonte dinâmica. */
+    List<SourceRecord> findBySourceKey(String sourceKey);
 
-    /** Conta quantos registros foram coletados de uma determinada fonte. */
-    long countBySourceType(SourceType sourceType);
+    /** Conta quantos registros foram coletados de uma chave de fonte dinâmica. */
+    long countBySourceKey(String sourceKey);
+
+    /** Remove todos os registros coletados de uma chave de fonte dinâmica. */
+    long deleteBySourceKey(String sourceKey);
+
+    /** Busca o registro de uma máquina em uma fonte nativa específica. */
+    default Optional<SourceRecord> findByMachineIdAndSourceType(Long machineId, SourceType sourceType) {
+        return sourceType == null ? Optional.empty() : findByMachineIdAndSourceKey(machineId, sourceType.name());
+    }
+
+    /** Lista todos os registros coletados de uma determinada fonte nativa. */
+    default List<SourceRecord> findBySourceType(SourceType sourceType) {
+        return sourceType == null ? List.of() : findBySourceKey(sourceType.name());
+    }
+
+    /** Conta quantos registros foram coletados de uma determinada fonte nativa. */
+    default long countBySourceType(SourceType sourceType) {
+        return sourceType == null ? 0L : countBySourceKey(sourceType.name());
+    }
 }

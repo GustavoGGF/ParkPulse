@@ -60,7 +60,7 @@ class AssetSnapshotTest {
     @Test
     void constructorShouldRejectNullSourceType() {
         assertThatThrownBy(() -> new AssetSnapshot(
-                null, "pc-01", "PC-01", null, null, null, null, null, null, "{}"))
+                (SourceType) null, "pc-01", "PC-01", null, null, null, null, null, null, "{}"))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("sourceType");
     }

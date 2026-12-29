@@ -54,13 +54,19 @@ public class SyncRunService {
                 .toList();
     }
 
-    /** Inicia uma nova execução de sincronização com status {@code RUNNING}. */
+    /** Inicia uma nova execução de sincronização para uma fonte nativa. */
     @Transactional
     public SyncRun startRun(SourceType sourceType) {
-        return syncRunRepository.save(new SyncRun(sourceType, clock.instant()));
+        return startRun(sourceType != null ? sourceType.name() : null);
     }
 
-    /** Inicia em lote execuções {@code RUNNING} para os conectores ativos informados, preservando a ordem. */
+    /** Inicia uma nova execução de sincronização para uma chave de fonte dinâmica. */
+    @Transactional
+    public SyncRun startRun(String sourceKey) {
+        return syncRunRepository.save(new SyncRun(sourceKey, clock.instant()));
+    }
+
+    /** Inicia em lote execuções {@code RUNNING} para os conectores nativos informados. */
     @Transactional
     public Map<SourceType, Long> startRuns(Collection<SourceType> sourceTypes) {
         Map<SourceType, Long> runIds = new LinkedHashMap<>();
@@ -79,16 +85,48 @@ public class SyncRunService {
         return runIds;
     }
 
-    /** Reaproveita o identificador de {@code SyncRun} pré-criado ou inicia uma nova execução como fallback. */
+    /** Inicia em lote execuções {@code RUNNING} para chaves de fonte nativas e customizadas. */
     @Transactional
-    public Long resolveOrStartRunId(SourceType sourceType, Map<SourceType, Long> preCreatedRunIds) {
-        if (preCreatedRunIds != null) {
-            Long existingId = preCreatedRunIds.get(sourceType);
+    public Map<String, Long> startRunsByKeys(Collection<String> sourceKeys) {
+        Map<String, Long> runIds = new LinkedHashMap<>();
+        if (sourceKeys == null || sourceKeys.isEmpty()) {
+            return runIds;
+        }
+        for (String sourceKey : sourceKeys) {
+            if (sourceKey == null || sourceKey.isBlank() || runIds.containsKey(sourceKey)) {
+                continue;
+            }
+            SyncRun saved = syncRunRepository.save(new SyncRun(sourceKey, clock.instant()));
+            if (saved != null && saved.getId() != null) {
+                runIds.put(sourceKey, saved.getId());
+            }
+        }
+        return runIds;
+    }
+
+    /** Reaproveita o ID de {@code SyncRun} pré-criado para uma fonte nativa ou inicia uma nova execução. */
+    @Transactional
+    public Long resolveOrStartRunId(SourceType sourceType, Map<?, Long> preCreatedRunIds) {
+        return resolveOrStartRunId(sourceType != null ? sourceType.name() : null, preCreatedRunIds);
+    }
+
+    /** Reaproveita o ID de {@code SyncRun} pré-criado por chave/enum ou inicia uma nova execução. */
+    @Transactional
+    public Long resolveOrStartRunId(String sourceKey, Map<?, Long> preCreatedRunIds) {
+        if (preCreatedRunIds != null && sourceKey != null) {
+            Long existingId = preCreatedRunIds.get(sourceKey);
             if (existingId != null) {
                 return existingId;
             }
+            SourceType nativeType = SourceType.fromKeyOrNull(sourceKey);
+            if (nativeType != null) {
+                existingId = preCreatedRunIds.get(nativeType);
+                if (existingId != null) {
+                    return existingId;
+                }
+            }
         }
-        SyncRun run = startRun(sourceType);
+        SyncRun run = startRun(sourceKey);
         return run != null ? run.getId() : null;
     }
 
@@ -101,14 +139,19 @@ public class SyncRunService {
         Instant finishedAt = clock.instant();
         syncRun.finish(finalStatus, processedCount, errorCount, errorSummary, finishedAt);
         SyncRun saved = syncRunRepository.save(syncRun);
-        recordMetrics(syncRun.getSourceType(), finalStatus, syncRun.getStartedAt(), finishedAt);
+        recordMetrics(syncRun.getSourceKey(), finalStatus, syncRun.getStartedAt(), finishedAt);
         return saved;
     }
 
-    /** Executa a reconciliação em lote isolando falhas por snapshot e registrando o {@link SyncRun}. */
+    /** Executa a reconciliação em lote para uma fonte nativa isolando falhas por snapshot. */
     public SyncRun executeBatch(SourceType sourceType, Collection<AssetSnapshot> snapshots) {
+        return executeBatch(sourceType != null ? sourceType.name() : null, snapshots);
+    }
+
+    /** Executa a reconciliação em lote para uma chave de fonte dinâmica isolando falhas por snapshot. */
+    public SyncRun executeBatch(String sourceKey, Collection<AssetSnapshot> snapshots) {
         Instant startedAt = clock.instant();
-        SyncRun syncRun = syncRunRepository.save(new SyncRun(sourceType, startedAt));
+        SyncRun syncRun = syncRunRepository.save(new SyncRun(sourceKey, startedAt));
         int processedCount = 0;
         int errorCount = 0;
         List<String> errors = new ArrayList<>();
@@ -128,18 +171,18 @@ public class SyncRunService {
         Instant finishedAt = clock.instant();
         syncRun.finish(finalStatus, processedCount, errorCount, summary, finishedAt);
         SyncRun saved = syncRunRepository.save(syncRun);
-        recordMetrics(sourceType, finalStatus, startedAt, finishedAt);
+        recordMetrics(sourceKey, finalStatus, startedAt, finishedAt);
         return saved;
     }
 
-    private void recordMetrics(SourceType sourceType, SyncStatus finalStatus, Instant startedAt, Instant finishedAt) {
+    private void recordMetrics(String sourceKey, SyncStatus finalStatus, Instant startedAt, Instant finishedAt) {
         if (businessMetrics == null) {
             return;
         }
         Duration duration = (startedAt != null && finishedAt != null)
                 ? Duration.between(startedAt, finishedAt)
                 : null;
-        businessMetrics.recordSyncRun(sourceType, finalStatus, duration);
+        businessMetrics.recordSyncRun(sourceKey, finalStatus, duration);
         businessMetrics.invalidateCache();
     }
 

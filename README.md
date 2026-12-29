@@ -6,7 +6,7 @@
 
 Plataforma de reconciliação de inventário de ativos de TI que cruza dados de **Active Directory**, **GLPI**, **DNS** e **MeshCentral** para revelar máquinas órfãs, registros desatualizados, lacunas de cobertura e dispositivos inativos — tudo em um único painel.
 
-![Versão](https://img.shields.io/badge/versão-1.10.2-0f766e?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-1.11.0-0f766e?style=for-the-badge)
 ![Java 21](https://img.shields.io/badge/Java-21-ed8b00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5.16-6db33f?style=for-the-badge&logo=springboot&logoColor=white)
 ![Apache Camel 4.14](https://img.shields.io/badge/Apache%20Camel-4.14.9-f26522?style=for-the-badge)
@@ -60,8 +60,9 @@ flowchart LR
 
 - **Conectores configuráveis pela interface web (`/settings/connectors`):**
   - **Active Directory (LDAP)**, **GLPI (API v1 e v2 / OAuth2)**, **DNS (DNS Manager via WinRM HTTPS + PTR)** e **MeshCentral (WebSocket)**.
+  - **Conectores Customizados (`/settings/connectors/custom`):** crie integrações **REST (JSON)**, **LDAP genérico**, **SQL somente leitura** (PostgreSQL, MySQL/MariaDB, SQL Server) e **WebSocket**, com 9 modos de autenticação (`NONE`, `BASIC`, `BEARER_TOKEN`, `API_KEY`, `OAUTH2_CLIENT_CREDENTIALS`, `OAUTH2_PASSWORD`, `SESSION_LOGIN`, `SIMPLE_BIND`, `WS_AUTH_MESSAGE`), mapeamento configurável para `AssetSnapshot`, regras próprias de divergência e teste/pré-visualização em 1 clique.
   - Teste de conectividade em **1 clique** diretamente na tela e credenciais armazenadas com criptografia (`SecretCipherService`).
-- **Motor de reconciliação com 9 tipos de divergência (Active Directory como conector principal):**
+- **Motor de reconciliação com 12 tipos de divergência (Active Directory como conector principal):**
   - `IN_AD_MISSING_GLPI` — ativa no AD, ausente no GLPI.
   - `IN_DNS_MISSING_AD` — registro no DNS sem máquina correspondente no AD.
   - `IN_GLPI_MISSING_AD` — máquina no GLPI sem correspondência no AD.
@@ -71,6 +72,9 @@ flowchart LR
   - `DISABLED_IN_AD_ACTIVE_IN_OTHER` — desativada no AD, mas ainda ativa no GLPI ou MeshCentral.
   - `DNS_DUPLICATE_IP` — computadores diferentes compartilhando o mesmo endereço IP no DNS.
   - `DNS_STALE` — registro DNS sem alteração há mais de 90 dias (limiar configurável).
+  - `MISSING_IN_CUSTOM_CONNECTOR` — ativa no AD e ausente em conector customizado que exige presença.
+  - `IN_CUSTOM_CONNECTOR_MISSING_AD` — presente em conector customizado e ausente no AD.
+  - `DISABLED_IN_AD_ACTIVE_IN_CUSTOM_CONNECTOR` — desativada no AD, mas ainda ativa em conector customizado.
 - **Classificação de inatividade configurável:**
   - Faixas **Ativa**, **Atenção (`> 30 dias`)**, **Inativa (`> 60 dias`)** e **Crítica (`> 90 dias`)**.
 - **Interface web reativa (HTMX + Tailwind CSS):**

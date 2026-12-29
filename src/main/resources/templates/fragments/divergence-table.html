@@ -35,10 +35,10 @@
                     </td>
                     <td class="px-5 py-3.5 align-top">
                         <div class="flex flex-wrap gap-1.5">
-                            <span th:each="src : ${item.presentSources}"
+                            <span th:each="srcKey : ${item.presentSourceKeys}"
                                   class="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-200"
-                                  th:text="${src.name()}">AD</span>
-                            <span th:if="${item.presentSources.empty}" class="text-xs text-slate-500">-</span>
+                                  th:text="${srcKey}">AD</span>
+                            <span th:if="${item.presentSourceKeys.empty}" class="text-xs text-slate-500">-</span>
                         </div>
                     </td>
                     <td class="px-5 py-3.5 align-top">
@@ -46,7 +46,10 @@
                             <span th:each="divergence : ${item.divergences}"
                                   class="rounded border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-300"
                                   th:text="${divergence.name()}">IN_AD_MISSING_GLPI</span>
-                            <span th:if="${item.divergences.empty}" class="text-xs text-slate-500">Nenhuma</span>
+                            <span th:each="cdiv : ${item.customDivergences}"
+                                  class="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300"
+                                  th:text="${cdiv.displayName + ': ' + cdiv.type.name()}">CrowdStrike</span>
+                            <span th:if="${item.divergences.empty and item.customDivergences.empty}" class="text-xs text-slate-500">Nenhuma</span>
                         </div>
                     </td>
                     <td class="px-5 py-3.5 align-top whitespace-nowrap text-xs text-slate-300">

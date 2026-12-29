@@ -3,12 +3,13 @@ package com.parkpulse.integration.model;
 import com.parkpulse.domain.SourceType;
 import com.parkpulse.integration.normalization.IdentityNormalizer;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
  * Contrato canônico imutável publicado pelas rotas Apache Camel em {@code direct:reconcile}.
  *
- * @param sourceType fonte de origem do registro
+ * @param sourceKey chave de origem do registro (ex.: {@code AD}, {@code GLPI} ou {@code CROWDSTRIKE})
  * @param rawHostname hostname bruto informado pela fonte
  * @param normalizedHostname hostname normalizado em maiúsculas e sem sufixo de domínio
  * @param fqdn nome de domínio totalmente qualificado normalizado
@@ -20,7 +21,7 @@ import java.util.Objects;
  * @param rawPayload payload JSON bruto coletado da fonte
  */
 public record AssetSnapshot(
-        SourceType sourceType,
+        String sourceKey,
         String rawHostname,
         String normalizedHostname,
         String fqdn,
@@ -31,9 +32,37 @@ public record AssetSnapshot(
         Instant lastSeenAt,
         String rawPayload) {
 
+    /** Construtor de compatibilidade para conectores nativos baseados em {@link SourceType}. */
+    public AssetSnapshot(
+            SourceType sourceType,
+            String rawHostname,
+            String normalizedHostname,
+            String fqdn,
+            String serialNumber,
+            String macAddress,
+            String operatingSystem,
+            String sourceStatus,
+            Instant lastSeenAt,
+            String rawPayload) {
+        this(
+                Objects.requireNonNull(sourceType, "sourceType must not be null").name(),
+                rawHostname,
+                normalizedHostname,
+                fqdn,
+                serialNumber,
+                macAddress,
+                operatingSystem,
+                sourceStatus,
+                lastSeenAt,
+                rawPayload);
+    }
+
     /** Valida campos obrigatórios e higieniza strings em branco no contrato canônico. */
     public AssetSnapshot {
-        Objects.requireNonNull(sourceType, "sourceType must not be null");
+        if (sourceKey == null || sourceKey.isBlank()) {
+            throw new IllegalArgumentException("sourceKey must not be blank");
+        }
+        sourceKey = sourceKey.trim().toUpperCase(Locale.ROOT);
         rawHostname = normalizeBlankToNull(rawHostname);
         normalizedHostname = normalizeBlankToNull(normalizedHostname);
         fqdn = normalizeBlankToNull(fqdn);
@@ -44,22 +73,42 @@ public record AssetSnapshot(
         rawPayload = (rawPayload == null || rawPayload.isBlank()) ? "{}" : rawPayload.trim();
     }
 
+    /** Retorna o {@link SourceType} nativo correspondente, ou {@code null} para fontes customizadas. */
+    public SourceType sourceType() {
+        return SourceType.fromKeyOrNull(sourceKey);
+    }
+
     /**
-     * Cria um {@link AssetSnapshot} aplicando automaticamente a normalização de identidade nos campos brutos.
-     *
-     * @param sourceType fonte de origem do registro
-     * @param rawHostname hostname bruto informado pela fonte
-     * @param fqdn FQDN bruto informado pela fonte
-     * @param serialNumber número de série bruto
-     * @param macAddress endereço MAC bruto
-     * @param operatingSystem sistema operacional reportado
-     * @param sourceStatus status do ativo na fonte
-     * @param lastSeenAt instante do último contato na fonte
-     * @param rawPayload payload JSON bruto coletado
-     * @return instância imutável com identificadores normalizados
+     * Cria um {@link AssetSnapshot} para uma fonte nativa aplicando normalização de identidade.
      */
     public static AssetSnapshot of(
             SourceType sourceType,
+            String rawHostname,
+            String fqdn,
+            String serialNumber,
+            String macAddress,
+            String operatingSystem,
+            String sourceStatus,
+            Instant lastSeenAt,
+            String rawPayload) {
+        Objects.requireNonNull(sourceType, "sourceType must not be null");
+        return of(
+                sourceType.name(),
+                rawHostname,
+                fqdn,
+                serialNumber,
+                macAddress,
+                operatingSystem,
+                sourceStatus,
+                lastSeenAt,
+                rawPayload);
+    }
+
+    /**
+     * Cria um {@link AssetSnapshot} para qualquer chave de fonte aplicando normalização de identidade.
+     */
+    public static AssetSnapshot of(
+            String sourceKey,
             String rawHostname,
             String fqdn,
             String serialNumber,
@@ -74,7 +123,7 @@ public record AssetSnapshot(
             normalizedHost = IdentityNormalizer.normalizeHostname(normalizedFqdn);
         }
         return new AssetSnapshot(
-                sourceType,
+                sourceKey,
                 rawHostname,
                 normalizedHost,
                 normalizedFqdn,

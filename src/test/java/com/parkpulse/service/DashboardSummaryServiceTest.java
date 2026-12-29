@@ -111,7 +111,7 @@ class DashboardSummaryServiceTest {
             when(machineRepository.countByInactivityBand(band)).thenReturn(0L);
         }
         when(divergenceDetectionService.detectAll()).thenReturn(List.of());
-        SyncRun running = new SyncRun(null, Instant.parse("2026-12-21T10:00:00Z"));
+        SyncRun running = new SyncRun((SourceType) null, Instant.parse("2026-12-21T10:00:00Z"));
         when(syncRunRepository.findTop10ByOrderByStartedAtDesc()).thenReturn(List.of(running));
 
         SyncRunSummary run = service.getSummary().lastSyncRun().orElseThrow();

@@ -90,9 +90,14 @@ public class ParkPulseBusinessMetrics {
         }
     }
 
-    /** Registra o resultado e a duração de uma execução de sincronização de conector. */
+    /** Registra o resultado e a duração de uma execução de sincronização de conector nativo. */
     public void recordSyncRun(SourceType source, SyncStatus status, Duration duration) {
-        String sourceTag = source != null ? source.name() : UNKNOWN_SOURCE;
+        recordSyncRun(source != null ? source.name() : UNKNOWN_SOURCE, status, duration);
+    }
+
+    /** Registra o resultado e a duração de uma execução de sincronização por chave dinâmica. */
+    public void recordSyncRun(String sourceKey, SyncStatus status, Duration duration) {
+        String sourceTag = (sourceKey != null && !sourceKey.isBlank()) ? sourceKey : UNKNOWN_SOURCE;
         String statusTag = status != null ? status.name() : UNKNOWN_SOURCE;
 
         Counter.builder("parkpulse_sync_runs_total")
@@ -125,7 +130,12 @@ public class ParkPulseBusinessMetrics {
 
     /** Incrementa o contador de falhas encaminhadas para a Dead Letter Channel ({@code direct:sync-dlq}). */
     public void recordDlqFailure(SourceType source) {
-        String sourceTag = source != null ? source.name() : UNKNOWN_SOURCE;
+        recordDlqFailure(source != null ? source.name() : UNKNOWN_SOURCE);
+    }
+
+    /** Incrementa o contador de falhas encaminhadas para a DLQ por chave dinâmica de conector. */
+    public void recordDlqFailure(String sourceKey) {
+        String sourceTag = (sourceKey != null && !sourceKey.isBlank()) ? sourceKey : UNKNOWN_SOURCE;
         Counter.builder("parkpulse_sync_dlq_total")
                 .tag("source", sourceTag)
                 .description("Total de falhas de sincronizacao enviadas para a Dead Letter Channel")

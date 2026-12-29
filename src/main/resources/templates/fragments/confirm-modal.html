@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="modal">
+    <div id="parkpulse-confirm-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="confirm-modal-title"
+         aria-describedby="confirm-modal-message"
+         class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+        <div id="confirm-modal-panel"
+             class="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+            <div class="flex items-start gap-4">
+                <div id="confirm-modal-icon-wrap"
+                     class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/15 text-amber-300">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 9v4"/>
+                        <path d="M12 17h.01"/>
+                        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <h3 id="confirm-modal-title" class="text-base font-semibold text-white">Confirmar ação</h3>
+                    <p id="confirm-modal-message" class="mt-2 text-sm leading-relaxed text-slate-300"></p>
+                </div>
+                <button id="confirm-modal-close"
+                        type="button"
+                        aria-label="Fechar"
+                        class="rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18"/>
+                        <path d="m6 6 12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="confirm-modal-detail"
+                 class="mt-4 hidden rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-amber-200">
+            </div>
+
+            <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button id="confirm-modal-cancel"
+                        type="button"
+                        class="inline-flex items-center justify-center rounded-lg border border-slate-700 bg-slate-800/80 px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700 hover:text-white">
+                    Cancelar
+                </button>
+                <button id="confirm-modal-ok"
+                        type="button"
+                        class="inline-flex items-center justify-center rounded-lg border border-amber-500/40 bg-amber-500/20 px-4 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/30">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const modal = document.getElementById("parkpulse-confirm-modal");
+            const panel = document.getElementById("confirm-modal-panel");
+            const iconWrap = document.getElementById("confirm-modal-icon-wrap");
+            const titleEl = document.getElementById("confirm-modal-title");
+            const messageEl = document.getElementById("confirm-modal-message");
+            const detailEl = document.getElementById("confirm-modal-detail");
+            const okBtn = document.getElementById("confirm-modal-ok");
+            const cancelBtn = document.getElementById("confirm-modal-cancel");
+            const closeBtn = document.getElementById("confirm-modal-close");
+
+            if (!modal || !panel || !iconWrap || !titleEl || !messageEl || !detailEl || !okBtn || !cancelBtn || !closeBtn) {
+                return;
+            }
+
+            const toneStyles = {
+                warning: {
+                    icon: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/15 text-amber-300",
+                    detail: "mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-amber-200",
+                    ok: "inline-flex items-center justify-center rounded-lg border border-amber-500/40 bg-amber-500/20 px-4 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/30"
+                },
+                danger: {
+                    icon: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/15 text-rose-300",
+                    detail: "mt-4 rounded-xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-rose-200",
+                    ok: "inline-flex items-center justify-center rounded-lg border border-rose-500/40 bg-rose-500/20 px-4 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/30"
+                },
+                info: {
+                    icon: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-300",
+                    detail: "mt-4 rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2.5 text-xs leading-relaxed text-slate-300",
+                    ok: "inline-flex items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30"
+                }
+            };
+
+            let pendingConfirm = null;
+
+            function closeModal() {
+                modal.classList.add("hidden");
+                pendingConfirm = null;
+            }
+
+            document.addEventListener("htmx:confirm", function (event) {
+                if (!event.detail || !event.detail.question) {
+                    return;
+                }
+                event.preventDefault();
+
+                const elt = event.detail.elt;
+                const title = (elt && elt.getAttribute("data-confirm-title")) || "Confirmar ação";
+                const detail = (elt && elt.getAttribute("data-confirm-detail")) || "";
+                const okText = (elt && elt.getAttribute("data-confirm-ok")) || "Confirmar";
+                const cancelText = (elt && elt.getAttribute("data-confirm-cancel")) || "Cancelar";
+                const toneKey = (elt && elt.getAttribute("data-confirm-tone")) || "warning";
+                const tone = toneStyles[toneKey] || toneStyles.warning;
+
+                titleEl.textContent = title;
+                messageEl.textContent = event.detail.question;
+                okBtn.textContent = okText;
+                cancelBtn.textContent = cancelText;
+                iconWrap.className = tone.icon;
+                okBtn.className = tone.ok;
+
+                if (detail.trim().length > 0) {
+                    detailEl.textContent = detail;
+                    detailEl.className = tone.detail;
+                } else {
+                    detailEl.textContent = "";
+                    detailEl.className = "mt-4 hidden";
+                }
+
+                pendingConfirm = function () {
+                    event.detail.issueRequest(true);
+                };
+
+                modal.classList.remove("hidden");
+                okBtn.focus();
+            });
+
+            okBtn.addEventListener("click", function () {
+                const action = pendingConfirm;
+                closeModal();
+                if (action) {
+                    action();
+                }
+            });
+
+            cancelBtn.addEventListener("click", closeModal);
+            closeBtn.addEventListener("click", closeModal);
+
+            modal.addEventListener("click", function (event) {
+                if (event.target === modal) {
+                    closeModal();
+                }
+            });
+
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape" && !modal.classList.contains("hidden")) {
+                    closeModal();
+                }
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

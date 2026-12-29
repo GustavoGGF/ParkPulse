@@ -12,6 +12,7 @@
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
     <div th:replace="${content}"></div>
+    <div th:replace="~{fragments/confirm-modal :: modal}"></div>
     <script>
         document.addEventListener("htmx:configRequest", function (event) {
             const tokenMeta = document.querySelector("meta[name='_csrf']");

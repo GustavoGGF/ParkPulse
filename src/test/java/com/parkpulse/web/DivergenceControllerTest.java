@@ -117,7 +117,9 @@ class DivergenceControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("dnsWinrmAvailable", true))
                 .andExpect(content().string(containsString("divergence-actions-bar")))
-                .andExpect(content().string(containsString("Resolver IPs duplicados no DNS")));
+                .andExpect(content().string(containsString("Resolver IPs duplicados no DNS")))
+                .andExpect(content().string(containsString("parkpulse-confirm-modal")))
+                .andExpect(content().string(containsString("data-confirm-title=\"Resolver IPs duplicados no DNS\"")));
 
         mockMvc.perform(post("/divergences/actions/resolve-duplicate-dns-ips")
                         .with(user(adminDetails))

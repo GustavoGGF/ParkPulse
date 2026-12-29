@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-29
+
+### Added
+- Reusable custom HTMX confirmation modal fragment (`src/main/resources/templates/fragments/confirm-modal.html`) supporting `warning`, `danger`, and `info` tones, optional detail callout, Escape/backdrop/close dismissal, and `data-confirm-*` attributes.
+
+### Changed
+- Included `fragments/confirm-modal :: modal` in `src/main/resources/templates/layout/base.html` so `hx-confirm` actions use the custom ParkPulse modal instead of the browser's native `window.confirm`.
+- Updated the **Resolver IPs duplicados no DNS** action on `/divergences` (`src/main/resources/templates/pages/divergences.html`) to use `data-confirm-title`, `data-confirm-detail`, `data-confirm-ok`, and `data-confirm-tone="warning"`.
+- Extended `DivergenceControllerTest` to verify the custom confirmation modal markup and `data-confirm-title` attribute on `GET /divergences`.
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.12.1`.
+
 ## [1.12.0] - 2026-12-29
 
 ### Added

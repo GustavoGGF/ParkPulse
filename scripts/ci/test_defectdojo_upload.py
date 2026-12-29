@@ -115,6 +115,7 @@ class DefectDojoUploadTest(unittest.TestCase):
                 self.assertEqual(req.get_header("Authorization"), "Token secret-token")
                 self.assertIn(b"auto_create_context", req.data)
                 self.assertIn(b"close_old_findings", req.data)
+                self.assertIn(b"close_old_findings_product_scope", req.data)
                 self.assertIn(b"abc1234", req.data)
 
             summary = (tmp / "defectdojo-summary.txt").read_text(encoding="utf-8")
@@ -188,6 +189,9 @@ class DefectDojoUploadTest(unittest.TestCase):
             )
 
         self.assertIn("140", result)
+        findings_calls = [r for r in requests_made if "api/v2/findings/" in r[1]]
+        self.assertEqual(len(findings_calls), 1)
+        self.assertIn("ordering=numerical_severity", findings_calls[0][1])
         post_calls = [r for r in requests_made if r[0] == "POST"]
         self.assertEqual(len(post_calls), 1)
         payload = json.loads(post_calls[0][2])
@@ -340,6 +344,25 @@ class DefectDojoUploadTest(unittest.TestCase):
         payload = json.loads(patch_calls[0][2])
         self.assertNotIn("state", payload)
         self.assertIn("Qualidade / Cobertura (SonarQube)", payload["body"])
+
+    def test_build_issue_body_orders_findings_by_severity_critical_first(self):
+        findings = [
+            {"title": "Info item", "severity": "Info"},
+            {"title": "Medium item", "severity": "Medium"},
+            {"title": "Critical item", "severity": "Critical"},
+            {"title": "Low item", "severity": "Low"},
+            {"title": "High item", "severity": "High"},
+        ]
+        body = self.mod._build_issue_body(findings, branch="main", build_id="1", commit="abc1234")
+        pos_critical = body.index("[CRITICAL]")
+        pos_high = body.index("[HIGH]")
+        pos_medium = body.index("[MEDIUM]")
+        pos_low = body.index("[LOW]")
+        pos_info = body.index("[INFO]")
+        self.assertLess(pos_critical, pos_high)
+        self.assertLess(pos_high, pos_medium)
+        self.assertLess(pos_medium, pos_low)
+        self.assertLess(pos_low, pos_info)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-29
+
+### Fixed
+- Configured `scripts/ci/defectdojo-upload.py` to send `close_old_findings_product_scope=true` on DefectDojo reimport so obsolete findings from previous scans/engagements are closed automatically (#1).
+- Ordered active DefectDojo findings by severity (`CRITICAL` → `HIGH` → `MEDIUM` → `LOW` → `INFO`) both via API (`ordering=numerical_severity`) and when rendering the consolidated GitHub security issue body (#1).
+
+### Changed
+- Updated unit tests in `scripts/ci/test_defectdojo_upload.py` to cover product-scope closing, severity ordering in the DefectDojo API query, and deterministic severity sorting in the GitHub issue body (#1).
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.13.1`.
+
 ## [1.13.0] - 2026-12-29
 
 ### Added

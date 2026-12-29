@@ -11,6 +11,7 @@ import urllib.request
 import uuid
 
 ISSUE_MARKER = "<!-- defectdojo-jenkins-issue -->"
+SEVERITY_ORDER = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3, "Info": 4}
 
 REPORT_SPECS = (
     {
@@ -81,6 +82,7 @@ def _build_fields(spec: dict[str, str]) -> dict[str, str]:
         "active": "true",
         "verified": "false",
         "close_old_findings": "true",
+        "close_old_findings_product_scope": "true",
     }
     branch = os.environ.get("GIT_BRANCH") or os.environ.get("BRANCH_NAME") or ""
     commit = os.environ.get("GIT_COMMIT") or ""
@@ -131,6 +133,7 @@ def _fetch_active_findings(base_url: str, api_key: str, product_name: str) -> li
             "active": "true",
             "duplicate": "false",
             "is_mitigated": "false",
+            "ordering": "numerical_severity",
             "limit": "100",
         }
     )
@@ -203,7 +206,14 @@ def _build_issue_body(
         f"## Achados Ativos ({len(findings)})",
         "",
     ]
-    for item in findings[:50]:
+    ordered_findings = sorted(
+        findings,
+        key=lambda item: (
+            SEVERITY_ORDER.get(str(item.get("severity") or "Info").capitalize(), 99),
+            str(item.get("title") or "").lower(),
+        ),
+    )
+    for item in ordered_findings[:50]:
         sev = str(item.get("severity") or "Info").upper()
         title = str(item.get("title") or "Sem título")
         fpath = str(item.get("file_path") or "").strip()

@@ -32,30 +32,35 @@
         </div>
 
         <div class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+            <a th:href="@{/divergences}"
+               class="block rounded-xl border border-slate-800 bg-slate-900/70 p-5 transition hover:border-slate-600 hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
                 <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Total de Máquinas</p>
                 <p class="mt-2 text-3xl font-bold text-white" th:text="${summary.totalMachines}">0</p>
-            </div>
-            <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-5">
+            </a>
+            <a th:href="@{/divergences(inactivityBand='ACTIVE')}"
+               class="block rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-5 transition hover:border-emerald-400/60 hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
                 <p class="text-xs font-medium uppercase tracking-wide text-emerald-300">Ativas</p>
                 <p class="mt-2 text-3xl font-bold text-emerald-400"
                    th:text="${summary.countByBand(T(com.parkpulse.domain.InactivityBand).ACTIVE)}">0</p>
-            </div>
-            <div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-5">
+            </a>
+            <a th:href="@{/divergences(inactivityBand='WARNING')}"
+               class="block rounded-xl border border-amber-500/30 bg-amber-500/5 p-5 transition hover:border-amber-400/60 hover:bg-amber-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
                 <p class="text-xs font-medium uppercase tracking-wide text-amber-300">Atenção</p>
                 <p class="mt-2 text-3xl font-bold text-amber-400"
                    th:text="${summary.countByBand(T(com.parkpulse.domain.InactivityBand).WARNING)}">0</p>
-            </div>
-            <div class="rounded-xl border border-orange-500/30 bg-orange-500/5 p-5">
+            </a>
+            <a th:href="@{/divergences(inactivityBand='INACTIVE')}"
+               class="block rounded-xl border border-orange-500/30 bg-orange-500/5 p-5 transition hover:border-orange-400/60 hover:bg-orange-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400">
                 <p class="text-xs font-medium uppercase tracking-wide text-orange-300">Inativas</p>
                 <p class="mt-2 text-3xl font-bold text-orange-400"
                    th:text="${summary.countByBand(T(com.parkpulse.domain.InactivityBand).INACTIVE)}">0</p>
-            </div>
-            <div class="rounded-xl border border-rose-500/30 bg-rose-500/5 p-5">
+            </a>
+            <a th:href="@{/divergences(inactivityBand='CRITICAL')}"
+               class="block rounded-xl border border-rose-500/30 bg-rose-500/5 p-5 transition hover:border-rose-400/60 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">
                 <p class="text-xs font-medium uppercase tracking-wide text-rose-300">Críticas</p>
                 <p class="mt-2 text-3xl font-bold text-rose-400"
                    th:text="${summary.countByBand(T(com.parkpulse.domain.InactivityBand).CRITICAL)}">0</p>
-            </div>
+            </a>
         </div>
 
         <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">

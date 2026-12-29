@@ -181,6 +181,23 @@ class DashboardControllerTest {
                 .andExpect(content().string(not(containsString("Conectores de Inventário"))));
     }
 
+    @Test
+    void dashboardSummaryCardsLinkToDivergencesByBand() throws Exception {
+        stubEmptyDashboard();
+        when(adConnectorConfigService.getForm()).thenReturn(new AdConnectorForm());
+        when(glpiConnectorConfigService.getForm()).thenReturn(new GlpiConnectorForm());
+        when(dnsConnectorConfigService.getForm()).thenReturn(new DnsConnectorForm());
+        when(meshCentralConnectorConfigService.getForm()).thenReturn(new MeshCentralConnectorForm());
+
+        mockMvc.perform(get("/").with(user(adminUser())))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/divergences\"")))
+                .andExpect(content().string(containsString("href=\"/divergences?inactivityBand=ACTIVE\"")))
+                .andExpect(content().string(containsString("href=\"/divergences?inactivityBand=WARNING\"")))
+                .andExpect(content().string(containsString("href=\"/divergences?inactivityBand=INACTIVE\"")))
+                .andExpect(content().string(containsString("href=\"/divergences?inactivityBand=CRITICAL\"")));
+    }
+
     private void stubEmptyDashboard() {
         DashboardSummary empty = new DashboardSummary(
                 0L, Map.of(), 0L, 0L, Map.of(), Optional.empty());

@@ -8,6 +8,8 @@ import com.parkpulse.service.CustomConnectorConfigService;
 import com.parkpulse.service.DivergenceFilter;
 import com.parkpulse.service.DivergencePage;
 import com.parkpulse.service.DivergenceQueryService;
+import com.parkpulse.service.DnsDuplicateIpResolutionResult;
+import com.parkpulse.service.DnsDuplicateIpResolutionService;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +17,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /** Controlador MVC para listagem interativa e filtrada de divergências via HTMX. */
@@ -23,17 +26,31 @@ public class DivergenceController {
 
     private final DivergenceQueryService divergenceQueryService;
     private final CustomConnectorConfigService customConnectorConfigService;
+    private final DnsDuplicateIpResolutionService dnsDuplicateIpResolutionService;
 
     public DivergenceController(DivergenceQueryService divergenceQueryService) {
-        this(divergenceQueryService, null);
+        this.divergenceQueryService = divergenceQueryService;
+        this.customConnectorConfigService = null;
+        this.dnsDuplicateIpResolutionService = null;
+    }
+
+    public DivergenceController(
+            DivergenceQueryService divergenceQueryService,
+            CustomConnectorConfigService customConnectorConfigService,
+            DnsDuplicateIpResolutionService dnsDuplicateIpResolutionService) {
+        this.divergenceQueryService = divergenceQueryService;
+        this.customConnectorConfigService = customConnectorConfigService;
+        this.dnsDuplicateIpResolutionService = dnsDuplicateIpResolutionService;
     }
 
     @Autowired
     public DivergenceController(
             DivergenceQueryService divergenceQueryService,
-            ObjectProvider<CustomConnectorConfigService> customConnectorConfigServiceProvider) {
+            ObjectProvider<CustomConnectorConfigService> customConnectorConfigServiceProvider,
+            ObjectProvider<DnsDuplicateIpResolutionService> dnsDuplicateIpResolutionServiceProvider) {
         this.divergenceQueryService = divergenceQueryService;
         this.customConnectorConfigService = customConnectorConfigServiceProvider.getIfAvailable();
+        this.dnsDuplicateIpResolutionService = dnsDuplicateIpResolutionServiceProvider.getIfAvailable();
     }
 
     /** Exibe a página dedicada de divergências com filtros e tabela inicial. */
@@ -56,8 +73,29 @@ public class DivergenceController {
         model.addAttribute("sourceTypes", SourceType.values());
         model.addAttribute("customConnectors",
                 customConnectorConfigService != null ? customConnectorConfigService.findAll() : List.of());
+        model.addAttribute("dnsWinrmAvailable",
+                dnsDuplicateIpResolutionService != null && dnsDuplicateIpResolutionService.isWinRmAvailable());
         populateTableModel(inactivityBand, divergenceType, sourceType, sourceKey, hostname, page, size, model);
         return "pages/divergences";
+    }
+
+    /** Executa a resolução global de IPs duplicados no DNS e retorna a tabela atualizada com feedback. */
+    @PostMapping("/divergences/actions/resolve-duplicate-dns-ips")
+    public String resolveDuplicateDnsIps(
+            @RequestParam(required = false) InactivityBand inactivityBand,
+            @RequestParam(required = false) DivergenceType divergenceType,
+            @RequestParam(required = false) SourceType sourceType,
+            @RequestParam(required = false) String sourceKey,
+            @RequestParam(required = false) String hostname,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            Model model) {
+        DnsDuplicateIpResolutionResult actionResult = dnsDuplicateIpResolutionService != null
+                ? dnsDuplicateIpResolutionService.resolveAllDuplicateIps()
+                : DnsDuplicateIpResolutionResult.winrmNotConfigured();
+        model.addAttribute("actionResult", actionResult);
+        populateTableModel(inactivityBand, divergenceType, sourceType, sourceKey, hostname, page, size, model);
+        return "fragments/divergence-table :: table";
     }
 
     /** Retorna o fragmento HTMX da tabela de divergências paginada e filtrada. */

@@ -6,7 +6,7 @@
 
 Plataforma de reconciliação de inventário de ativos de TI que cruza dados de **Active Directory**, **GLPI**, **DNS** e **MeshCentral** para revelar máquinas órfãs, registros desatualizados, lacunas de cobertura e dispositivos inativos — tudo em um único painel.
 
-![Versão](https://img.shields.io/badge/versão-1.11.1-0f766e?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-1.12.0-0f766e?style=for-the-badge)
 ![Java 21](https://img.shields.io/badge/Java-21-ed8b00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5.16-6db33f?style=for-the-badge&logo=springboot&logoColor=white)
 ![Apache Camel 4.14](https://img.shields.io/badge/Apache%20Camel-4.14.9-f26522?style=for-the-badge)
@@ -79,7 +79,7 @@ flowchart LR
   - Faixas **Ativa**, **Atenção (`> 30 dias`)**, **Inativa (`> 60 dias`)** e **Crítica (`> 90 dias`)**.
 - **Interface web reativa (HTMX + Tailwind CSS):**
   - **Dashboard de KPIs (`/`)** com resumo consolidado do parque e última sincronização.
-  - **Tabela de divergências (`/divergences`)** com filtros por faixa, tipo, fonte e hostname + paginação dinâmica.
+  - **Tabela de divergências (`/divergences`)** com filtros por faixa, tipo, fonte e hostname + paginação dinâmica e **barra global de ações de remediação para `ADMIN`** (iniciando pela resolução de IPs duplicados no DNS via WinRM).
   - **Detalhe por máquina (`/machines/{id}`)** comparando todas as fontes lado a lado, com verificação DNS sob demanda e link direto para abrir a máquina no GLPI (`Abrir no GLPI`).
   - **Central de sincronização (`/sync`)** com disparo manual assíncrono, agendamento opcional e histórico de execuções.
 - **Segurança pronta para uso:**

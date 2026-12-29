@@ -23,4 +23,9 @@ public interface DnsManagerClient {
      * Testa a conectividade WinRM e a leitura da zona configurada no DNS Manager.
      */
     DnsConnectionTestResult testConnection(DnsProperties settings);
+
+    /**
+     * Remove um registro {@code A} específico (hostname + IPv4) na zona configurada do DNS Manager.
+     */
+    void removeHostARecord(String hostname, String ipAddress, DnsProperties settings);
 }

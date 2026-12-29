@@ -30,6 +30,7 @@ public class WinRmDnsManagerClient implements DnsManagerClient {
 
     private static final Logger log = LoggerFactory.getLogger(WinRmDnsManagerClient.class);
     private static final Pattern SAFE_DNS_TOKEN = Pattern.compile("^[A-Za-z0-9._-]+$");
+    private static final Pattern SAFE_IPV4 = Pattern.compile("^\\d{1,3}(\\.\\d{1,3}){3}$");
 
     private final AdConnectorConfigService adConnectorConfigService;
     private final ObjectMapper objectMapper;
@@ -82,6 +83,28 @@ public class WinRmDnsManagerClient implements DnsManagerClient {
                     + summarizeError(response));
         }
         return parseRecordsJson(response.stdOut());
+    }
+
+    @Override
+    public void removeHostARecord(String hostname, String ipAddress, DnsProperties settings) {
+        String zone = validateZone(settings);
+        String shortHost = normalizeShortHost(hostname, zone);
+        if (shortHost == null || !SAFE_DNS_TOKEN.matcher(shortHost).matches()) {
+            throw new DnsManagerException("Hostname inválido para exclusão no DNS Manager: " + hostname);
+        }
+        String ip = trimToNull(ipAddress);
+        if (ip == null || !SAFE_IPV4.matcher(ip).matches()) {
+            throw new DnsManagerException("Endereço IPv4 inválido para exclusão no DNS Manager: " + ipAddress);
+        }
+        Credentials creds = resolveCredentials(settings)
+                .orElseThrow(() -> new DnsManagerException(
+                        "Credenciais WinRM não configuradas (nem no conector DNS nem no conector AD)."));
+        String script = buildRemoveHostARecordScript(zone, shortHost, ip);
+        WinRmCommandResult response = executePowerShell(settings, creds.username(), creds.password(), script);
+        if (response.statusCode() != 0) {
+            throw new DnsManagerException("Falha ao remover registro DNS '" + shortHost + "' (" + ip + "): "
+                    + summarizeError(response));
+        }
     }
 
     @Override
@@ -255,6 +278,11 @@ public class WinRmDnsManagerClient implements DnsManagerClient {
                 + "Ip = $_.RecordData.IPv4Address.IPAddressToString; "
                 + "Timestamp = if ($_.Timestamp) { $_.Timestamp.ToUniversalTime().ToString('o') } else { $null } "
                 + "} } | ConvertTo-Json -Compress";
+    }
+
+    static String buildRemoveHostARecordScript(String zone, String shortHost, String ip) {
+        return "Remove-DnsServerResourceRecord -ZoneName '" + zone + "' -Name '" + shortHost
+                + "' -RRType A -RecordData '" + ip + "' -Force";
     }
 
     static String normalizeShortHost(String hostName, String zone) {

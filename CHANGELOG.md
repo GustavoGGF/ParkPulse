@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-29
+
+### Added
+- Added an `ADMIN`-only global remediation actions bar (`#divergence-actions-bar`) on `/divergences` with CSRF protection, HTMX confirmation dialog (`hx-confirm`), and WinRM availability guard (#83).
+- Added `POST /divergences/actions/resolve-duplicate-dns-ips` restricted to `ROLE_ADMIN` in `SecurityConfig`, returning `fragments/divergence-table :: table` with an `actionResult` feedback banner (#83).
+- Added `DnsManagerClient.removeHostARecord` and implemented it in `WinRmDnsManagerClient` via PowerShell (`Remove-DnsServerResourceRecord -RRType A -Force`) with strict zone, hostname, and IPv4 validation (#83).
+- Added `DnsDuplicateIpResolutionService` and `DnsDuplicateIpResolutionResult` to resolve `DNS_DUPLICATE_IP` by removing older DNS records via WinRM and cleaning up local `SourceRecord`s (flagging ties and null timestamps for manual review without deleting) (#83).
+- Added unit and `MockMvc` test coverage in `WinRmDnsManagerClientTest`, `DnsDuplicateIpResolutionServiceTest`, and `DivergenceControllerTest` (#83).
+
+### Changed
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.12.0`.
+
 ## [1.11.1] - 2026-12-29
 
 ### Added

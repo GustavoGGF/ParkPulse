@@ -8,7 +8,7 @@ Documentação técnica viva **exclusivamente do que já está implementado** no
 
 ## 1. Visão Geral Técnica & Stack Atual
 
-- **Versão atual:** `1.11.1` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
+- **Versão atual:** `1.12.0` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
 - **Runtime & Frameworks:** Java 21, Spring Boot `3.5.16`, Apache Camel `4.14.9`.
 - **Banco de Dados:** PostgreSQL 16 + Spring Data JPA (`ddl-auto: validate`, `open-in-view: false`) + Flyway (`V1`–`V11`).
 - **Segurança & UI:** Spring Security + Thymeleaf + HTMX + Tailwind CSS.
@@ -86,8 +86,9 @@ Executado após `UsernamePasswordAuthenticationFilter`. Quando o usuário autent
 
 | Método | URL | Acesso | O que faz | O que enviar (Query Params) | O que retorna |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/divergences` | Autenticado | Exibe a página completa de divergências com filtros e tabela inicial. | `inactivityBand` (opcional, `InactivityBand`), `divergenceType` (opcional, `DivergenceType`), `sourceType` (opcional, `SourceType`), `hostname` (opcional, `String`), `page` (default `0`), `size` (default `20`). | `pages/divergences` (`username`, `role`, `activeNav="divergences"`, `inactivityBands`, `divergenceTypes`, `sourceTypes`, `divergencePage`, `selectedBand`, `selectedDivergence`, `selectedSource`, `hostname`). |
-| `GET` | `/divergences/table` **(HTMX)** | Autenticado | Retorna apenas a tabela paginada e filtrada de divergências. | Mesmos query params de `GET /divergences`. | `fragments/divergence-table :: table` (`divergencePage`, `selectedBand`, `selectedDivergence`, `selectedSource`, `hostname`). |
+| `GET` | `/divergences` | Autenticado | Exibe a página completa de divergências com filtros, barra global de ações (`ADMIN`) e tabela inicial. | `inactivityBand` (opcional, `InactivityBand`), `divergenceType` (opcional, `DivergenceType`), `sourceType` (opcional, `SourceType`), `hostname` (opcional, `String`), `page` (default `0`), `size` (default `20`). | `pages/divergences` (`username`, `role`, `activeNav="divergences"`, `inactivityBands`, `divergenceTypes`, `sourceTypes`, `customConnectors`, `dnsWinrmAvailable`, `divergencePage`, `selectedBand`, `selectedDivergence`, `selectedSource`, `selectedSourceKey`, `hostname`). |
+| `GET` | `/divergences/table` **(HTMX)** | Autenticado | Retorna apenas a tabela paginada e filtrada de divergências. | Mesmos query params de `GET /divergences`. | `fragments/divergence-table :: table` (`divergencePage`, `selectedBand`, `selectedDivergence`, `selectedSource`, `selectedSourceKey`, `hostname`). |
+| `POST` | `/divergences/actions/resolve-duplicate-dns-ips` **(HTMX)** | `ADMIN` | Resolve divergências `DNS_DUPLICATE_IP` removendo no servidor DNS via WinRM os registros `A` mais antigos (preservando o mais recente) e atualizando os `SourceRecord`s locais. Registros com `lastSeenAt` ausente ou empate são reportados para revisão manual. Exige WinRM habilitado. | `_csrf` + query/form params de filtro de `GET /divergences`. | `fragments/divergence-table :: table` (inclui `actionResult` com banner de resumo, avisos de revisão manual e eventuais falhas). |
 
 ### 3.4 Detalhe de Máquina (`MachineDetailController`)
 

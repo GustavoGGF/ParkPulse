@@ -133,6 +133,33 @@ class WinRmDnsManagerClientTest {
     }
 
     @Test
+    void buildsAndExecutesRemoveHostARecordScriptAndValidatesInputs() {
+        String script = WinRmDnsManagerClient.buildRemoveHostARecordScript("corp.local", "ws-01", "10.1.1.50");
+        assertThat(script).isEqualTo(
+                "Remove-DnsServerResourceRecord -ZoneName 'corp.local' -Name 'ws-01' -RRType A -RecordData '10.1.1.50' -Force");
+
+        WinRmDnsManagerClient ok = stubClient(new WinRmDnsManagerClient.WinRmCommandResult(0, "", ""));
+        ok.removeHostARecord("WS-01.corp.local", "10.1.1.50", winrmProps("admin", "secret"));
+
+        assertThatThrownBy(() -> ok.removeHostARecord("bad;host", "10.1.1.50", winrmProps("admin", "secret")))
+                .isInstanceOf(WinRmDnsManagerClient.DnsManagerException.class)
+                .hasMessageContaining("Hostname inválido");
+        assertThatThrownBy(() -> ok.removeHostARecord("WS-01", "10.1.1.50;whoami", winrmProps("admin", "secret")))
+                .isInstanceOf(WinRmDnsManagerClient.DnsManagerException.class)
+                .hasMessageContaining("Endereço IPv4 inválido");
+
+        when(adConfigService.resolveRuntimeSettings()).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> ok.removeHostARecord("WS-01", "10.1.1.50", winrmProps("", "")))
+                .isInstanceOf(WinRmDnsManagerClient.DnsManagerException.class)
+                .hasMessageContaining("Credenciais WinRM não configuradas");
+
+        WinRmDnsManagerClient failing = stubClient(new WinRmDnsManagerClient.WinRmCommandResult(1, "", "Record not found"));
+        assertThatThrownBy(() -> failing.removeHostARecord("WS-01", "10.1.1.50", winrmProps("admin", "secret")))
+                .isInstanceOf(WinRmDnsManagerClient.DnsManagerException.class)
+                .hasMessageContaining("Record not found");
+    }
+
+    @Test
     void throwsOnMalformedJson() {
         WinRmDnsManagerClient client = stubClient(new WinRmDnsManagerClient.WinRmCommandResult(0, "{invalid", ""));
         assertThatThrownBy(() -> client.fetchZoneARecords(winrmProps("u", "p")))

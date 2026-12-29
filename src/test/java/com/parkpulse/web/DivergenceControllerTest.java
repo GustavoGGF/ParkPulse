@@ -1,12 +1,15 @@
 package com.parkpulse.web;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
@@ -24,6 +27,8 @@ import com.parkpulse.security.SecurityConfig;
 import com.parkpulse.service.DivergenceFilter;
 import com.parkpulse.service.DivergencePage;
 import com.parkpulse.service.DivergenceQueryService;
+import com.parkpulse.service.DnsDuplicateIpResolutionResult;
+import com.parkpulse.service.DnsDuplicateIpResolutionService;
 import com.parkpulse.service.MachineDivergence;
 import java.time.Instant;
 import java.util.List;
@@ -45,6 +50,9 @@ class DivergenceControllerTest {
 
     @MockitoBean
     private DivergenceQueryService divergenceQueryService;
+
+    @MockitoBean
+    private DnsDuplicateIpResolutionService dnsDuplicateIpResolutionService;
 
     @Test
     void unauthenticatedUserRedirectsToLogin() throws Exception {
@@ -94,6 +102,56 @@ class DivergenceControllerTest {
                 .andExpect(content().string(containsString("Nenhuma máquina encontrada")));
 
         verify(divergenceQueryService).findPage(expectedFilter, 1, 10);
+    }
+
+    @Test
+    void adminSeesActionsBarAndCanResolveDuplicateDnsIpsWithCsrf() throws Exception {
+        ParkPulseUserDetails adminDetails = admin();
+        DivergencePage emptyPage = new DivergencePage(List.of(), 0, 20, 0, 0);
+        when(divergenceQueryService.findPage(any(DivergenceFilter.class), eq(0), eq(20))).thenReturn(emptyPage);
+        when(dnsDuplicateIpResolutionService.isWinRmAvailable()).thenReturn(true);
+        when(dnsDuplicateIpResolutionService.resolveAllDuplicateIps()).thenReturn(
+                new DnsDuplicateIpResolutionResult(true, 2, 1, 1, List.of("10.1.1.9 (empate)"), List.of()));
+
+        mockMvc.perform(get("/divergences").with(user(adminDetails)))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("dnsWinrmAvailable", true))
+                .andExpect(content().string(containsString("divergence-actions-bar")))
+                .andExpect(content().string(containsString("Resolver IPs duplicados no DNS")));
+
+        mockMvc.perform(post("/divergences/actions/resolve-duplicate-dns-ips")
+                        .with(user(adminDetails))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("fragments/divergence-table :: table"))
+                .andExpect(content().string(containsString("IPs duplicados encontrados: 2")))
+                .andExpect(content().string(containsString("10.1.1.9 (empate)")));
+
+        verify(dnsDuplicateIpResolutionService).resolveAllDuplicateIps();
+    }
+
+    @Test
+    void viewerCannotSeeActionsBarOrExecuteResolutionAndMissingCsrfIsRejected() throws Exception {
+        ParkPulseUserDetails viewerDetails = viewer();
+        DivergencePage emptyPage = new DivergencePage(List.of(), 0, 20, 0, 0);
+        when(divergenceQueryService.findPage(any(DivergenceFilter.class), eq(0), eq(20))).thenReturn(emptyPage);
+
+        mockMvc.perform(get("/divergences").with(user(viewerDetails)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("divergence-actions-bar"))));
+
+        mockMvc.perform(post("/divergences/actions/resolve-duplicate-dns-ips")
+                        .with(user(viewerDetails))
+                        .with(csrf()))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/divergences/actions/resolve-duplicate-dns-ips")
+                        .with(user(admin())))
+                .andExpect(status().isForbidden());
+    }
+
+    private ParkPulseUserDetails admin() {
+        return new ParkPulseUserDetails(new AppUser("admin", "hash", UserRole.ADMIN, false, true, Instant.now()));
     }
 
     private ParkPulseUserDetails viewer() {

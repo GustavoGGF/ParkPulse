@@ -8,7 +8,7 @@ Documentação técnica viva **exclusivamente do que já está implementado** no
 
 ## 1. Visão Geral Técnica & Stack Atual
 
-- **Versão atual:** `1.12.1` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
+- **Versão atual:** `1.13.0` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
 - **Runtime & Frameworks:** Java 21, Spring Boot `3.5.16`, Apache Camel `4.14.9`.
 - **Banco de Dados:** PostgreSQL 16 + Spring Data JPA (`ddl-auto: validate`, `open-in-view: false`) + Flyway (`V1`–`V11`).
 - **Segurança & UI:** Spring Security + Thymeleaf + HTMX + Tailwind CSS.
@@ -111,6 +111,8 @@ Executado após `UsernamePasswordAuthenticationFilter`. Quando o usuário autent
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/settings` | `ROLE_ADMIN` | Redireciona para o catálogo de conectores. | — | `302 redirect:/settings/connectors`. |
 | `GET` | `/settings/connectors` | `ROLE_ADMIN` | Exibe o catálogo de conectores com o status configurado de AD, GLPI, DNS e MeshCentral. | — | `pages/settings-connectors` (`username`, `role`, `activeNav="settings"`, `activeSettingsTab="connectors"`, `adConfig`, `adConfigured`, `glpiConfig`, `glpiConfigured`, `dnsConfig`, `dnsConfigured`, `meshConfig`, `meshConfigured`). |
+| `GET` | `/settings/sessions` | `ROLE_ADMIN` | Exibe as sessões autenticadas ativas distinguindo por IP e hostname (inventário ParkPulse ou DNS reverso). | — | `pages/settings-sessions` (`username`, `role`, `activeNav="settings"`, `activeSettingsTab="sessions"`, `sessions`, `currentSessionId`, `totalSessions`, `uniqueUsers`, `refreshedAt`). |
+| `GET` | `/settings/sessions/table` **(HTMX)** | `ROLE_ADMIN` | Atualiza o fragmento da tabela de sessões ativas (polling 30s e botão manual). | — | `fragments/active-sessions-table :: table` (`sessions`, `currentSessionId`, `totalSessions`, `uniqueUsers`, `refreshedAt`). |
 
 ### 3.7 Conector Active Directory (`AdConnectorController`)
 

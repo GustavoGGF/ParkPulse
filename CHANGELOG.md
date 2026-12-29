@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-29
+
+### Added
+- Added active authenticated session tracking in `com.parkpulse.security` (`ActiveSessionInfo`, `ActiveSessionRegistry`, `ClientIpResolver`, `ClientHostnameResolver`, `ActiveSessionTrackingFilter`) distinguishing multiple logins per user by client IP (`X-Forwarded-For` / `X-Real-IP` / `remoteAddr`, normalizing IPv6 loopback) and hostname (ParkPulse inventory via `SourceRecordRepository` + `DnsPayloadIpExtractor`, with reverse DNS fallback and graceful `Não resolvido` display) (#84).
+- Added `ADMIN`-only Active Sessions UI at `GET /settings/sessions` and HTMX refresh fragment `GET /settings/sessions/table` (`SessionSettingsController`, `pages/settings-sessions.html`, `fragments/active-sessions-table.html`) with 30s auto-refresh, manual refresh button, current session badge, and machine detail links (#84).
+- Added unit and `MockMvc` test coverage in `ClientIpResolverTest`, `ClientHostnameResolverTest`, `ActiveSessionRegistryTest`, `ActiveSessionTrackingFilterTest`, and `SessionSettingsControllerTest` (#84).
+
+### Changed
+- Wired `HttpSessionEventPublisher`, `ActiveSessionTrackingFilter`, login registration in `SafeLoginSuccessHandler`, and logout session removal into `SecurityConfig` (#84).
+- Added **Sessões** navigation link to `src/main/resources/templates/fragments/settings-sidebar.html` (#84).
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.13.0`.
+
 ## [1.12.1] - 2026-12-29
 
 ### Added

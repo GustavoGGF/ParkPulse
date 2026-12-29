@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="table"
+     id="active-sessions-table"
+     hx-get="/settings/sessions/table"
+     hx-trigger="every 30s"
+     hx-swap="outerHTML"
+     class="space-y-4">
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3">
+            <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Sessões ativas</p>
+            <p class="mt-1 text-2xl font-bold text-white" th:text="${totalSessions}">0</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3">
+            <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Usuários únicos</p>
+            <p class="mt-1 text-2xl font-bold text-emerald-400" th:text="${uniqueUsers}">0</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3">
+            <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Atualizado em</p>
+            <p class="mt-1 font-mono text-sm text-slate-200"
+               th:text="${refreshedAt != null ? #temporals.format(refreshedAt, 'dd/MM/yyyy HH:mm:ss') : '—'}">—</p>
+            <p class="text-[11px] text-slate-500">Atualização automática a cada 30s</p>
+        </div>
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70">
+        <div th:if="${#lists.isEmpty(sessions)}" class="px-6 py-12 text-center">
+            <p class="text-sm font-medium text-slate-300">Nenhuma sessão ativa registrada no momento.</p>
+            <p class="mt-1 text-xs text-slate-500">Novos logins autenticados aparecerão automaticamente nesta lista.</p>
+        </div>
+
+        <div th:unless="${#lists.isEmpty(sessions)}" class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-800 text-sm">
+                <thead class="bg-slate-950/60">
+                <tr>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">Usuário</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">Endereço IP</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">Máquina (Hostname)</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">Login em</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">Última atividade</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/80">
+                <tr th:each="s : ${sessions}" class="transition hover:bg-slate-800/40">
+                    <td class="whitespace-nowrap px-4 py-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-medium text-white" th:text="${s.username}">admin</span>
+                            <span class="rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                                  th:classappend="${s.role != null and s.role.name() == 'ADMIN'} ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300' : 'border-slate-700 bg-slate-800 text-slate-300'"
+                                  th:text="${s.role != null ? s.role.name() : 'USER'}">ADMIN</span>
+                            <span th:if="${currentSessionId != null and currentSessionId == s.sessionId}"
+                                  class="rounded-full border border-sky-500/30 bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-300">
+                                Sessão atual
+                            </span>
+                        </div>
+                    </td>
+                    <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-200" th:text="${s.ipAddress}">127.0.0.1</td>
+                    <td class="whitespace-nowrap px-4 py-3 text-xs">
+                        <a th:if="${s.machineId != null and s.hostname != null}"
+                           th:href="@{/machines/{id}(id=${s.machineId})}"
+                           class="font-medium text-emerald-400 hover:text-emerald-300 hover:underline"
+                           th:text="${s.hostname}">WS-01</a>
+                        <span th:if="${s.machineId == null and s.hostname != null}"
+                              class="text-slate-200"
+                              th:text="${s.hostname}">host.local</span>
+                        <span th:if="${s.hostname == null}"
+                              class="italic text-slate-500">Não resolvido</span>
+                    </td>
+                    <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-300"
+                        th:text="${s.loggedInAt != null ? #temporals.format(s.loggedInAt, 'dd/MM/yyyy HH:mm:ss') : '—'}">—</td>
+                    <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-300"
+                        th:text="${s.lastActivityAt != null ? #temporals.format(s.lastActivityAt, 'dd/MM/yyyy HH:mm:ss') : '—'}">—</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

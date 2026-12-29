@@ -2,6 +2,25 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="table" class="rounded-xl border border-slate-800 bg-slate-900/70">
+    <div th:if="${actionResult != null}"
+         role="status"
+         class="border-b px-5 py-3.5 text-xs"
+         th:classappend="${!actionResult.winrmConfigured() or actionResult.hasFailures() ? ' border-rose-500/30 bg-rose-500/10 text-rose-200' : (actionResult.hasManualReview() ? ' border-amber-500/30 bg-amber-500/10 text-amber-200' : ' border-emerald-500/30 bg-emerald-500/10 text-emerald-200')}">
+        <p class="font-semibold" th:text="${actionResult.summaryMessage()}">Resultado da ação.</p>
+        <div th:if="${actionResult.hasManualReview()}" class="mt-2">
+            <p class="font-medium text-amber-200">IPs pendentes de revisão manual:</p>
+            <ul class="mt-1 list-disc space-y-0.5 pl-5 text-amber-100/90">
+                <li th:each="item : ${actionResult.manualReviewIps()}" th:text="${item}">10.0.0.1</li>
+            </ul>
+        </div>
+        <div th:if="${actionResult.hasFailures()}" class="mt-2">
+            <p class="font-medium text-rose-200">Falhas ao remover registros no DNS:</p>
+            <ul class="mt-1 list-disc space-y-0.5 pl-5 text-rose-100/90">
+                <li th:each="err : ${actionResult.failedEntries()}" th:text="${err}">HOST (10.0.0.1)</li>
+            </ul>
+        </div>
+    </div>
+
     <div th:if="${divergencePage.items.empty}" class="px-6 py-12 text-center">
         <p class="text-sm font-medium text-slate-300">Nenhuma máquina encontrada para os filtros aplicados.</p>
         <p class="mt-1 text-xs text-slate-500">Ajuste ou limpe os filtros acima para visualizar outros resultados.</p>

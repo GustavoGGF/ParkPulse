@@ -55,7 +55,7 @@ public class SecurityConfig {
                     } else {
                         auth.requestMatchers("/actuator/prometheus").hasAnyRole("ADMIN", "METRICS_SCRAPER");
                     }
-                    auth.requestMatchers("/settings/**", "/sync/**").hasRole("ADMIN");
+                    auth.requestMatchers("/settings/**", "/sync/**", "/divergences/actions/**").hasRole("ADMIN");
                     auth.anyRequest().authenticated();
                 })
                 .formLogin(login -> login

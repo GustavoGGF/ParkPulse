@@ -19,9 +19,17 @@ public class SafeLoginSuccessHandler extends SavedRequestAwareAuthenticationSucc
     private static final String DEFAULT_TARGET_URL = "/";
 
     private final RequestCache requestCache;
+    private final ActiveSessionRegistry activeSessionRegistry;
 
     public SafeLoginSuccessHandler(RequestCache requestCache) {
+        this(requestCache, null);
+    }
+
+    public SafeLoginSuccessHandler(
+            RequestCache requestCache,
+            ActiveSessionRegistry activeSessionRegistry) {
         this.requestCache = requestCache;
+        this.activeSessionRegistry = activeSessionRegistry;
         setRequestCache(requestCache);
         setDefaultTargetUrl(DEFAULT_TARGET_URL);
         setAlwaysUseDefaultTargetUrl(false);
@@ -33,6 +41,9 @@ public class SafeLoginSuccessHandler extends SavedRequestAwareAuthenticationSucc
             HttpServletRequest request,
             HttpServletResponse response,
             Authentication authentication) throws ServletException, IOException {
+        if (activeSessionRegistry != null) {
+            activeSessionRegistry.registerLogin(request, authentication);
+        }
         SavedRequest savedRequest = requestCache.getRequest(request, response);
         if (savedRequest == null) {
             clearAuthenticationAttributes(request);

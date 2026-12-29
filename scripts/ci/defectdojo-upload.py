@@ -126,13 +126,8 @@ def _upload_report(base_url: str, api_key: str, spec: dict[str, str], file_path:
         return "FAILED", f"Connection error: {exc.reason}"
 
 
-def _resolve_engagement_id(base_url: str, api_key: str, engagement_name: str) -> int | None:
-    query = urllib.parse.urlencode({"name": engagement_name, "limit": "1"})
-    req = urllib.request.Request(
-        f"{base_url}/api/v2/engagements/?{query}",
-        method="GET",
-        headers={"Authorization": f"Token {api_key}"},
-    )
+def _fetch_first_id(url: str, api_key: str) -> int | None:
+    req = urllib.request.Request(url, method="GET", headers={"Authorization": f"Token {api_key}"})
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             data = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
@@ -142,6 +137,20 @@ def _resolve_engagement_id(base_url: str, api_key: str, engagement_name: str) ->
     if results and isinstance(results[0], dict) and results[0].get("id") is not None:
         return int(results[0]["id"])
     return None
+
+
+def _resolve_engagement_id(
+    base_url: str,
+    api_key: str,
+    product_name: str,
+    engagement_name: str,
+) -> int | None:
+    product_query = urllib.parse.urlencode({"name": product_name, "limit": "1"})
+    product_id = _fetch_first_id(f"{base_url}/api/v2/products/?{product_query}", api_key)
+    if product_id is None:
+        return None
+    eng_query = urllib.parse.urlencode({"name": engagement_name, "product": str(product_id), "limit": "1"})
+    return _fetch_first_id(f"{base_url}/api/v2/engagements/?{eng_query}", api_key)
 
 
 def _fetch_active_findings(
@@ -159,7 +168,7 @@ def _fetch_active_findings(
         "limit": "100",
     }
     if engagement_name:
-        engagement_id = _resolve_engagement_id(base_url, api_key, engagement_name)
+        engagement_id = _resolve_engagement_id(base_url, api_key, product_name, engagement_name)
         if engagement_id is not None:
             params["test__engagement"] = str(engagement_id)
     query = urllib.parse.urlencode(params)

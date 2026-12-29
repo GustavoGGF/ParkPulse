@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.3] - 2026-12-29
+
+### Fixed
+- Scoped DefectDojo engagement resolution in `scripts/ci/defectdojo-upload.py` by product (`GET /api/v2/products/?name=<product_name>&limit=1` followed by `GET /api/v2/engagements/?name=<engagement_name>&product=<product_id>&limit=1`) via `_fetch_first_id()` so shared engagement names like `Jenkins CI` across multiple products do not return another product's engagement ID (#1).
+
+### Changed
+- Updated unit tests in `scripts/ci/test_defectdojo_upload.py` to cover product-scoped engagement resolution and fallback when the product is not found (#1).
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.13.3`.
+
 ## [1.13.2] - 2026-12-29
 
 ### Fixed

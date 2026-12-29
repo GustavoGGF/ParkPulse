@@ -36,7 +36,7 @@ class ClientHostnameResolverTest {
         SourceRecord r1 = new SourceRecord(oldMachine, SourceType.DNS, "ACTIVE", older, "{\"ip\":\"10.0.0.50\"}", older);
         SourceRecord r2 = new SourceRecord(newMachine, SourceType.DNS, "ACTIVE", newer, "{\"ips\":[\"10.0.0.50\"]}", newer);
 
-        when(sourceRecordRepository.findAll()).thenReturn(List.of(r1, r2));
+        when(sourceRecordRepository.findAllWithMachine()).thenReturn(List.of(r1, r2));
 
         ClientHostnameResolver resolver = new ClientHostnameResolver(
                 sourceRecordRepository, ipExtractor, ip -> "should-not-be-called.local");
@@ -48,7 +48,7 @@ class ClientHostnameResolverTest {
 
     @Test
     void fallsBackToReverseDnsWhenNotFoundInInventory() {
-        when(sourceRecordRepository.findAll()).thenReturn(List.of());
+        when(sourceRecordRepository.findAllWithMachine()).thenReturn(List.of());
 
         ClientHostnameResolver resolver = new ClientHostnameResolver(
                 sourceRecordRepository, ipExtractor, ip -> "nb-dev-01.corp.local");
@@ -60,7 +60,7 @@ class ClientHostnameResolverTest {
 
     @Test
     void returnsUnresolvedWhenReverseDnsEchoesIpOrThrows() {
-        when(sourceRecordRepository.findAll()).thenReturn(List.of());
+        when(sourceRecordRepository.findAllWithMachine()).thenReturn(List.of());
 
         ClientHostnameResolver echoing = new ClientHostnameResolver(
                 sourceRecordRepository, ipExtractor, ip -> ip);

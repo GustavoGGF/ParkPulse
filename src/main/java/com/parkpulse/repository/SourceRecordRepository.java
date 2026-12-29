@@ -5,9 +5,14 @@ import com.parkpulse.domain.SourceType;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 /** Repositório JPA para registros de máquinas por fonte externa. */
 public interface SourceRecordRepository extends JpaRepository<SourceRecord, Long> {
+
+    /** Lista todos os registros de fontes já carregando a máquina associada (evita lazy loading). */
+    @Query("SELECT sr FROM SourceRecord sr JOIN FETCH sr.machine")
+    List<SourceRecord> findAllWithMachine();
 
     /** Lista todos os registros de fontes associados a uma máquina. */
     List<SourceRecord> findByMachineId(Long machineId);

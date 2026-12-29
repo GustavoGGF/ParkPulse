@@ -4,12 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.parkpulse.domain.AppUser;
+import com.parkpulse.domain.InactivityBand;
+import com.parkpulse.domain.Machine;
+import com.parkpulse.domain.SourceRecord;
+import com.parkpulse.domain.SourceType;
 import com.parkpulse.domain.UserRole;
 import com.parkpulse.repository.AppUserRepository;
+import com.parkpulse.repository.MachineRepository;
+import com.parkpulse.repository.SourceRecordRepository;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +39,12 @@ class AuthenticationFlowIntegrationTest {
 
     @Autowired
     private AppUserRepository userRepository;
+
+    @Autowired
+    private MachineRepository machineRepository;
+
+    @Autowired
+    private SourceRecordRepository sourceRecordRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -106,6 +120,36 @@ class AuthenticationFlowIntegrationTest {
                         : post("/login").with(csrf()).param("username", "redirect-user").param("password", "ParkPulse@2026"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/"));
+    }
+
+    @Test
+    void loginAndSessionsPageResolveMachineHostnameWithoutLazyInitializationError() throws Exception {
+        ensureRedirectUser();
+        Instant now = Instant.now();
+        Machine machine = machineRepository.findByCanonicalKeyIgnoreCase("ws-session-test")
+                .orElseGet(() -> machineRepository.save(
+                        new Machine("ws-session-test", "WS-SESSION-TEST", InactivityBand.ACTIVE, now)));
+        sourceRecordRepository.findByMachineIdAndSourceType(machine.getId(), SourceType.DNS)
+                .orElseGet(() -> sourceRecordRepository.save(
+                        new SourceRecord(machine, SourceType.DNS, "ACTIVE", now, "{\"ip\":\"10.99.88.77\"}", now)));
+
+        MvcResult loginResult = mockMvc.perform(post("/login")
+                        .header("X-Forwarded-For", "10.99.88.77")
+                        .with(csrf())
+                        .param("username", "redirect-user")
+                        .param("password", "ParkPulse@2026"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("http://localhost/"))
+                .andReturn();
+
+        MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
+        assertThat(session).isNotNull();
+
+        mockMvc.perform(get("/settings/sessions").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("10.99.88.77")))
+                .andExpect(content().string(containsString("WS-SESSION-TEST")))
+                .andExpect(content().string(containsString("/machines/" + machine.getId())));
     }
 
     private void ensureRedirectUser() {

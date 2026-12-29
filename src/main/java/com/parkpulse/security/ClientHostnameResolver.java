@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.function.Function;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Resolve o nome da máquina (hostname) a partir do endereço IP do cliente,
@@ -44,6 +45,7 @@ public class ClientHostnameResolver {
     /**
      * Resolve o hostname e, quando disponível no inventário, o identificador da máquina.
      */
+    @Transactional(readOnly = true)
     public ResolvedHost resolve(String ipAddress) {
         if (ipAddress == null || ipAddress.isBlank() || ClientIpResolver.UNKNOWN_IP.equals(ipAddress)) {
             return ResolvedHost.UNRESOLVED;
@@ -57,15 +59,19 @@ public class ClientHostnameResolver {
     }
 
     private Optional<ResolvedHost> findInInventory(String normalizedIp) {
-        return sourceRecordRepository.findAll().stream()
-                .filter(record -> containsIp(record, normalizedIp))
-                .filter(record -> hasValidHostname(record.getMachine()))
-                .max(Comparator.comparing(
-                        SourceRecord::getLastSeenAt,
-                        Comparator.nullsLast(Comparator.naturalOrder())))
-                .map(record -> new ResolvedHost(
-                        record.getMachine().getHostname(),
-                        record.getMachine().getId()));
+        try {
+            return sourceRecordRepository.findAllWithMachine().stream()
+                    .filter(record -> containsIp(record, normalizedIp))
+                    .filter(record -> hasValidHostname(record.getMachine()))
+                    .max(Comparator.comparing(
+                            SourceRecord::getLastSeenAt,
+                            Comparator.nullsLast(Comparator.naturalOrder())))
+                    .map(record -> new ResolvedHost(
+                            record.getMachine().getHostname(),
+                            record.getMachine().getId()));
+        } catch (RuntimeException ex) {
+            return Optional.empty();
+        }
     }
 
     private boolean containsIp(SourceRecord record, String normalizedIp) {

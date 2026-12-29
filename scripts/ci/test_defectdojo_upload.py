@@ -445,5 +445,54 @@ class DefectDojoUploadTest(unittest.TestCase):
         self.assertNotIn("test__engagement=", urls[1])
 
 
+    def test_fetch_active_findings_paginates_absolute_and_relative_next_urls(self):
+        urls = []
+        pages = [
+            json.dumps({
+                "next": "http://localhost:8080/api/v2/findings/?limit=100&offset=100",
+                "results": [{"id": 1, "severity": "Critical"}],
+            }),
+            json.dumps({
+                "next": "/api/v2/findings/?limit=100&offset=200",
+                "results": [{"id": 2, "severity": "High"}],
+            }),
+            json.dumps({
+                "next": None,
+                "results": [{"id": 3, "severity": "Medium"}],
+            }),
+        ]
+
+        def fake_urlopen(req, timeout=30):
+            urls.append(req.full_url)
+            return _FakeResponse(200, pages.pop(0))
+
+        with mock.patch.object(self.mod.urllib.request, "urlopen", side_effect=fake_urlopen):
+            results = self.mod._fetch_active_findings("http://localhost:8080", "dojo-token", "ParkPulse")
+
+        self.assertEqual([r["id"] for r in results], [1, 2, 3])
+        self.assertEqual(len(urls), 3)
+        self.assertEqual(urls[1], "http://localhost:8080/api/v2/findings/?limit=100&offset=100")
+        self.assertEqual(urls[2], "http://localhost:8080/api/v2/findings/?limit=100&offset=200")
+
+
+    def test_build_issue_body_truncation_notice_and_total_counts(self):
+        findings = (
+            [{"severity": "Low", "title": f"low-{i}"} for i in range(15)]
+            + [{"severity": "Medium", "title": f"med-{i}"} for i in range(20)]
+            + [{"severity": "High", "title": f"high-{i}"} for i in range(15)]
+            + [{"severity": "Critical", "title": f"crit-{i}"} for i in range(5)]
+        )
+        body = self.mod._build_issue_body(findings, "fix/test", "12", "abcdef123456")
+        self.assertIn("| 5 | 15 | 20 | 15 | 0 |", body)
+        self.assertIn("## Achados Ativos (55)", body)
+        self.assertEqual(body.count("- [ ] **["), 50)
+        self.assertIn("crit-0", body)
+        self.assertIn("high-0", body)
+        self.assertIn("Exibindo os 50 achados mais críticos de 55 ativos", body)
+
+        short_body = self.mod._build_issue_body(findings[:10], "fix/test", "12", "abcdef123456")
+        self.assertNotIn("Exibindo os 50 achados mais críticos", short_body)
+
+
 if __name__ == "__main__":
     unittest.main()

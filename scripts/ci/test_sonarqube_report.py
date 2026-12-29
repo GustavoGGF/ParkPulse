@@ -178,5 +178,30 @@ class SonarQubeReportTest(unittest.TestCase):
             mod.time.time = orig_time
 
 
+    def test_fetch_all_issues_paginates_multiple_pages(self):
+        mod = load_module()
+        responses = [
+            {"total": 3, "issues": [{"rule": "java:S1"}, {"rule": "java:S2"}]},
+            {"total": 3, "issues": [{"rule": "java:S3"}]},
+        ]
+        called_endpoints = []
+        orig_api_get = mod.api_get
+        try:
+            def fake_api_get(base_url, token, endpoint):
+                called_endpoints.append(endpoint)
+                return responses.pop(0)
+
+            mod.api_get = fake_api_get
+            result = mod.fetch_all_issues("http://sonar:9000", "tok", "parkpulse", page_size=2, max_pages=5)
+            self.assertEqual(result["total"], 3)
+            self.assertEqual([i["rule"] for i in result["issues"]], ["java:S1", "java:S2", "java:S3"])
+            self.assertEqual(called_endpoints, [
+                "/api/issues/search?componentKeys=parkpulse&resolved=false&ps=2&p=1",
+                "/api/issues/search?componentKeys=parkpulse&resolved=false&ps=2&p=2",
+            ])
+        finally:
+            mod.api_get = orig_api_get
+
+
 if __name__ == "__main__":
     unittest.main()

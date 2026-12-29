@@ -158,28 +158,27 @@ def _fetch_active_findings(
     api_key: str,
     product_name: str,
     engagement_name: str | None = None,
+    max_pages: int = 50,
 ) -> list[dict]:
-    params = {
-        "product_name": product_name,
-        "active": "true",
-        "duplicate": "false",
-        "is_mitigated": "false",
-        "ordering": "numerical_severity",
-        "limit": "100",
-    }
+    params = {"product_name": product_name, "active": "true", "duplicate": "false", "is_mitigated": "false", "ordering": "numerical_severity", "limit": "100"}
     if engagement_name:
         engagement_id = _resolve_engagement_id(base_url, api_key, product_name, engagement_name)
         if engagement_id is not None:
             params["test__engagement"] = str(engagement_id)
-    query = urllib.parse.urlencode(params)
-    req = urllib.request.Request(
-        f"{base_url}/api/v2/findings/?{query}",
-        method="GET",
-        headers={"Authorization": f"Token {api_key}"},
-    )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        data = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
-    return data.get("results", []) if isinstance(data, dict) else []
+    findings: list[dict] = []
+    url = f"{base_url}/api/v2/findings/?{urllib.parse.urlencode(params)}"
+    for _ in range(max_pages):
+        req = urllib.request.Request(url, method="GET", headers={"Authorization": f"Token {api_key}"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
+        if not isinstance(data, dict):
+            break
+        findings.extend(data.get("results", []))
+        next_url = data.get("next")
+        if not next_url:
+            break
+        url = urllib.parse.urljoin(f"{base_url}/", next_url)
+    return findings
 
 
 def _github_request(method: str, url: str, token: str, payload: dict | None = None) -> dict | list:
@@ -255,6 +254,8 @@ def _build_issue_body(
         line_no = item.get("line")
         loc = f" (`{fpath}:{line_no}`)" if fpath and line_no else (f" (`{fpath}`)" if fpath else "")
         lines.append(f"- [ ] **[{sev}]** {title}{loc}")
+    if len(ordered_findings) > 50:
+        lines.extend(["", f"> _Exibindo os 50 achados mais críticos de {len(ordered_findings)} ativos. Consulte o DefectDojo para a lista completa._"])
     if sonar_issue:
         lines.extend(["", "## Qualidade / Cobertura (SonarQube)", "", f"- [ ] **[QUALITY GATE]** {sonar_issue}"])
     return "\n".join(lines) + "\n"

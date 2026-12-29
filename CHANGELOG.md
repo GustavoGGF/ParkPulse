@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.4] - 2026-12-29
+
+### Fixed
+- Paginated active DefectDojo findings in `scripts/ci/defectdojo-upload.py` (`_fetch_active_findings()`) following `next` URLs so GitHub Issue #1 computes accurate severity totals across all active findings instead of truncating at 100 (#1).
+- Added explicit truncation notice in `_build_issue_body()` when more than 50 active findings exist (#1).
+- Paginated unresolved SonarQube issues in `scripts/ci/sonarqube-report.py` (`fetch_all_issues()`) across pages (`ps=500`) so all open issues are exported to SARIF (#1).
+
+### Changed
+- Added unit tests in `scripts/ci/test_defectdojo_upload.py` and `scripts/ci/test_sonarqube_report.py` covering DefectDojo pagination, Issue #1 truncation notice/totals, and SonarQube issue pagination (#1).
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.13.4`.
+
 ## [1.13.3] - 2026-12-29
 
 ### Fixed

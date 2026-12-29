@@ -8,7 +8,7 @@ Documentação técnica viva **exclusivamente do que já está implementado** no
 
 ## 1. Visão Geral Técnica & Stack Atual
 
-- **Versão atual:** `1.11.0` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
+- **Versão atual:** `1.11.1` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
 - **Runtime & Frameworks:** Java 21, Spring Boot `3.5.16`, Apache Camel `4.14.9`.
 - **Banco de Dados:** PostgreSQL 16 + Spring Data JPA (`ddl-auto: validate`, `open-in-view: false`) + Flyway (`V1`–`V11`).
 - **Segurança & UI:** Spring Security + Thymeleaf + HTMX + Tailwind CSS.
@@ -80,7 +80,7 @@ Executado após `UsernamePasswordAuthenticationFilter`. Quando o usuário autent
 
 | Método | URL | Acesso | O que faz | O que enviar | O que retorna |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/` | Autenticado | Exibe o painel inicial com KPIs consolidados (`DashboardSummary`). O card **Conectores de Inventário** só é exibido para `ADMIN` quando `!hasAnyConnector`. | — | `pages/dashboard` (`username`, `role`, `activeNav="dashboard"`, `summary`, `appVersion`, `adPrimaryReady`, `hasAnyConnector`). |
+| `GET` | `/` | Autenticado | Exibe o painel inicial com KPIs consolidados (`DashboardSummary`). Os 5 cards de resumo (**Total de Máquinas**, **Ativas**, **Atenção**, **Inativas**, **Críticas**) são links clicáveis para `/divergences` e `/divergences?inactivityBand=<ACTIVE\|WARNING\|INACTIVE\|CRITICAL>`. O card **Conectores de Inventário** só é exibido para `ADMIN` quando `!hasAnyConnector`. | — | `pages/dashboard` (`username`, `role`, `activeNav="dashboard"`, `summary`, `appVersion`, `adPrimaryReady`, `hasAnyConnector`). |
 
 ### 3.3 Divergências (`DivergenceController`)
 

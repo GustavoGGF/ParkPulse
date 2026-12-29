@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-29
+
+### Added
+- Made the 5 Dashboard summary cards (**Total de Máquinas**, **Ativas**, **Atenção**, **Inativas**, **Críticas**) in `pages/dashboard.html` clickable links to `/divergences` and `/divergences?inactivityBand=<BAND>` with hover and `focus-visible` states (#81).
+- Added web layer test coverage verifying all 5 summary card links in `DashboardControllerTest` (#81).
+
+### Changed
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.11.1`.
+
 ## [1.11.0] - 2026-12-29
 
 ### Added

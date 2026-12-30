@@ -329,6 +329,23 @@ class FinalBranchCoverageTest {
                 new LdapProtocolConfig("ldaps://127.0.0.1:1", "dc=local", "(objectClass=*)", "SUBTREE", 10),
                 SqlProtocolConfig.empty(), WebSocketProtocolConfig.empty(),
                 AuthConfig.empty(), FieldMappingConfig.empty(), Map.of(), true, ReconciliationPolicy.DEFAULT), 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ldap.fetchRecords(new CustomConnectorDefinition(
+                1L, "LDAPS", "LDAPS", CustomConnectorCategory.OTHER, true,
+                CustomConnectorProtocol.LDAP, CustomConnectorAuthType.SIMPLE_BIND, 500, 500, true,
+                RestProtocolConfig.empty(),
+                new LdapProtocolConfig("ldaps://127.0.0.1:1", "dc=local", "(objectClass=*)", "SUBTREE", 10),
+                SqlProtocolConfig.empty(), WebSocketProtocolConfig.empty(),
+                AuthConfig.empty(), FieldMappingConfig.empty(), Map.of(), true, ReconciliationPolicy.DEFAULT), 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ldap.fetchRecords(new CustomConnectorDefinition(
+                1L, "LDAPS", "LDAPS", CustomConnectorCategory.OTHER, true,
+                CustomConnectorProtocol.LDAP, CustomConnectorAuthType.BASIC, 500, 500, true,
+                RestProtocolConfig.empty(),
+                new LdapProtocolConfig("ldaps://127.0.0.1:1", "dc=local", "(objectClass=*)", "SUBTREE", 10),
+                SqlProtocolConfig.empty(), WebSocketProtocolConfig.empty(),
+                new AuthConfig("reader", "", "", "", "", "", "", "", "", Map.of(), "", "", "", "", ""),
+                FieldMappingConfig.empty(), Map.of("password", "secret"), true, ReconciliationPolicy.DEFAULT), 0))
                 .isInstanceOf(IllegalStateException.class);
 
         com.parkpulse.integration.custom.adapter.SqlCustomConnectorAdapter sql =

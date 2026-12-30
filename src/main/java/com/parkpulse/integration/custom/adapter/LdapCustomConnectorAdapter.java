@@ -26,7 +26,7 @@ import javax.naming.ldap.PagedResultsControl;
 import javax.naming.ldap.PagedResultsResponseControl;
 import org.springframework.stereotype.Component;
 
-/** Adapter genérico JNDI/LDAP suportando bind simples ou anônimo e paginação {@code PagedResultsControl}. */
+/** Adapter genérico JNDI/LDAP suportando bind simples autenticado e paginação {@code PagedResultsControl}. */
 @Component
 public class LdapCustomConnectorAdapter implements CustomConnectorAdapter {
 
@@ -61,20 +61,20 @@ public class LdapCustomConnectorAdapter implements CustomConnectorAdapter {
         if (definition.trustAllCerts() && url.startsWith("ldaps://")) {
             env.put("java.naming.ldap.factory.socket", TrustAllLdapSocketFactory.class.getName());
         }
-        if (definition.authType() == CustomConnectorAuthType.SIMPLE_BIND
-                || definition.authType() == CustomConnectorAuthType.BASIC) {
-            env.put(Context.SECURITY_AUTHENTICATION, "simple");
-            String bindDn = definition.authConfig().bindDn();
-            if (bindDn == null || bindDn.isBlank()) {
-                bindDn = definition.authConfig().username();
-            }
-            if (bindDn != null && !bindDn.isBlank()) {
-                env.put(Context.SECURITY_PRINCIPAL, bindDn.trim());
-                env.put(Context.SECURITY_CREDENTIALS, definition.secret("password"));
-            }
-        } else {
-            env.put(Context.SECURITY_AUTHENTICATION, "none");
+        if (definition.authType() != CustomConnectorAuthType.SIMPLE_BIND
+                && definition.authType() != CustomConnectorAuthType.BASIC) {
+            throw new IllegalArgumentException("LDAP connector requires SIMPLE_BIND or BASIC authentication");
         }
+        String bindDn = definition.authConfig().bindDn();
+        if (bindDn == null || bindDn.isBlank()) {
+            bindDn = definition.authConfig().username();
+        }
+        if (bindDn == null || bindDn.isBlank()) {
+            throw new IllegalArgumentException("LDAP bind DN or username must not be blank");
+        }
+        env.put(Context.SECURITY_AUTHENTICATION, "simple");
+        env.put(Context.SECURITY_PRINCIPAL, bindDn.trim());
+        env.put(Context.SECURITY_CREDENTIALS, definition.secret("password"));
 
         SearchControls controls = new SearchControls();
         controls.setSearchScope("ONELEVEL".equalsIgnoreCase(config.searchScope())

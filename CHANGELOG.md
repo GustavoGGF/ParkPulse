@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.2] - 2026-12-30
+
+### Security
+- Enforced authenticated LDAP binds (`SIMPLE_BIND` or `BASIC` with non-blank bind DN/username) in `LdapCustomConnectorAdapter`, removing anonymous `"none"` authentication (#1).
+- Imported `io.vertx:vertx-dependencies:5.2.5` in `pom.xml` to upgrade transitive `io.vertx:vertx-core` and `io.vertx:vertx-web` (remediating Allocation of Resources Without Limits or Throttling, HTTP Request Smuggling, ReDoS, and Non-Canonical URL Paths findings) (#1).
+- Pinned `commons-codec:commons-codec` to `1.23.0` in `pom.xml` (remediating Improper Neutralization of Null Byte or NUL Character) (#1).
+- Pinned `tools.jackson.core:jackson-databind` to `3.1.10` in `pom.xml` (remediating Inefficient Algorithmic Complexity) (#1).
+
+### Changed
+- Updated `FinalBranchCoverageTest` to assert rejection of unauthenticated/blank-principal LDAP connector configurations and valid authenticated bind behavior (#1).
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.2`.
+
 ## [1.14.1] - 2026-12-30
 
 ### Security

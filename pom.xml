@@ -13,7 +13,7 @@
 
     <groupId>com.parkpulse</groupId>
     <artifactId>parkpulse</artifactId>
-    <version>1.14.1</version>
+    <version>1.14.2</version>
     <name>ParkPulse</name>
     <description>IT Asset Inventory Reconciliation &amp; Hygiene Platform</description>
 
@@ -22,6 +22,9 @@
         <camel.version>4.24.0</camel.version>
         <cxf.version>3.6.14</cxf.version>
         <httpclient5.version>5.6.6</httpclient5.version>
+        <vertx.version>5.2.5</vertx.version>
+        <commons-codec.version>1.23.0</commons-codec.version>
+        <jackson-databind.version>3.1.10</jackson-databind.version>
         <jacoco.version>0.8.12</jacoco.version>
     </properties>
 
@@ -38,6 +41,23 @@
                 <groupId>org.apache.httpcomponents.client5</groupId>
                 <artifactId>httpclient5</artifactId>
                 <version>${httpclient5.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.vertx</groupId>
+                <artifactId>vertx-dependencies</artifactId>
+                <version>${vertx.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>commons-codec</groupId>
+                <artifactId>commons-codec</artifactId>
+                <version>${commons-codec.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>tools.jackson.core</groupId>
+                <artifactId>jackson-databind</artifactId>
+                <version>${jackson-databind.version}</version>
             </dependency>
             <dependency>
                 <groupId>jakarta.xml.soap</groupId>

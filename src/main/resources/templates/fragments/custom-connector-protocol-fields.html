@@ -5,31 +5,31 @@
     <!-- REST -->
     <div th:if="${form.protocol.name() == 'REST'}" class="grid gap-4 md:grid-cols-2">
         <div class="md:col-span-2">
-            <label class="block text-xs font-medium text-slate-300">URL Base</label>
-            <input type="text" th:field="*{restBaseUrl}" placeholder="https://api.exemplo.com"
+            <label for="restBaseUrl" class="block text-xs font-medium text-slate-300">URL Base</label>
+            <input id="restBaseUrl" type="text" th:field="*{restBaseUrl}" placeholder="https://api.exemplo.com"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Endpoint / Caminho</label>
-            <input type="text" th:field="*{restEndpointPath}" placeholder="/api/v1/devices"
+            <label for="restEndpointPath" class="block text-xs font-medium text-slate-300">Endpoint / Caminho</label>
+            <input id="restEndpointPath" type="text" th:field="*{restEndpointPath}" placeholder="/api/v1/devices"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Método HTTP</label>
-            <select th:field="*{restHttpMethod}"
+            <label for="restHttpMethod" class="block text-xs font-medium text-slate-300">Método HTTP</label>
+            <select id="restHttpMethod" th:field="*{restHttpMethod}"
                     class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
                 <option value="GET">GET</option>
                 <option value="POST">POST</option>
             </select>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Query Params (chave=valor por linha)</label>
-            <textarea th:field="*{restQueryParamsText}" rows="3" placeholder="type=workstation"
+            <label for="restQueryParamsText" class="block text-xs font-medium text-slate-300">Query Params (chave=valor por linha)</label>
+            <textarea id="restQueryParamsText" th:field="*{restQueryParamsText}" rows="3" placeholder="type=workstation"
                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"></textarea>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Headers Customizados (chave=valor por linha)</label>
-            <textarea th:field="*{restHeadersText}" rows="3" placeholder="X-Tenant-Id=123"
+            <label for="restHeadersText" class="block text-xs font-medium text-slate-300">Headers Customizados (chave=valor por linha)</label>
+            <textarea id="restHeadersText" th:field="*{restHeadersText}" rows="3" placeholder="X-Tenant-Id=123"
                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"></textarea>
         </div>
         <div class="md:col-span-2">
@@ -38,8 +38,8 @@
                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"></textarea>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Paginação</label>
-            <select th:field="*{restPaginationType}"
+            <label for="restPaginationType" class="block text-xs font-medium text-slate-300">Paginação</label>
+            <select id="restPaginationType" th:field="*{restPaginationType}"
                     class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
                 <option value="NONE">NONE (Resposta única)</option>
                 <option value="PAGE_NUMBER">PAGE_NUMBER (page / size)</option>
@@ -50,47 +50,47 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
             <div>
-                <label class="block text-xs font-medium text-slate-300">Page Size</label>
-                <input type="number" th:field="*{restPageSize}" min="1" max="1000"
+                <label for="restPageSize" class="block text-xs font-medium text-slate-300">Page Size</label>
+                <input id="restPageSize" type="number" th:field="*{restPageSize}" min="1" max="1000"
                        class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
             </div>
             <div>
-                <label class="block text-xs font-medium text-slate-300">Max Pages</label>
-                <input type="number" th:field="*{restMaxPages}" min="1" max="500"
+                <label for="restMaxPages" class="block text-xs font-medium text-slate-300">Max Pages</label>
+                <input id="restMaxPages" type="number" th:field="*{restMaxPages}" min="1" max="500"
                        class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
             </div>
         </div>
         <div class="grid grid-cols-3 gap-3 md:col-span-2">
             <div>
-                <label class="block text-xs font-medium text-slate-300">Param Página</label>
-                <input type="text" th:field="*{restPageParam}"
+                <label for="restPageParam" class="block text-xs font-medium text-slate-300">Param Página</label>
+                <input id="restPageParam" type="text" th:field="*{restPageParam}"
                        class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
             </div>
             <div>
-                <label class="block text-xs font-medium text-slate-300">Param Tamanho</label>
-                <input type="text" th:field="*{restSizeParam}"
+                <label for="restSizeParam" class="block text-xs font-medium text-slate-300">Param Tamanho</label>
+                <input id="restSizeParam" type="text" th:field="*{restSizeParam}"
                        class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
             </div>
             <div>
-                <label class="block text-xs font-medium text-slate-300">Param Offset</label>
-                <input type="text" th:field="*{restOffsetParam}"
+                <label for="restOffsetParam" class="block text-xs font-medium text-slate-300">Param Offset</label>
+                <input id="restOffsetParam" type="text" th:field="*{restOffsetParam}"
                        class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
             </div>
         </div>
         <div class="grid grid-cols-3 gap-3 md:col-span-2">
             <div>
-                <label class="block text-xs font-medium text-slate-300">Cursor JSONPath</label>
-                <input type="text" th:field="*{restCursorPath}" placeholder="$.meta.next_cursor"
+                <label for="restCursorPath" class="block text-xs font-medium text-slate-300">Cursor JSONPath</label>
+                <input id="restCursorPath" type="text" th:field="*{restCursorPath}" placeholder="$.meta.next_cursor"
                        class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
             </div>
             <div>
-                <label class="block text-xs font-medium text-slate-300">Param/Header Cursor</label>
-                <input type="text" th:field="*{restCursorParam}" placeholder="cursor"
+                <label for="restCursorParam" class="block text-xs font-medium text-slate-300">Param/Header Cursor</label>
+                <input id="restCursorParam" type="text" th:field="*{restCursorParam}" placeholder="cursor"
                        class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
             </div>
             <div>
-                <label class="block text-xs font-medium text-slate-300">Next URL JSONPath</label>
-                <input type="text" th:field="*{restNextUrlPath}" placeholder="$.next"
+                <label for="restNextUrlPath" class="block text-xs font-medium text-slate-300">Next URL JSONPath</label>
+                <input id="restNextUrlPath" type="text" th:field="*{restNextUrlPath}" placeholder="$.next"
                        class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
             </div>
         </div>
@@ -99,31 +99,31 @@
     <!-- LDAP -->
     <div th:if="${form.protocol.name() == 'LDAP'}" class="grid gap-4 md:grid-cols-2">
         <div class="md:col-span-2">
-            <label class="block text-xs font-medium text-slate-300">URL LDAP / LDAPS</label>
-            <input type="text" th:field="*{ldapUrl}" placeholder="ldaps://ipa.empresa.local:636"
+            <label for="ldapUrl" class="block text-xs font-medium text-slate-300">URL LDAP / LDAPS</label>
+            <input id="ldapUrl" type="text" th:field="*{ldapUrl}" placeholder="ldaps://ipa.empresa.local:636"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Base DN</label>
-            <input type="text" th:field="*{ldapBaseDn}" placeholder="dc=empresa,dc=local"
+            <label for="ldapBaseDn" class="block text-xs font-medium text-slate-300">Base DN</label>
+            <input id="ldapBaseDn" type="text" th:field="*{ldapBaseDn}" placeholder="dc=empresa,dc=local"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Filtro de Busca</label>
-            <input type="text" th:field="*{ldapSearchFilter}" placeholder="(objectClass=computer)"
+            <label for="ldapSearchFilter" class="block text-xs font-medium text-slate-300">Filtro de Busca</label>
+            <input id="ldapSearchFilter" type="text" th:field="*{ldapSearchFilter}" placeholder="(objectClass=computer)"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Escopo</label>
-            <select th:field="*{ldapSearchScope}"
+            <label for="ldapSearchScope" class="block text-xs font-medium text-slate-300">Escopo</label>
+            <select id="ldapSearchScope" th:field="*{ldapSearchScope}"
                     class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
                 <option value="SUBTREE">SUBTREE</option>
                 <option value="ONELEVEL">ONELEVEL</option>
             </select>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Page Size</label>
-            <input type="number" th:field="*{ldapPageSize}" min="1" max="2000"
+            <label for="ldapPageSize" class="block text-xs font-medium text-slate-300">Page Size</label>
+            <input id="ldapPageSize" type="number" th:field="*{ldapPageSize}" min="1" max="2000"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
     </div>
@@ -141,39 +141,39 @@
             </select>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Nome do Banco</label>
-            <input type="text" th:field="*{sqlDatabaseName}" placeholder="inventory"
+            <label for="sqlDatabaseName" class="block text-xs font-medium text-slate-300">Nome do Banco</label>
+            <input id="sqlDatabaseName" type="text" th:field="*{sqlDatabaseName}" placeholder="inventory"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Host</label>
-            <input type="text" th:field="*{sqlHost}" placeholder="db.empresa.local"
+            <label for="sqlHost" class="block text-xs font-medium text-slate-300">Host</label>
+            <input id="sqlHost" type="text" th:field="*{sqlHost}" placeholder="db.empresa.local"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Porta</label>
-            <input type="number" th:field="*{sqlPort}" min="1" max="65535"
+            <label for="sqlPort" class="block text-xs font-medium text-slate-300">Porta</label>
+            <input id="sqlPort" type="number" th:field="*{sqlPort}" min="1" max="65535"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
         <div class="md:col-span-2">
-            <label class="block text-xs font-medium text-slate-300">JDBC URL customizada (opcional)</label>
-            <input type="text" th:field="*{sqlCustomJdbcUrl}" placeholder="jdbc:postgresql://host:5432/db?sslmode=require"
+            <label for="sqlCustomJdbcUrl" class="block text-xs font-medium text-slate-300">JDBC URL customizada (opcional)</label>
+            <input id="sqlCustomJdbcUrl" type="text" th:field="*{sqlCustomJdbcUrl}" placeholder="jdbc:postgresql://host:5432/db?sslmode=require"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
         <div class="md:col-span-2">
-            <label class="block text-xs font-medium text-slate-300">Consulta SQL (somente SELECT / WITH)</label>
-            <textarea th:field="*{sqlQuery}" rows="4"
+            <label for="sqlQuery" class="block text-xs font-medium text-slate-300">Consulta SQL (somente SELECT / WITH)</label>
+            <textarea id="sqlQuery" th:field="*{sqlQuery}" rows="4"
                       placeholder="SELECT hostname, fqdn, serial_number, mac_address, os_name, status, last_seen_at FROM computers"
                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"></textarea>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Query Timeout (s)</label>
-            <input type="number" th:field="*{sqlQueryTimeoutSeconds}" min="1" max="300"
+            <label for="sqlQueryTimeoutSeconds" class="block text-xs font-medium text-slate-300">Query Timeout (s)</label>
+            <input id="sqlQueryTimeoutSeconds" type="number" th:field="*{sqlQueryTimeoutSeconds}" min="1" max="300"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Máximo de Linhas</label>
-            <input type="number" th:field="*{sqlMaxRows}" min="1" max="100000"
+            <label for="sqlMaxRows" class="block text-xs font-medium text-slate-300">Máximo de Linhas</label>
+            <input id="sqlMaxRows" type="number" th:field="*{sqlMaxRows}" min="1" max="100000"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
     </div>
@@ -181,23 +181,23 @@
     <!-- WebSocket -->
     <div th:if="${form.protocol.name() == 'WEBSOCKET'}" class="grid gap-4 md:grid-cols-2">
         <div class="md:col-span-2">
-            <label class="block text-xs font-medium text-slate-300">URL WebSocket (ws:// ou wss://)</label>
-            <input type="text" th:field="*{wsUrl}" placeholder="wss://sistema.empresa.local/ws"
+            <label for="wsUrl" class="block text-xs font-medium text-slate-300">URL WebSocket (ws:// ou wss://)</label>
+            <input id="wsUrl" type="text" th:field="*{wsUrl}" placeholder="wss://sistema.empresa.local/ws"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
         <div class="md:col-span-2">
-            <label class="block text-xs font-medium text-slate-300">Mensagem de Solicitação (JSON)</label>
-            <textarea th:field="*{wsRequestMessage}" rows="2" placeholder='{"action":"nodes"}'
+            <label for="wsRequestMessage" class="block text-xs font-medium text-slate-300">Mensagem de Solicitação (JSON)</label>
+            <textarea id="wsRequestMessage" th:field="*{wsRequestMessage}" rows="2" placeholder='{"action":"nodes"}'
                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"></textarea>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Campo para filtrar resposta (opcional)</label>
-            <input type="text" th:field="*{wsResponseMatchField}" placeholder="$.action"
+            <label for="wsResponseMatchField" class="block text-xs font-medium text-slate-300">Campo para filtrar resposta (opcional)</label>
+            <input id="wsResponseMatchField" type="text" th:field="*{wsResponseMatchField}" placeholder="$.action"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Valor esperado na resposta (opcional)</label>
-            <input type="text" th:field="*{wsResponseMatchValue}" placeholder="nodes"
+            <label for="wsResponseMatchValue" class="block text-xs font-medium text-slate-300">Valor esperado na resposta (opcional)</label>
+            <input id="wsResponseMatchValue" type="text" th:field="*{wsResponseMatchValue}" placeholder="nodes"
                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
     </div>

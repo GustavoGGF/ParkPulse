@@ -37,32 +37,32 @@
                     <h2 class="text-sm font-semibold text-white">1. Identificação &amp; Metadados</h2>
                     <div class="grid gap-4 md:grid-cols-2">
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Chave Única (sourceKey)</label>
-                            <input type="text" th:field="*{sourceKey}" th:readonly="${editMode}" placeholder="CROWDSTRIKE"
+                            <label for="sourceKey" class="block text-xs font-medium text-slate-300">Chave Única (sourceKey)</label>
+                            <input id="sourceKey" type="text" th:field="*{sourceKey}" th:readonly="${editMode}" placeholder="CROWDSTRIKE"
                                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm uppercase text-white read-only:opacity-60 focus:border-emerald-500 focus:outline-none"/>
                             <p th:if="${#fields.hasErrors('sourceKey')}" th:errors="*{sourceKey}" class="mt-1 text-xs text-rose-400"></p>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Nome de Exibição</label>
-                            <input type="text" th:field="*{displayName}" placeholder="CrowdStrike Falcon"
+                            <label for="displayName" class="block text-xs font-medium text-slate-300">Nome de Exibição</label>
+                            <input id="displayName" type="text" th:field="*{displayName}" placeholder="CrowdStrike Falcon"
                                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
                             <p th:if="${#fields.hasErrors('displayName')}" th:errors="*{displayName}" class="mt-1 text-xs text-rose-400"></p>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Categoria</label>
-                            <select th:field="*{category}"
+                            <label for="category" class="block text-xs font-medium text-slate-300">Categoria</label>
+                            <select id="category" th:field="*{category}"
                                     class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
                                 <option th:each="cat : ${categories}" th:value="${cat.name()}" th:text="${cat.label}">EDR</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Template Link Externo (opcional)</label>
-                            <input type="text" th:field="*{externalUrlTemplate}" placeholder="https://console.exemplo.com/hosts/{externalId}"
+                            <label for="externalUrlTemplate" class="block text-xs font-medium text-slate-300">Template Link Externo (opcional)</label>
+                            <input id="externalUrlTemplate" type="text" th:field="*{externalUrlTemplate}" placeholder="https://console.exemplo.com/hosts/{externalId}"
                                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
                         </div>
                         <div class="md:col-span-2">
-                            <label class="block text-xs font-medium text-slate-300">Descrição (opcional)</label>
-                            <input type="text" th:field="*{description}"
+                            <label for="description" class="block text-xs font-medium text-slate-300">Descrição (opcional)</label>
+                            <input id="description" type="text" th:field="*{description}"
                                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
                         </div>
                         <label class="flex items-center gap-2 text-sm text-slate-200">
@@ -77,8 +77,8 @@
                     <h2 class="text-sm font-semibold text-white">2. Protocolo &amp; Destino de Consulta</h2>
                     <div class="grid gap-4 md:grid-cols-3">
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Protocolo</label>
-                            <select th:field="*{protocol}"
+                            <label for="protocol" class="block text-xs font-medium text-slate-300">Protocolo</label>
+                            <select id="protocol" th:field="*{protocol}"
                                     hx-get="/settings/connectors/custom/protocol-fields"
                                     hx-target="#protocol-fields-container"
                                     hx-swap="innerHTML"
@@ -87,13 +87,13 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Connect Timeout (ms)</label>
-                            <input type="number" th:field="*{connectTimeoutMs}" min="500" max="60000"
+                            <label for="connectTimeoutMs" class="block text-xs font-medium text-slate-300">Connect Timeout (ms)</label>
+                            <input id="connectTimeoutMs" type="number" th:field="*{connectTimeoutMs}" min="500" max="60000"
                                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Read Timeout (ms)</label>
-                            <input type="number" th:field="*{readTimeoutMs}" min="500" max="120000"
+                            <label for="readTimeoutMs" class="block text-xs font-medium text-slate-300">Read Timeout (ms)</label>
+                            <input id="readTimeoutMs" type="number" th:field="*{readTimeoutMs}" min="500" max="120000"
                                    class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
                         </div>
                     </div>
@@ -116,8 +116,8 @@
                     </div>
                     <div class="space-y-4">
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Modo de Autenticação</label>
-                            <select th:field="*{authType}"
+                            <label for="authType" class="block text-xs font-medium text-slate-300">Modo de Autenticação</label>
+                            <select id="authType" th:field="*{authType}"
                                     hx-get="/settings/connectors/custom/auth-fields"
                                     hx-target="#auth-fields-container"
                                     hx-swap="innerHTML"
@@ -136,44 +136,44 @@
                     <h2 class="text-sm font-semibold text-white">4. Mapeamento para AssetSnapshot</h2>
                     <div class="grid gap-4 md:grid-cols-3">
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Caminho da Lista (itemsPath)</label>
-                            <input type="text" th:field="*{mapItemsPath}" placeholder="$.data.items" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
+                            <label for="mapItemsPath" class="block text-xs font-medium text-slate-300">Caminho da Lista (itemsPath)</label>
+                            <input id="mapItemsPath" type="text" th:field="*{mapItemsPath}" placeholder="$.data.items" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Hostname</label>
-                            <input type="text" th:field="*{mapHostnameField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
+                            <label for="mapHostnameField" class="block text-xs font-medium text-slate-300">Hostname</label>
+                            <input id="mapHostnameField" type="text" th:field="*{mapHostnameField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">FQDN</label>
-                            <input type="text" th:field="*{mapFqdnField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
+                            <label for="mapFqdnField" class="block text-xs font-medium text-slate-300">FQDN</label>
+                            <input id="mapFqdnField" type="text" th:field="*{mapFqdnField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Serial Number</label>
-                            <input type="text" th:field="*{mapSerialNumberField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
+                            <label for="mapSerialNumberField" class="block text-xs font-medium text-slate-300">Serial Number</label>
+                            <input id="mapSerialNumberField" type="text" th:field="*{mapSerialNumberField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">MAC Address</label>
-                            <input type="text" th:field="*{mapMacAddressField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
+                            <label for="mapMacAddressField" class="block text-xs font-medium text-slate-300">MAC Address</label>
+                            <input id="mapMacAddressField" type="text" th:field="*{mapMacAddressField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Sistema Operacional</label>
-                            <input type="text" th:field="*{mapOperatingSystemField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
+                            <label for="mapOperatingSystemField" class="block text-xs font-medium text-slate-300">Sistema Operacional</label>
+                            <input id="mapOperatingSystemField" type="text" th:field="*{mapOperatingSystemField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Status</label>
-                            <input type="text" th:field="*{mapSourceStatusField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
+                            <label for="mapSourceStatusField" class="block text-xs font-medium text-slate-300">Status</label>
+                            <input id="mapSourceStatusField" type="text" th:field="*{mapSourceStatusField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Último Contato (lastSeenAt)</label>
-                            <input type="text" th:field="*{mapLastSeenAtField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
+                            <label for="mapLastSeenAtField" class="block text-xs font-medium text-slate-300">Último Contato (lastSeenAt)</label>
+                            <input id="mapLastSeenAtField" type="text" th:field="*{mapLastSeenAtField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">External ID (para link)</label>
-                            <input type="text" th:field="*{mapExternalIdField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
+                            <label for="mapExternalIdField" class="block text-xs font-medium text-slate-300">External ID (para link)</label>
+                            <input id="mapExternalIdField" type="text" th:field="*{mapExternalIdField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Formato da Data</label>
-                            <select th:field="*{mapLastSeenAtFormat}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white">
+                            <label for="mapLastSeenAtFormat" class="block text-xs font-medium text-slate-300">Formato da Data</label>
+                            <select id="mapLastSeenAtFormat" th:field="*{mapLastSeenAtFormat}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white">
                                 <option value="ISO_8601">ISO_8601</option>
                                 <option value="EPOCH_SECONDS">EPOCH_SECONDS</option>
                                 <option value="EPOCH_MILLIS">EPOCH_MILLIS</option>
@@ -183,25 +183,25 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Padrão Custom (se CUSTOM)</label>
-                            <input type="text" th:field="*{mapCustomDatePattern}" placeholder="yyyy-MM-dd HH:mm:ss" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
+                            <label for="mapCustomDatePattern" class="block text-xs font-medium text-slate-300">Padrão Custom (se CUSTOM)</label>
+                            <input id="mapCustomDatePattern" type="text" th:field="*{mapCustomDatePattern}" placeholder="yyyy-MM-dd HH:mm:ss" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"/>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-300">Timezone</label>
-                            <input type="text" th:field="*{mapTimezone}" placeholder="UTC" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+                            <label for="mapTimezone" class="block text-xs font-medium text-slate-300">Timezone</label>
+                            <input id="mapTimezone" type="text" th:field="*{mapTimezone}" placeholder="UTC" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
                         </div>
                         <div class="md:col-span-2">
-                            <label class="block text-xs font-medium text-slate-300">Mapeamento de Status (origem=destino por linha)</label>
-                            <textarea th:field="*{mapStatusMappingText}" rows="2" placeholder="true=ACTIVE&#10;false=INACTIVE" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"></textarea>
+                            <label for="mapStatusMappingText" class="block text-xs font-medium text-slate-300">Mapeamento de Status (origem=destino por linha)</label>
+                            <textarea id="mapStatusMappingText" th:field="*{mapStatusMappingText}" rows="2" placeholder="true=ACTIVE&#10;false=INACTIVE" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"></textarea>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
                             <div>
-                                <label class="block text-xs font-medium text-slate-300">Filtrar Campo</label>
-                                <input type="text" th:field="*{mapFilterField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-white"/>
+                                <label for="mapFilterField" class="block text-xs font-medium text-slate-300">Filtrar Campo</label>
+                                <input id="mapFilterField" type="text" th:field="*{mapFilterField}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-white"/>
                             </div>
                             <div>
-                                <label class="block text-xs font-medium text-slate-300">Igual a</label>
-                                <input type="text" th:field="*{mapFilterEqualsValue}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-white"/>
+                                <label for="mapFilterEqualsValue" class="block text-xs font-medium text-slate-300">Igual a</label>
+                                <input id="mapFilterEqualsValue" type="text" th:field="*{mapFilterEqualsValue}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-white"/>
                             </div>
                         </div>
                     </div>

@@ -9,31 +9,31 @@
     <!-- BASIC -->
     <th:block th:if="${form.authType.name() == 'BASIC'}">
         <div>
-            <label class="block text-xs font-medium text-slate-300">Usuário</label>
-            <input type="text" th:field="*{authUsername}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+            <label for="authUsername" class="block text-xs font-medium text-slate-300">Usuário</label>
+            <input id="authUsername" type="text" th:field="*{authUsername}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Senha</label>
-            <input type="password" th:field="*{authPassword}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+            <label for="authPassword" class="block text-xs font-medium text-slate-300">Senha</label>
+            <input id="authPassword" type="password" th:field="*{authPassword}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
     </th:block>
 
     <!-- SIMPLE_BIND -->
     <th:block th:if="${form.authType.name() == 'SIMPLE_BIND'}">
         <div>
-            <label class="block text-xs font-medium text-slate-300">Bind DN (LDAP Simple Bind)</label>
-            <input type="text" th:field="*{authBindDn}" placeholder="cn=svc-parkpulse,dc=empresa,dc=local" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+            <label for="authBindDn" class="block text-xs font-medium text-slate-300">Bind DN (LDAP Simple Bind)</label>
+            <input id="authBindDn" type="text" th:field="*{authBindDn}" placeholder="cn=svc-parkpulse,dc=empresa,dc=local" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Senha de Bind</label>
-            <input type="password" th:field="*{authPassword}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+            <label for="authSimpleBindPassword" class="block text-xs font-medium text-slate-300">Senha de Bind</label>
+            <input id="authSimpleBindPassword" type="password" th:field="*{authPassword}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
         </div>
     </th:block>
 
     <!-- BEARER_TOKEN -->
     <div th:if="${form.authType.name() == 'BEARER_TOKEN'}" class="md:col-span-2">
-        <label class="block text-xs font-medium text-slate-300">Bearer Token</label>
-        <input type="password" th:field="*{authToken}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
+        <label for="authToken" class="block text-xs font-medium text-slate-300">Bearer Token</label>
+        <input id="authToken" type="password" th:field="*{authToken}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"/>
     </div>
 
     <!-- API_KEY -->
@@ -44,12 +44,12 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
             <div>
-                <label class="block text-xs font-medium text-slate-300">Valor (segredo)</label>
-                <input type="password" th:field="*{authApiKeyValue}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
+                <label for="authApiKeyValue" class="block text-xs font-medium text-slate-300">Valor (segredo)</label>
+                <input id="authApiKeyValue" type="password" th:field="*{authApiKeyValue}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"/>
             </div>
             <div>
-                <label class="block text-xs font-medium text-slate-300">Local</label>
-                <select th:field="*{authApiKeyLocation}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+                <label for="authApiKeyLocation" class="block text-xs font-medium text-slate-300">Local</label>
+                <select id="authApiKeyLocation" th:field="*{authApiKeyLocation}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
                     <option value="HEADER">HEADER</option>
                     <option value="QUERY_PARAM">QUERY_PARAM</option>
                 </select>
@@ -65,33 +65,33 @@
         </div>
         <div class="grid grid-cols-2 gap-2">
             <div>
-                <label class="block text-xs font-medium text-slate-300">Scope</label>
-                <input type="text" th:field="*{authScope}" placeholder="api" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-white"/>
+                <label for="authScope" class="block text-xs font-medium text-slate-300">Scope</label>
+                <input id="authScope" type="text" th:field="*{authScope}" placeholder="api" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-white"/>
             </div>
             <div>
-                <label class="block text-xs font-medium text-slate-300">Placement</label>
-                <select th:field="*{authOauthPlacement}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-white">
+                <label for="authOauthPlacement" class="block text-xs font-medium text-slate-300">Placement</label>
+                <select id="authOauthPlacement" th:field="*{authOauthPlacement}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-white">
                     <option value="BODY">BODY</option>
                     <option value="BASIC_HEADER">BASIC_HEADER</option>
                 </select>
             </div>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Client ID</label>
-            <input type="text" th:field="*{authClientId}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+            <label for="authClientId" class="block text-xs font-medium text-slate-300">Client ID</label>
+            <input id="authClientId" type="text" th:field="*{authClientId}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Client Secret</label>
-            <input type="password" th:field="*{authClientSecret}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+            <label for="authClientSecret" class="block text-xs font-medium text-slate-300">Client Secret</label>
+            <input id="authClientSecret" type="password" th:field="*{authClientSecret}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
         </div>
         <th:block th:if="${form.authType.name() == 'OAUTH2_PASSWORD'}">
             <div>
-                <label class="block text-xs font-medium text-slate-300">Usuário OAuth2</label>
-                <input type="text" th:field="*{authUsername}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+                <label for="authOauthUsername" class="block text-xs font-medium text-slate-300">Usuário OAuth2</label>
+                <input id="authOauthUsername" type="text" th:field="*{authUsername}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
             </div>
             <div>
-                <label class="block text-xs font-medium text-slate-300">Senha OAuth2</label>
-                <input type="password" th:field="*{authOauthPassword}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+                <label for="authOauthPassword" class="block text-xs font-medium text-slate-300">Senha OAuth2</label>
+                <input id="authOauthPassword" type="password" th:field="*{authOauthPassword}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
             </div>
         </th:block>
     </th:block>
@@ -99,8 +99,8 @@
     <!-- SESSION_LOGIN -->
     <th:block th:if="${form.authType.name() == 'SESSION_LOGIN'}">
         <div>
-            <label class="block text-xs font-medium text-slate-300">Login URL</label>
-            <input type="text" th:field="*{authLoginUrl}" placeholder="https://api.exemplo.com/login" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+            <label for="authLoginUrl" class="block text-xs font-medium text-slate-300">Login URL</label>
+            <input id="authLoginUrl" type="text" th:field="*{authLoginUrl}" placeholder="https://api.exemplo.com/login" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
         </div>
         <div class="grid grid-cols-2 gap-2">
             <div>
@@ -116,12 +116,12 @@
             </div>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Usuário (substitui {{username}})</label>
-            <input type="text" th:field="*{authUsername}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+            <label for="authSessionUsername" class="block text-xs font-medium text-slate-300">Usuário (substitui {{username}})</label>
+            <input id="authSessionUsername" type="text" th:field="*{authUsername}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-300">Senha (substitui {{password}})</label>
-            <input type="password" th:field="*{authPassword}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
+            <label for="authSessionPassword" class="block text-xs font-medium text-slate-300">Senha (substitui {{password}})</label>
+            <input id="authSessionPassword" type="password" th:field="*{authPassword}" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
         </div>
         <div>
             <label for="authLoginTokenJsonPath" class="block text-xs font-medium text-slate-300">Token JSONPath</label>
@@ -132,8 +132,8 @@
             <input id="authLogoutUrl" type="text" th:field="*{authLogoutUrl}" placeholder="https://api.exemplo.com/logout" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"/>
         </div>
         <div class="md:col-span-2">
-            <label class="block text-xs font-medium text-slate-300">Body Template (JSON com {{username}}, {{password}}, {{token}})</label>
-            <textarea th:field="*{authLoginBodyTemplate}" rows="2" placeholder='{"user":"{{username}}","password":"{{password}}"}' class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"></textarea>
+            <label for="authLoginBodyTemplate" class="block text-xs font-medium text-slate-300">Body Template (JSON com {{username}}, {{password}}, {{token}})</label>
+            <textarea id="authLoginBodyTemplate" th:field="*{authLoginBodyTemplate}" rows="2" placeholder='{"user":"{{username}}","password":"{{password}}"}' class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"></textarea>
         </div>
     </th:block>
 

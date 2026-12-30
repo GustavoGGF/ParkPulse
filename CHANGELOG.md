@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.9] - 2026-12-30
+
+### Fixed
+- Remediated all 71 remaining MEDIUM accessibility findings (`Web:S6853` — form label association `for`/`id`) from DefectDojo Issue #1 across:
+  - `src/main/resources/templates/fragments/custom-connector-protocol-fields.html` (30 associations)
+  - `src/main/resources/templates/fragments/custom-connector-auth-fields.html` (17 associations, using distinct IDs across mutually exclusive auth blocks)
+  - `src/main/resources/templates/pages/settings-custom-connector.html` (24 associations)
+
+### Changed
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.9`.
+
 ## [1.14.8] - 2026-12-30
 
 ### Fixed

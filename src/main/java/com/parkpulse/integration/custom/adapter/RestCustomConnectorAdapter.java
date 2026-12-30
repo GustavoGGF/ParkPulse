@@ -121,6 +121,9 @@ public class RestCustomConnectorAdapter implements CustomConnectorAdapter {
                     break;
                 }
             }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("REST connector interrupted", ex);
         } catch (RuntimeException ex) {
             throw ex;
         } catch (Exception ex) {

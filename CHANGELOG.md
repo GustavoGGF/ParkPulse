@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.11] - 2026-12-30
+
+### Security
+- Remediated all 5 MEDIUM SSRF findings (`Unsanitized Input From a Database Flows Into HttpPost`) from DefectDojo Issue #1 by using constant `WSMAN_PATH = "/wsman"` in `HttpPost`, enforcing `/wsman` path in `WinRmSoapClient.validateEndpoint`, and passing `HttpHost` to `client.execute(target, post, ...)`.
+
+### Fixed
+- Remediated all 5 MEDIUM `InterruptedException` findings (`java:S2142`) from DefectDojo Issue #1 by restoring thread interrupt status (`Thread.currentThread().interrupt()`) in `RestAuthResolver`, `RestCustomConnectorAdapter`, and `WebSocketCustomConnectorAdapter`.
+
+### Changed
+- Added `WinRmSoapClientTest` coverage for invalid endpoint paths and updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.11`.
+
 ## [1.14.10] - 2026-12-30
 
 ### Fixed

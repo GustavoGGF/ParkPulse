@@ -114,6 +114,9 @@ public class WebSocketCustomConnectorAdapter implements CustomConnectorAdapter {
                 }
             }
             return records;
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("WebSocket connector interrupted", ex);
         } catch (Exception ex) {
             throw new IllegalStateException("WebSocket connector failed: " + ex.getMessage(), ex);
         } finally {

@@ -139,6 +139,9 @@ public class RestAuthResolver {
                 throw new IllegalStateException("OAuth2 token response missing access_token");
             }
             return token;
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("OAuth2 token request interrupted", ex);
         } catch (RuntimeException ex) {
             throw ex;
         } catch (Exception ex) {
@@ -189,6 +192,9 @@ public class RestAuthResolver {
 
             Runnable logout = buildLogoutAction(httpClient, auth, headerName, headerValue, timeout);
             return new ResolvedAuth(headers, Map.of(), logout);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Session login interrupted", ex);
         } catch (RuntimeException ex) {
             throw ex;
         } catch (Exception ex) {
@@ -209,6 +215,8 @@ public class RestAuthResolver {
                         .GET()
                         .build();
                 httpClient.send(req, HttpResponse.BodyHandlers.discarding());
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
             } catch (Exception ignored) {
                 // Logout é best-effort e não deve mascarar o resultado da coleta.
             }

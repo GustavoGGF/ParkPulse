@@ -37,6 +37,7 @@ import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuil
 import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
 import org.apache.hc.client5.http.ssl.NoopHostnameVerifier;
 import org.apache.hc.core5.http.ContentType;
+import org.apache.hc.core5.http.HttpHost;
 import org.apache.hc.core5.http.config.RegistryBuilder;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.apache.hc.core5.http.io.entity.StringEntity;
@@ -65,6 +66,7 @@ final class WinRmSoapClient {
     private static final String NS_SOAP = "http://www.w3.org/2003/05/soap-envelope";
     private static final String NS_WSMAN = "http://schemas.dmtf.org/wbem/wsman/1/wsman.xsd";
     private static final String NS_SHELL = "http://schemas.microsoft.com/wbem/wsman/1/windows/shell";
+    private static final String WSMAN_PATH = "/wsman";
     private static final int MAX_RECEIVE_ITERATIONS = 500;
     private static final Pattern SAFE_HOST_PATTERN =
             Pattern.compile("^[a-zA-Z0-9.-]+$|^\\[[0-9a-fA-F:]+\\]$");
@@ -116,7 +118,7 @@ final class WinRmSoapClient {
             throw new IllegalArgumentException("WinRM port is invalid: " + port);
         }
         try {
-            return new URI(scheme, null, host, port, "/wsman", null, null).toASCIIString();
+            return new URI(scheme, null, host, port, WSMAN_PATH, null, null).toASCIIString();
         } catch (URISyntaxException ex) {
             throw new IllegalArgumentException("Invalid WinRM endpoint host or port", ex);
         }
@@ -133,6 +135,9 @@ final class WinRmSoapClient {
         }
         if (uri.getUserInfo() != null) {
             throw new IllegalArgumentException("WinRM endpoint must not contain user info");
+        }
+        if (!WSMAN_PATH.equals(uri.getRawPath())) {
+            throw new IllegalArgumentException("WinRM endpoint path must be /wsman");
         }
         validateHost(uri.getHost());
         return uri;
@@ -304,9 +309,10 @@ final class WinRmSoapClient {
             throws IOException {
         URI endpointUri = validateEndpoint(endpoint);
         String envelope = buildSoapEnvelope(endpointUri.toASCIIString(), action, shellId, bodyXml);
-        HttpPost post = new HttpPost(endpointUri);
+        HttpHost target = new HttpHost(endpointUri.getScheme(), endpointUri.getHost(), endpointUri.getPort());
+        HttpPost post = new HttpPost(WSMAN_PATH);
         post.setEntity(new StringEntity(envelope, SOAP_CONTENT_TYPE));
-        return client.execute(post, response -> {
+        return client.execute(target, post, response -> {
             int status = response.getCode();
             String responseBody = response.getEntity() != null
                     ? EntityUtils.toString(response.getEntity(), StandardCharsets.UTF_8)
@@ -368,15 +374,10 @@ final class WinRmSoapClient {
             Element el = (Element) streams.item(i);
             String name = el.getAttribute("Name");
             String base64 = el.getTextContent();
-            if (base64 == null || base64.isBlank()) {
-                continue;
-            }
+            if (base64 == null || base64.isBlank()) continue;
             String decoded = new String(Base64.getDecoder().decode(base64.trim()), StandardCharsets.UTF_8);
-            if ("stdout".equals(name)) {
-                stdOut.append(decoded);
-            } else if ("stderr".equals(name)) {
-                stdErr.append(decoded);
-            }
+            if ("stdout".equals(name)) stdOut.append(decoded);
+            else if ("stderr".equals(name)) stdErr.append(decoded);
         }
     }
 

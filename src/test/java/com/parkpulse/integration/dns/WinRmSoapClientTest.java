@@ -155,6 +155,8 @@ class WinRmSoapClientTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> WinRmSoapClient.validateEndpoint("http://user:pass@dc01.corp.local/wsman"))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> WinRmSoapClient.validateEndpoint("http://dc01.corp.local:5985/other"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

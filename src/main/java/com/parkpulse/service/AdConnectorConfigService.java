@@ -100,6 +100,23 @@ public class AdConnectorConfigService {
                         config.getPageSize()));
     }
 
+    /** Retorna as configurações salvas (mesmo desabilitadas) para teste de conexão imediato. */
+    @Transactional(readOnly = true)
+    public Optional<AdConnectionSettings> resolveSavedSettingsForTest() {
+        return repository.findFirstByOrderByIdAsc()
+                .map(config -> new AdConnectionSettings(
+                        config.getLdapUrl(),
+                        config.getBaseDn(),
+                        config.getBindDn(),
+                        config.getBindPasswordEncrypted() != null && !config.getBindPasswordEncrypted().isBlank()
+                                ? cipherService.decrypt(config.getBindPasswordEncrypted())
+                                : "",
+                        config.getSearchFilter(),
+                        config.getConnectionTimeoutMs(),
+                        config.getReadTimeoutMs(),
+                        config.getPageSize()));
+    }
+
     /** Monta {@link AdConnectionSettings} a partir do formulário para teste de conexão imediato. */
     @Transactional(readOnly = true)
     public AdConnectionSettings resolveSettingsForTest(AdConnectorForm form) {

@@ -56,12 +56,10 @@ public class MeshCentralConnectorController {
         return "redirect:/settings/connectors/meshcentral";
     }
 
-    /** Executa teste de conectividade WebSocket via HTMX retornando o fragmento de resultado. */
+    /** Executa teste de conectividade WebSocket via HTMX usando a configuração salva. */
     @PostMapping("/test")
-    public String testConnection(
-            @ModelAttribute("form") MeshCentralConnectorForm form,
-            Model model) {
-        MeshCentralConnectionTestResult result = configService.testConnection(form);
+    public String testConnection(Model model) {
+        MeshCentralConnectionTestResult result = configService.testSavedConnection();
         model.addAttribute("testResult", result);
         return "fragments/meshcentral-test-result :: result";
     }

@@ -64,13 +64,13 @@ public class AdConnectorController {
         return "redirect:/settings/connectors/ad";
     }
 
-    /** Endpoint HTMX para testar a conexão LDAP/AD com os dados atuais do formulário. */
+    /** Endpoint HTMX para testar a conexão LDAP/AD usando exclusivamente a configuração salva. */
     @PostMapping("/test")
-    public String testConnection(
-            @ModelAttribute("form") AdConnectorForm form,
-            Model model) {
-        AdConnectionSettings settings = configService.resolveSettingsForTest(form);
-        AdConnectionTestResult result = ldapClient.testConnection(settings);
+    public String testConnection(Model model) {
+        AdConnectionTestResult result = configService.resolveSavedSettingsForTest()
+                .map(ldapClient::testConnection)
+                .orElseGet(() -> AdConnectionTestResult.failure(
+                        "Salve a configuração do Active Directory antes de testar a conexão.", 0L));
         model.addAttribute("testResult", result);
         return "fragments/ad-test-result :: result";
     }

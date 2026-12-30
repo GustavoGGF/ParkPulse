@@ -76,14 +76,12 @@ class DnsConnectorControllerTest {
 
     @Test
     void testConnectionReturnsHtmxFragment() throws Exception {
-        when(configService.testConnection(any()))
+        when(configService.testSavedConnection())
                 .thenReturn(new DnsConnectionTestResult(true, "Conexão validada"));
 
         mockMvc.perform(post("/settings/connectors/dns/test")
                         .with(user(admin()))
-                        .with(csrf())
-                        .param("server", "192.168.1.10")
-                        .param("port", "53"))
+                        .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(view().name("fragments/dns-test-result :: result"))
                 .andExpect(content().string(containsString("Conexão validada")));

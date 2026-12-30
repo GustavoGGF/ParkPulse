@@ -80,13 +80,12 @@ class MeshCentralConnectorControllerTest {
 
     @Test
     void shouldReturnHtmxTestResultFragment() throws Exception {
-        when(configService.testConnection(any()))
+        when(configService.testSavedConnection())
                 .thenReturn(MeshCentralConnectionTestResult.ok("Conexão WebSocket estabelecida com sucesso.", 37));
 
         mockMvc.perform(post("/settings/connectors/meshcentral/test")
                         .with(user(admin()))
-                        .with(csrf())
-                        .param("url", "wss://mesh.corp.local/control.ashx"))
+                        .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(view().name("fragments/meshcentral-test-result :: result"))
                 .andExpect(content().string(containsString("37 ms")));

@@ -13,7 +13,7 @@
 
     <groupId>com.parkpulse</groupId>
     <artifactId>parkpulse</artifactId>
-    <version>1.14.4</version>
+    <version>1.14.5</version>
     <name>ParkPulse</name>
     <description>IT Asset Inventory Reconciliation &amp; Hygiene Platform</description>
 
@@ -25,6 +25,7 @@
         <commons-codec.version>1.23.0</commons-codec.version>
         <commons-io.version>2.18.0</commons-io.version>
         <jackson-databind.version>3.1.10</jackson-databind.version>
+        <jaxb.version>4.0.10</jaxb.version>
         <jacoco.version>0.8.12</jacoco.version>
     </properties>
 
@@ -61,6 +62,16 @@
                 <groupId>org.apache.logging.log4j</groupId>
                 <artifactId>log4j-api</artifactId>
                 <version>2.26.1</version>
+            </dependency>
+            <dependency>
+                <groupId>org.glassfish.jaxb</groupId>
+                <artifactId>jaxb-runtime</artifactId>
+                <version>${jaxb.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.glassfish.jaxb</groupId>
+                <artifactId>jaxb-core</artifactId>
+                <version>${jaxb.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

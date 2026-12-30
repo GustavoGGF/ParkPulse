@@ -18,6 +18,7 @@ import com.parkpulse.integration.ad.AdConnectionSettings;
 import com.parkpulse.integration.ad.AdConnectionTestResult;
 import com.parkpulse.integration.ad.AdLdapClient;
 import com.parkpulse.service.AdConnectorConfigService;
+import java.util.Optional;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -100,18 +101,27 @@ class AdConnectorControllerTest {
         AdConnectionSettings settings = new AdConnectionSettings(
                 "ldap://dc01.corp.local:389", "DC=corp,DC=local", "CN=svc", "pass",
                 "(objectClass=computer)", 5000, 15000, 500);
-        when(configService.resolveSettingsForTest(any(AdConnectorForm.class))).thenReturn(settings);
+        when(configService.resolveSavedSettingsForTest()).thenReturn(Optional.of(settings));
         when(ldapClient.testConnection(settings)).thenReturn(AdConnectionTestResult.ok(42, 18));
 
         mockMvc.perform(post("/settings/connectors/ad/test")
                         .with(user("admin").roles("ADMIN"))
-                        .with(csrf())
-                        .param("ldapUrl", "ldap://dc01.corp.local:389")
-                        .param("baseDn", "DC=corp,DC=local")
-                        .param("bindDn", "CN=svc"))
+                        .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(view().name("fragments/ad-test-result :: result"))
                 .andExpect(content().string(Matchers.containsString("Conexão estabelecida com sucesso.")))
                 .andExpect(content().string(Matchers.containsString("42")));
+    }
+
+    @Test
+    void htmxTestEndpointShouldReturnFailureWhenConfigNotSaved() throws Exception {
+        when(configService.resolveSavedSettingsForTest()).thenReturn(Optional.empty());
+
+        mockMvc.perform(post("/settings/connectors/ad/test")
+                        .with(user("admin").roles("ADMIN"))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("fragments/ad-test-result :: result"))
+                .andExpect(content().string(Matchers.containsString("Salve a configuração")));
     }
 }

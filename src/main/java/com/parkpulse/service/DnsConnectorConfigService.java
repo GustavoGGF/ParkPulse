@@ -158,6 +158,33 @@ public class DnsConnectorConfigService {
         return Optional.empty();
     }
 
+    /** Executa teste de conectividade usando exclusivamente a configuração salva (ou fallback de env vars). */
+    @Transactional(readOnly = true)
+    public DnsConnectionTestResult testSavedConnection() {
+        DnsProperties props = repository.findTopByOrderByIdAsc()
+                .map(cfg -> new DnsProperties(
+                        true,
+                        cfg.getServer(),
+                        cfg.getPort(),
+                        cfg.getDefaultZone(),
+                        cfg.getReverseSubnets(),
+                        cfg.getTimeoutMs(),
+                        cfg.isWinrmEnabled(),
+                        cfg.getWinrmPort(),
+                        cfg.isWinrmUseHttps(),
+                        cfg.getWinrmUsername(),
+                        cfg.getWinrmPassword(),
+                        cfg.isWinrmTrustAllCerts()))
+                .orElse(envProperties);
+        if (props == null || !props.isConfigured()) {
+            return new DnsConnectionTestResult(false, "Salve a configuração do DNS antes de testar a conexão.");
+        }
+        if (props.winrmEnabled()) {
+            return dnsManagerClient.testConnection(props);
+        }
+        return lookupClient.testConnection(props);
+    }
+
     /** Executa teste de conectividade com o servidor DNS ou DNS Manager (WinRM) informado no formulário. */
     @Transactional(readOnly = true)
     public DnsConnectionTestResult testConnection(DnsConnectorForm form) {

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.5] - 2026-12-30
+
+### Security
+- Remediated the 4 HIGH findings from DefectDojo Issue #1 (Build #10):
+  - Pinned `org.glassfish.jaxb:jaxb-runtime` and `org.glassfish.jaxb:jaxb-core` to `4.0.10` in `pom.xml` `<dependencyManagement>` (overriding Hibernate's transitive `4.0.9`).
+  - Changed `POST /settings/connectors/meshcentral/test`, `POST /settings/connectors/dns/test`, and `POST /settings/connectors/ad/test` to test **exclusively** the persisted configuration (or environment fallback), removing direct `@ModelAttribute("form")` input flow to WebSocket, HTTP/WinRM, and LDAP sinks.
+
+### Changed
+- Added `MeshCentralConnectorConfigService.testSavedConnection()`, `DnsConnectorConfigService.testSavedConnection()`, and `AdConnectorConfigService.resolveSavedSettingsForTest()`.
+- Updated controller tests in `MeshCentralConnectorControllerTest`, `DnsConnectorControllerTest`, and `AdConnectorControllerTest` to match the zero-argument `/test` endpoints.
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.5`.
+
 ## [1.14.4] - 2026-12-30
 
 ### Security

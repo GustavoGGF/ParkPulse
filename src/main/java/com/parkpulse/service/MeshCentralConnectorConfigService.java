@@ -114,6 +114,26 @@ public class MeshCentralConnectorConfigService {
         return Optional.empty();
     }
 
+    /** Executa o teste de conectividade usando exclusivamente a configuração salva (ou fallback de env vars). */
+    @Transactional(readOnly = true)
+    public MeshCentralConnectionTestResult testSavedConnection() {
+        MeshCentralProperties props = repository.findTopByOrderByIdAsc()
+                .map(config -> new MeshCentralProperties(
+                        true,
+                        config.getUrl(),
+                        decryptOrNull(config.getAuthTokenEncrypted()),
+                        config.getUsername(),
+                        decryptOrNull(config.getPasswordEncrypted()),
+                        config.getConnectTimeoutMs(),
+                        config.getReadTimeoutMs()))
+                .orElse(fallbackProperties);
+        if (props == null || !props.isConfigured()) {
+            return MeshCentralConnectionTestResult.failure(
+                    "Salve a configuração do MeshCentral antes de testar a conexão.", 0L);
+        }
+        return connectionTester.test(props);
+    }
+
     /** Executa o teste de conectividade reaproveitando segredos salvos se o formulário vier em branco. */
     @Transactional(readOnly = true)
     public MeshCentralConnectionTestResult testConnection(MeshCentralConnectorForm form) {

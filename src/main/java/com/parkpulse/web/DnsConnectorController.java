@@ -58,12 +58,10 @@ public class DnsConnectorController {
         return "redirect:/settings/connectors/dns";
     }
 
-    /** Executa teste de conectividade DNS via HTMX retornando o fragmento de resultado. */
+    /** Executa teste de conectividade DNS via HTMX usando a configuração salva. */
     @PostMapping("/test")
-    public String testConnection(
-            @ModelAttribute("form") DnsConnectorForm form,
-            Model model) {
-        DnsConnectionTestResult result = configService.testConnection(form);
+    public String testConnection(Model model) {
+        DnsConnectionTestResult result = configService.testSavedConnection();
         model.addAttribute("testResult", result);
         return "fragments/dns-test-result :: result";
     }

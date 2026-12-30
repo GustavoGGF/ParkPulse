@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.10] - 2026-12-30
+
+### Fixed
+- Remediated all 28 MEDIUM HTML quality findings (`Web:PageWithoutTitleCheck` — `Add a <title> Tag to This Page.`) from DefectDojo Issue #1 by adding `<head><title>...</title></head>` before `<body>` across 14 templates in `src/main/resources/templates/pages/` and 14 templates in `src/main/resources/templates/fragments/`.
+
+### Changed
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.10`.
+
 ## [1.14.9] - 2026-12-30
 
 ### Fixed

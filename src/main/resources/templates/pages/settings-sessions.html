@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/base :: html(pageTitle='Sessões Ativas', content=~{::main})}">
+<head>
+    <title>Sessões Ativas — ParkPulse</title>
+</head>
 <body>
 <main class="min-h-screen">
     <header th:replace="~{fragments/navbar :: header('settings', ${username}, ${role})}"></header>

@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Campos de Autenticação — ParkPulse</title>
+</head>
 <body>
 <div th:fragment="fields" th:object="${form}" class="grid gap-4 md:grid-cols-2">
     <p th:if="${form.authType.name() == 'NONE'}" class="md:col-span-2 text-xs text-slate-400">

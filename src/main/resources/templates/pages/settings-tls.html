@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/base :: html(pageTitle='Configurações SSL / TLS', content=~{::main})}">
+<head>
+    <title>Configurações SSL / TLS — ParkPulse</title>
+</head>
 <body>
 <main class="min-h-screen">
     <header th:replace="~{fragments/navbar :: header('settings', ${username}, ${role})}"></header>

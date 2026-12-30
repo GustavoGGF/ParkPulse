@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Painel de Sincronização — ParkPulse</title>
+</head>
 <body>
 <div id="sync-panel" th:fragment="panel"
      th:attr="hx-get=${pollingActive} ? @{/sync/history} : null,

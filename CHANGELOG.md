@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-12-30
+
+### Security
+- Pinned `org.apache.httpcomponents.client5:httpclient5` to `5.6.6` in `pom.xml` to remediate CVE-2026-135460 and CVE-2026-135461 (Improper Certificate Validation) (#1).
+- Imported `org.apache.cxf:cxf-bom:3.6.14` in `pom.xml` to upgrade transitive `cxf-core` (`3.3.9` → `3.6.14`, fixing CVE-2022-46364 and CVE-2026-49875) and `woodstox-core` (`5.0.3` → `6.6.2`, fixing XXE) (#1).
+
+### Changed
+- Pinned `jakarta.xml.soap:jakarta.xml.soap-api:1.4.2`, `jakarta.xml.ws:jakarta.xml.ws-api:2.3.3`, `org.apache.cxf:cxf-rt-transports-http-hc:3.3.9`, and added `javax.annotation:javax.annotation-api:1.3.2` in `pom.xml` to preserve `winrm4j:0.12.3` runtime compatibility with CXF `3.6.14` under Spring Boot `4.2.1`.
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.1`.
+
 ## [1.14.0] - 2026-12-29
 
 ### Changed

@@ -8,7 +8,7 @@ Documentação técnica viva **exclusivamente do que já está implementado** no
 
 ## 1. Visão Geral Técnica & Stack Atual
 
-- **Versão atual:** `1.14.0` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
+- **Versão atual:** `1.14.1` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
 - **Runtime & Frameworks:** Java 21, Spring Boot `4.2.1`, Apache Camel `4.24.0`.
 - **Banco de Dados:** PostgreSQL 16 + Spring Data JPA (`ddl-auto: validate`, `open-in-view: false`) + Flyway (`V1`–`V11`).
 - **Segurança & UI:** Spring Security + Thymeleaf + HTMX + Tailwind CSS.

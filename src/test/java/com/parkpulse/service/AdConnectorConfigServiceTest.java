@@ -93,4 +93,38 @@ class AdConnectorConfigServiceTest {
         AdConnectionSettings forTest = service.resolveSettingsForTest(testForm);
         assertThat(forTest.bindPassword()).isEqualTo("BindPass!");
     }
+
+    @Test
+    void resolveSavedSettingsForTestHandlesEncryptedBlankAndEmpty() {
+        when(repository.findFirstByOrderByIdAsc()).thenReturn(Optional.empty());
+        assertThat(service.resolveSavedSettingsForTest()).isEmpty();
+
+        AdConnectorConfig withPassword = new AdConnectorConfig();
+        withPassword.setEnabled(false);
+        withPassword.setLdapUrl("ldaps://dc01.corp.local:636");
+        withPassword.setBaseDn("DC=corp,DC=local");
+        withPassword.setBindDn("CN=svc,DC=corp,DC=local");
+        withPassword.setBindPasswordEncrypted(cipherService.encrypt("SavedPass!"));
+        withPassword.setSearchFilter("(objectClass=computer)");
+        withPassword.setConnectionTimeoutMs(5000);
+        withPassword.setReadTimeoutMs(15000);
+        withPassword.setPageSize(500);
+        when(repository.findFirstByOrderByIdAsc()).thenReturn(Optional.of(withPassword));
+
+        Optional<AdConnectionSettings> resolved = service.resolveSavedSettingsForTest();
+        assertThat(resolved).isPresent();
+        assertThat(resolved.get().bindPassword()).isEqualTo("SavedPass!");
+
+        AdConnectorConfig blankPassword = new AdConnectorConfig();
+        blankPassword.setLdapUrl("ldap://dc01.corp.local:389");
+        blankPassword.setBaseDn("DC=corp,DC=local");
+        blankPassword.setBindDn("CN=svc,DC=corp,DC=local");
+        blankPassword.setBindPasswordEncrypted("   ");
+        blankPassword.setSearchFilter("(objectClass=computer)");
+        when(repository.findFirstByOrderByIdAsc()).thenReturn(Optional.of(blankPassword));
+
+        assertThat(service.resolveSavedSettingsForTest()).get()
+                .extracting(AdConnectionSettings::bindPassword)
+                .isEqualTo("");
+    }
 }

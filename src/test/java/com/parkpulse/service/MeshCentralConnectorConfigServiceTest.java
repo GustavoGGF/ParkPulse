@@ -165,4 +165,34 @@ class MeshCentralConnectorConfigServiceTest {
         assertThat(form.getConnectTimeoutMs()).isEqualTo(4000);
         assertThat(form.getReadTimeoutMs()).isEqualTo(10000);
     }
+
+    @Test
+    void shouldTestSavedConnectionFromDatabaseFallbackAndUnconfigured() {
+        MeshCentralConnectorConfig config = new MeshCentralConnectorConfig();
+        config.setEnabled(false);
+        config.setUrl("wss://db.mesh.local/control.ashx");
+        config.setAuthTokenEncrypted("enc-token");
+        config.setConnectTimeoutMs(4000);
+        config.setReadTimeoutMs(10000);
+        when(repository.findTopByOrderByIdAsc()).thenReturn(Optional.of(config));
+        when(cipherService.decrypt("enc-token")).thenReturn("plain-token");
+        when(connectionTester.test(any())).thenReturn(MeshCentralConnectionTestResult.ok("DB_OK", 15));
+
+        MeshCentralConnectionTestResult dbResult = service.testSavedConnection();
+        assertThat(dbResult.success()).isTrue();
+        assertThat(dbResult.message()).isEqualTo("DB_OK");
+
+        when(repository.findTopByOrderByIdAsc()).thenReturn(Optional.empty());
+        when(connectionTester.test(fallbackProperties)).thenReturn(MeshCentralConnectionTestResult.ok("ENV_OK", 20));
+        MeshCentralConnectionTestResult envResult = service.testSavedConnection();
+        assertThat(envResult.success()).isTrue();
+        assertThat(envResult.message()).isEqualTo("ENV_OK");
+
+        MeshCentralConnectorConfigService unconfiguredService = new MeshCentralConnectorConfigService(
+                repository, cipherService, new MeshCentralProperties(false, "", null, null, null, 1000, 1000),
+                connectionTester, Clock.fixed(Instant.parse("2026-12-18T16:00:00Z"), ZoneOffset.UTC));
+        MeshCentralConnectionTestResult unconfiguredResult = unconfiguredService.testSavedConnection();
+        assertThat(unconfiguredResult.success()).isFalse();
+        assertThat(unconfiguredResult.message()).contains("Salve a configuração");
+    }
 }

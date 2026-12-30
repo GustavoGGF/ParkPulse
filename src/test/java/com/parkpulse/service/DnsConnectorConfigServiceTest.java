@@ -152,4 +152,30 @@ class DnsConnectorConfigServiceTest {
         assertThat(service.getForm().getPort()).isEqualTo(53);
         assertThat(service.getForm().getTimeoutMs()).isEqualTo(3000);
     }
+
+    @Test
+    void testsSavedConnectionForWinrmDnsFallbackAndUnconfigured() {
+        DnsProperties emptyEnv = new DnsProperties(false, "", 53, "", "", 3000);
+        DnsConnectorConfigService service = new DnsConnectorConfigService(
+                repository, emptyEnv, lookupClient, dnsManagerClient, Clock.fixed(NOW, ZoneOffset.UTC));
+        when(dnsManagerClient.testConnection(any())).thenReturn(new DnsConnectionTestResult(true, "WINRM_SAVED"));
+        when(lookupClient.testConnection(any())).thenReturn(new DnsConnectionTestResult(true, "DNS_SAVED"));
+
+        DnsConnectorConfig winrmCfg = new DnsConnectorConfig(
+                false, "10.0.0.10", 53, "corp.local", null, 3000,
+                true, 5986, true, "admin", "secret", true, NOW);
+        when(repository.findTopByOrderByIdAsc()).thenReturn(Optional.of(winrmCfg));
+        assertThat(service.testSavedConnection().message()).isEqualTo("WINRM_SAVED");
+
+        DnsConnectorConfig dnsCfg = new DnsConnectorConfig(
+                false, "10.0.0.11", 53, "corp.local", null, 3000,
+                false, 5985, false, null, null, false, NOW);
+        when(repository.findTopByOrderByIdAsc()).thenReturn(Optional.of(dnsCfg));
+        assertThat(service.testSavedConnection().message()).isEqualTo("DNS_SAVED");
+
+        when(repository.findTopByOrderByIdAsc()).thenReturn(Optional.empty());
+        DnsConnectionTestResult missing = service.testSavedConnection();
+        assertThat(missing.success()).isFalse();
+        assertThat(missing.message()).contains("Salve a configuração");
+    }
 }

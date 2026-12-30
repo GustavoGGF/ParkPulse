@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.15] - 2026-12-30
+
+### Security
+- Remediated the MEDIUM `NoopHostnameVerifier` finding from DefectDojo Issue #1 in `WinRmSoapClient` by removing `NoopHostnameVerifier.INSTANCE` so `DefaultClientTlsStrategy` enforces the default hostname verifier.
+
+### Fixed
+- Remediated three MEDIUM code quality/accessibility findings from DefectDojo Issue #1: explicit regex anchor grouping `(?:^-+)|(?:-+$)` in `IdentityNormalizer` (`java:S5850`), removed `autofocus` from `login.html`, and removed the redundant ternary in `FlexibleTimestampParser.parseLdapGeneralizedTime`.
+
+### Changed
+- Updated version and documentation references in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.15`.
+
 ## [1.14.14] - 2026-12-30
 
 ### Security

@@ -64,11 +64,10 @@ public final class FlexibleTimestampParser {
     }
 
     private static Instant parseLdapGeneralizedTime(String value, ZoneId zoneId) {
-        String normalized = value.endsWith("Z") ? value : value;
         try {
-            return OffsetDateTime.parse(normalized, LDAP_GENERALIZED_TIME).toInstant();
+            return OffsetDateTime.parse(value, LDAP_GENERALIZED_TIME).toInstant();
         } catch (DateTimeParseException ignored) {
-            String digits = normalized.replaceAll("\\..*$", "").replace("Z", "");
+            String digits = value.replaceAll("\\..*$", "").replace("Z", "");
             return LocalDateTime.parse(digits, LDAP_GENERALIZED_TIME_NO_TZ).atZone(zoneId).toInstant();
         }
     }

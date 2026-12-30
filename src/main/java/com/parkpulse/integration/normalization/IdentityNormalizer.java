@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 public final class IdentityNormalizer {
 
     private static final Pattern HOSTNAME_INVALID_CHARS = Pattern.compile("[^A-Za-z0-9-]");
-    private static final Pattern HOSTNAME_EDGE_HYPHENS = Pattern.compile("^-+|-+$");
+    private static final Pattern HOSTNAME_EDGE_HYPHENS = Pattern.compile("(?:^-+)|(?:-+$)");
     private static final Pattern FQDN_TRAILING_DOTS = Pattern.compile("\\.+$");
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
     private static final Pattern MAC_SEPARATORS = Pattern.compile("[:\\-.\\s]+");

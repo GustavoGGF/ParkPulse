@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.6] - 2026-12-30
+
+### Fixed
+- Remediated the first 10 MEDIUM accessibility findings (`Web:S6853` — form label association and accessible text) from DefectDojo Issue #1 (Build #12) across `settings-glpi.html`, `custom-connector-auth-fields.html`, and `custom-connector-protocol-fields.html`.
+
+### Changed
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.6`.
+
 ## [1.14.5] - 2026-12-30
 
 ### Security

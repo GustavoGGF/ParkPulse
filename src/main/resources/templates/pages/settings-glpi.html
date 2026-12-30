@@ -37,8 +37,9 @@
                         <h2 class="text-sm font-semibold text-white">Habilitar conector GLPI</h2>
                         <p class="text-xs text-slate-400">Ativa a coleta automática durante as sincronizações.</p>
                     </div>
-                    <label class="relative inline-flex cursor-pointer items-center">
-                        <input type="checkbox" th:field="*{enabled}" class="peer sr-only"/>
+                    <label for="enabled" class="relative inline-flex cursor-pointer items-center">
+                        <input id="enabled" type="checkbox" th:field="*{enabled}" class="peer sr-only"/>
+                        <span class="sr-only">Habilitar conector GLPI</span>
                         <div class="peer h-6 w-11 rounded-full bg-slate-700 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-emerald-500 peer-checked:after:translate-x-full"></div>
                     </label>
                 </div>

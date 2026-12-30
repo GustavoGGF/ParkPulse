@@ -33,8 +33,8 @@
                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"></textarea>
         </div>
         <div class="md:col-span-2">
-            <label class="block text-xs font-medium text-slate-300">Corpo JSON da Requisição (para POST)</label>
-            <textarea th:field="*{restRequestBody}" rows="2" placeholder='{"filter":"active"}'
+            <label for="restRequestBody" class="block text-xs font-medium text-slate-300">Corpo JSON da Requisição (para POST)</label>
+            <textarea id="restRequestBody" th:field="*{restRequestBody}" rows="2" placeholder='{"filter":"active"}'
                       class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"></textarea>
         </div>
         <div>
@@ -131,8 +131,8 @@
     <!-- SQL -->
     <div th:if="${form.protocol.name() == 'SQL'}" class="grid gap-4 md:grid-cols-2">
         <div>
-            <label class="block text-xs font-medium text-slate-300">Banco de Dados</label>
-            <select th:field="*{sqlDbEngine}"
+            <label for="sqlDbEngine" class="block text-xs font-medium text-slate-300">Banco de Dados</label>
+            <select id="sqlDbEngine" th:field="*{sqlDbEngine}"
                     class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
                 <option value="POSTGRESQL">PostgreSQL</option>
                 <option value="MYSQL">MySQL</option>

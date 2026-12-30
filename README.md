@@ -6,7 +6,7 @@
 
 Plataforma de reconciliação de inventário de ativos de TI que cruza dados de **Active Directory**, **GLPI**, **DNS** e **MeshCentral** para revelar máquinas órfãs, registros desatualizados, lacunas de cobertura e dispositivos inativos — tudo em um único painel.
 
-![Versão](https://img.shields.io/badge/versão-1.14.7-0f766e?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-1.14.8-0f766e?style=for-the-badge)
 ![Java 21](https://img.shields.io/badge/Java-21-ed8b00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot 4.2](https://img.shields.io/badge/Spring%20Boot-4.2.1-6db33f?style=for-the-badge&logo=springboot&logoColor=white)
 ![Apache Camel 4.24](https://img.shields.io/badge/Apache%20Camel-4.24.0-f26522?style=for-the-badge)

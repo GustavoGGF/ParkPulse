@@ -157,6 +157,43 @@ class WinRmSoapClientTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void respondsToNtlmChallengeWithAuthorizationHeader() throws Exception {
+        List<String> authHeaders = new ArrayList<>();
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/wsman", exchange -> {
+            String auth = exchange.getRequestHeaders().getFirst("Authorization");
+            authHeaders.add(auth != null ? auth : "");
+            exchange.getRequestBody().readAllBytes();
+            if (auth == null) {
+                exchange.getResponseHeaders().add("WWW-Authenticate", "NTLM");
+                exchange.sendResponseHeaders(401, -1);
+            } else {
+                byte[] responseBytes = soapResponse(
+                        "<s:Fault><s:Reason><s:Text>NTLM received</s:Text></s:Reason></s:Fault>")
+                        .getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "application/soap+xml; charset=utf-8");
+                exchange.sendResponseHeaders(200, responseBytes.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(responseBytes);
+                }
+            }
+        });
+        server.start();
+        String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/wsman";
+        DnsProperties props = new DnsProperties(
+                true, "127.0.0.1", 53, "corp.local", null, 3000,
+                true, server.getAddress().getPort(), false, "CORP\\svc", "secret", false);
+
+        assertThatThrownBy(() -> WinRmSoapClient.executePowerShell(
+                        endpoint, props, new WinRmDnsManagerClient.ParsedUsername("CORP", "svc"), "secret", "Get-Date"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("NTLM received");
+        assertThat(authHeaders).hasSize(2);
+        assertThat(authHeaders.get(0)).isEmpty();
+        assertThat(authHeaders.get(1)).startsWith("NTLM ");
+    }
+
     private String startServer(java.util.function.Function<String, String> handler, int status) throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/wsman", exchange -> {

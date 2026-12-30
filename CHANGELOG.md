@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.8] - 2026-12-30
+
+### Fixed
+- Restored WinRM NTLM authentication in `WinRmSoapClient` after the `httpclient5` `5.6.6` upgrade:
+  - Registered `NTLMSchemeFactory.INSTANCE` for `StandardAuthScheme.NTLM` via `setDefaultAuthSchemeRegistry(...)`.
+  - Configured `.setTargetPreferredAuthSchemes(List.of(StandardAuthScheme.NTLM))` on `RequestConfig` since `DefaultAuthenticationStrategy.DEFAULT_SCHEME_PRIORITY` no longer includes `NTLM` by default.
+
+### Changed
+- Added `respondsToNtlmChallengeWithAuthorizationHeader` unit test in `WinRmSoapClientTest` covering the `401` + `WWW-Authenticate: NTLM` challenge retry flow.
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.8`.
+
 ## [1.14.7] - 2026-12-30
 
 ### Security

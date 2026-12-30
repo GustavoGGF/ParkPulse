@@ -11,6 +11,7 @@ import java.security.SecureRandom;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -21,11 +22,14 @@ import javax.net.ssl.X509TrustManager;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
+import org.apache.hc.client5.http.auth.AuthSchemeFactory;
 import org.apache.hc.client5.http.auth.AuthScope;
 import org.apache.hc.client5.http.auth.NTCredentials;
+import org.apache.hc.client5.http.auth.StandardAuthScheme;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider;
+import org.apache.hc.client5.http.impl.auth.NTLMSchemeFactory;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
@@ -33,6 +37,7 @@ import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuil
 import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
 import org.apache.hc.client5.http.ssl.NoopHostnameVerifier;
 import org.apache.hc.core5.http.ContentType;
+import org.apache.hc.core5.http.config.RegistryBuilder;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.util.Timeout;
@@ -223,20 +228,22 @@ final class WinRmSoapClient {
         RequestConfig requestConfig = RequestConfig.custom()
                 .setConnectionRequestTimeout(timeout)
                 .setResponseTimeout(timeout)
+                .setTargetPreferredAuthSchemes(List.of(StandardAuthScheme.NTLM))
                 .build();
 
         return HttpClients.custom()
                 .setConnectionManager(connManager)
+                .setDefaultAuthSchemeRegistry(RegistryBuilder.<AuthSchemeFactory>create()
+                        .register(StandardAuthScheme.NTLM, NTLMSchemeFactory.INSTANCE)
+                        .build())
                 .setDefaultCredentialsProvider(credentialsProvider)
                 .setDefaultRequestConfig(requestConfig)
                 .build();
     }
 
     private static String createShell(CloseableHttpClient client, String endpoint) throws IOException {
-        String body = "<rsp:Shell xmlns:rsp=\"" + NS_SHELL + "\">"
-                + "<rsp:InputStreams>stdin</rsp:InputStreams>"
-                + "<rsp:OutputStreams>stdout stderr</rsp:OutputStreams>"
-                + "</rsp:Shell>";
+        String body = "<rsp:Shell xmlns:rsp=\"" + NS_SHELL + "\"><rsp:InputStreams>stdin</rsp:InputStreams>"
+                + "<rsp:OutputStreams>stdout stderr</rsp:OutputStreams></rsp:Shell>";
         Document doc = sendSoap(client, endpoint, ACTION_CREATE, null, body);
         String shellId = findText(doc, "ShellId");
         if (shellId == null || shellId.isBlank()) {
@@ -375,26 +382,18 @@ final class WinRmSoapClient {
 
     private static String findText(Document doc, String localName) {
         NodeList nodes = doc.getElementsByTagNameNS("*", localName);
-        if (nodes.getLength() == 0) {
-            return null;
-        }
-        return nodes.item(0).getTextContent();
+        return nodes.getLength() == 0 ? null : nodes.item(0).getTextContent();
     }
 
     private static String findAttributeOrText(Document doc, String localName, String attrName) {
         NodeList nodes = doc.getElementsByTagNameNS("*", localName);
-        if (nodes.getLength() == 0) {
-            return null;
-        }
+        if (nodes.getLength() == 0) return null;
         Element el = (Element) nodes.item(0);
         return el.hasAttribute(attrName) ? el.getAttribute(attrName) : el.getTextContent();
     }
 
     private static String escapeXml(String value) {
-        return value.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&apos;");
+        return value.replace("&", "&amp;").replace("<", "&lt;")
+                .replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;");
     }
 }

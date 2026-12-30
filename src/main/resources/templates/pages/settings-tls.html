@@ -135,6 +135,7 @@
                     </label>
                     <input id="certificateFile" name="certificateFile" type="file" accept=".crt,.pem,.cer"
                            class="block w-full text-sm text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-2 file:text-xs file:font-medium file:text-slate-100 hover:file:bg-slate-700"/>
+                    <label for="certificatePem" class="sr-only">Conteúdo PEM do Certificado Público</label>
                     <textarea id="certificatePem" th:field="*{certificatePem}" rows="4"
                               placeholder="Ou cole aqui o conteúdo -----BEGIN CERTIFICATE----- ..."
                               class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-200 placeholder-slate-600 focus:border-emerald-500 focus:outline-none"></textarea>
@@ -149,6 +150,7 @@
                     </label>
                     <input id="privateKeyFile" name="privateKeyFile" type="file" accept=".key,.pem"
                            class="block w-full text-sm text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-2 file:text-xs file:font-medium file:text-slate-100 hover:file:bg-slate-700"/>
+                    <label for="privateKeyPem" class="sr-only">Conteúdo PEM da Chave Privada</label>
                     <textarea id="privateKeyPem" th:field="*{privateKeyPem}" rows="4"
                               placeholder="Ou cole aqui o conteúdo -----BEGIN PRIVATE KEY----- ..."
                               class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-200 placeholder-slate-600 focus:border-emerald-500 focus:outline-none"></textarea>

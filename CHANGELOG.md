@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.12] - 2026-12-30
+
+### Security
+- Remediated both MEDIUM `jackson-core` Inefficient Algorithmic Complexity findings from DefectDojo Issue #1 by pinning `com.fasterxml.jackson.core:jackson-core` (`2.21.9` → `2.21.10`) and `tools.jackson.core:jackson-core` (`3.1.9` → `3.1.10`) in `pom.xml` `<dependencyManagement>`.
+
+### Fixed
+- Remediated both MEDIUM accessibility findings (`Web:S6853` — `Associate a Valid Label to This Input Field`) from DefectDojo Issue #1 in `src/main/resources/templates/pages/settings-tls.html` by adding `sr-only` `<label for="...">` elements for `#certificatePem` and `#privateKeyPem`.
+
+### Changed
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.12`.
+
 ## [1.14.11] - 2026-12-30
 
 ### Security

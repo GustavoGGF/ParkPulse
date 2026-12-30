@@ -13,7 +13,7 @@
 
     <groupId>com.parkpulse</groupId>
     <artifactId>parkpulse</artifactId>
-    <version>1.14.11</version>
+    <version>1.14.12</version>
     <name>ParkPulse</name>
     <description>IT Asset Inventory Reconciliation &amp; Hygiene Platform</description>
 
@@ -25,6 +25,7 @@
         <commons-codec.version>1.23.0</commons-codec.version>
         <commons-io.version>2.18.0</commons-io.version>
         <jackson-databind.version>3.1.10</jackson-databind.version>
+        <jackson-core-v2.version>2.21.10</jackson-core-v2.version>
         <jaxb.version>4.0.10</jaxb.version>
         <jacoco.version>0.8.12</jacoco.version>
     </properties>
@@ -57,6 +58,16 @@
                 <groupId>tools.jackson.core</groupId>
                 <artifactId>jackson-databind</artifactId>
                 <version>${jackson-databind.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>tools.jackson.core</groupId>
+                <artifactId>jackson-core</artifactId>
+                <version>${jackson-databind.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.fasterxml.jackson.core</groupId>
+                <artifactId>jackson-core</artifactId>
+                <version>${jackson-core-v2.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.logging.log4j</groupId>

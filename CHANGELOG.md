@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.4] - 2026-12-30
+
+### Security
+- Remediated the 4 HIGH findings from DefectDojo Issue #1 (Build #9):
+  - Excluded `org.apache.camel:camel-xml-jaxb` from `camel-test-spring-junit5` in `pom.xml` to drop the test-scope `org.glassfish.jaxb:jaxb-runtime` / `jaxb-core` path.
+  - Hardened `MeshCentralWebSocketClient.parseWebSocketUri` against SSRF with strict scheme allowlist (`ws`/`wss`), host pattern (`SAFE_HOST_PATTERN`), disallowed-host blocking, port bounds (`1..65535`), path traversal/control-char rejection, and clean `URI` reconstruction.
+  - Hardened `WinRmSoapClient.buildEndpoint` and added `WinRmSoapClient.validateEndpoint` in `sendSoap` to validate `http`/`https` scheme, absent `userinfo`, safe host, and valid port (`1..65535`) before instantiating `HttpPost`.
+  - Hardened `JndiAdLdapClient.validateSearchFilter` with a strict RFC 4515 character allowlist and added `JndiAdLdapClient.validateLdapUrl` in `buildEnvironment` to validate `ldap`/`ldaps` scheme and block disallowed hosts.
+
+### Changed
+- Added unit tests for the new SSRF and LDAP validation branches in `MeshCentralWebSocketClientTest`, `WinRmSoapClientTest`, and `JndiAdLdapClientTest`.
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.4`.
+
 ## [1.14.3] - 2026-12-30
 
 ### Security

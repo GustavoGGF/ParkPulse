@@ -2,6 +2,8 @@ package com.parkpulse.integration.dns;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
@@ -9,7 +11,9 @@ import java.security.SecureRandom;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.Base64;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
@@ -57,6 +61,8 @@ final class WinRmSoapClient {
     private static final String NS_WSMAN = "http://schemas.dmtf.org/wbem/wsman/1/wsman.xsd";
     private static final String NS_SHELL = "http://schemas.microsoft.com/wbem/wsman/1/windows/shell";
     private static final int MAX_RECEIVE_ITERATIONS = 500;
+    private static final Pattern SAFE_HOST_PATTERN =
+            Pattern.compile("^[a-zA-Z0-9.-]+$|^\\[[0-9a-fA-F:]+\\]$");
 
     private WinRmSoapClient() {
     }
@@ -99,7 +105,51 @@ final class WinRmSoapClient {
 
     static String buildEndpoint(DnsProperties settings) {
         String scheme = settings.winrmUseHttps() ? "https" : "http";
-        return scheme + "://" + settings.server().trim() + ":" + settings.effectiveWinrmPort() + "/wsman";
+        String host = validateHost(settings.server());
+        int port = settings.effectiveWinrmPort();
+        if (port < 1 || port > 65535) {
+            throw new IllegalArgumentException("WinRM port is invalid: " + port);
+        }
+        try {
+            return new URI(scheme, null, host, port, "/wsman", null, null).toASCIIString();
+        } catch (URISyntaxException ex) {
+            throw new IllegalArgumentException("Invalid WinRM endpoint host or port", ex);
+        }
+    }
+
+    static URI validateEndpoint(String endpoint) {
+        if (endpoint == null || endpoint.isBlank()) {
+            throw new IllegalArgumentException("WinRM endpoint must not be blank");
+        }
+        URI uri = URI.create(endpoint.trim());
+        String scheme = uri.getScheme();
+        if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
+            throw new IllegalArgumentException("WinRM endpoint must use http or https");
+        }
+        if (uri.getUserInfo() != null) {
+            throw new IllegalArgumentException("WinRM endpoint must not contain user info");
+        }
+        validateHost(uri.getHost());
+        return uri;
+    }
+
+    private static String validateHost(String rawHost) {
+        if (rawHost == null || rawHost.isBlank()) {
+            throw new IllegalArgumentException("WinRM server host must not be blank");
+        }
+        String host = rawHost.trim().toLowerCase(Locale.ROOT);
+        String unwrapped = host.startsWith("[") && host.endsWith("]")
+                ? host.substring(1, host.length() - 1)
+                : host;
+        if (!SAFE_HOST_PATTERN.matcher(host).matches()
+                || "169.254.169.254".equals(unwrapped)
+                || unwrapped.startsWith("169.254.")
+                || "0.0.0.0".equals(unwrapped)
+                || "::".equals(unwrapped)
+                || unwrapped.startsWith("fe80:")) {
+            throw new IllegalArgumentException("WinRM server host is not allowed: " + rawHost);
+        }
+        return host;
     }
 
     static SSLContext createTrustAllSslContext() {
@@ -245,8 +295,9 @@ final class WinRmSoapClient {
     private static Document sendSoap(
             CloseableHttpClient client, String endpoint, String action, String shellId, String bodyXml)
             throws IOException {
-        String envelope = buildSoapEnvelope(endpoint, action, shellId, bodyXml);
-        HttpPost post = new HttpPost(endpoint);
+        URI endpointUri = validateEndpoint(endpoint);
+        String envelope = buildSoapEnvelope(endpointUri.toASCIIString(), action, shellId, bodyXml);
+        HttpPost post = new HttpPost(endpointUri);
         post.setEntity(new StringEntity(envelope, SOAP_CONTENT_TYPE));
         return client.execute(post, response -> {
             int status = response.getCode();

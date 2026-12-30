@@ -147,6 +147,12 @@ class MeshCentralWebSocketClientTest {
         assertThatThrownBy(() -> client.parseWebSocketUri("ws://0.0.0.0/control.ashx"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> client.parseWebSocketUri("ws://mesh.corp.local:70000/control.ashx"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("port");
+        assertThatThrownBy(() -> client.parseWebSocketUri("ws://mesh.corp.local/../admin"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("path");
         assertThat(client.parseWebSocketUri("wss://mesh.corp.local:443/control.ashx").toString())
                 .isEqualTo("wss://mesh.corp.local:443/control.ashx");
     }

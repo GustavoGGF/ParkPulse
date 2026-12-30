@@ -1,9 +1,12 @@
 package com.parkpulse.integration.ad;
 
 import java.io.IOException;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 import javax.naming.Context;
 import javax.naming.NamingEnumeration;
 import javax.naming.NamingException;
@@ -25,6 +28,11 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class JndiAdLdapClient implements AdLdapClient {
+
+    private static final Pattern SAFE_FILTER_PATTERN =
+            Pattern.compile("^[a-zA-Z0-9_=()*&|!.,\\-\\s]+$");
+    private static final Pattern SAFE_HOST_PATTERN =
+            Pattern.compile("^[a-zA-Z0-9.-]+$|^\\[[0-9a-fA-F:]+\\]$");
 
     private static final String[] COMPUTER_ATTRIBUTES = {
         "distinguishedName",
@@ -119,6 +127,9 @@ public class JndiAdLdapClient implements AdLdapClient {
         if (!filter.startsWith("(") || !filter.endsWith(")")) {
             throw new IllegalArgumentException("LDAP search filter must be enclosed in parentheses");
         }
+        if (!SAFE_FILTER_PATTERN.matcher(filter).matches()) {
+            throw new IllegalArgumentException("LDAP search filter contains disallowed characters");
+        }
         int depth = 0;
         for (int i = 0; i < filter.length(); i++) {
             char ch = filter.charAt(i);
@@ -137,10 +148,38 @@ public class JndiAdLdapClient implements AdLdapClient {
         return filter;
     }
 
+    static String validateLdapUrl(String rawUrl) {
+        if (rawUrl == null || rawUrl.isBlank()) {
+            throw new IllegalArgumentException("LDAP URL must not be blank");
+        }
+        URI uri = URI.create(rawUrl.trim());
+        String scheme = uri.getScheme();
+        if (!"ldap".equalsIgnoreCase(scheme) && !"ldaps".equalsIgnoreCase(scheme)) {
+            throw new IllegalArgumentException("LDAP URL must use ldap:// or ldaps:// scheme");
+        }
+        String host = uri.getHost();
+        if (host == null || host.isBlank()) {
+            throw new IllegalArgumentException("LDAP URL must include a valid host");
+        }
+        String normalizedHost = host.toLowerCase(Locale.ROOT);
+        String unwrapped = normalizedHost.startsWith("[") && normalizedHost.endsWith("]")
+                ? normalizedHost.substring(1, normalizedHost.length() - 1)
+                : normalizedHost;
+        if (!SAFE_HOST_PATTERN.matcher(normalizedHost).matches()
+                || "169.254.169.254".equals(unwrapped)
+                || unwrapped.startsWith("169.254.")
+                || "0.0.0.0".equals(unwrapped)
+                || "::".equals(unwrapped)
+                || unwrapped.startsWith("fe80:")) {
+            throw new IllegalArgumentException("LDAP URL host is not allowed: " + host);
+        }
+        return rawUrl.trim();
+    }
+
     private Hashtable<String, Object> buildEnvironment(AdConnectionSettings settings) {
         Hashtable<String, Object> env = new Hashtable<>();
         env.put(Context.INITIAL_CONTEXT_FACTORY, "com.sun.jndi.ldap.LdapCtxFactory");
-        env.put(Context.PROVIDER_URL, settings.ldapUrl());
+        env.put(Context.PROVIDER_URL, validateLdapUrl(settings.ldapUrl()));
         env.put(Context.SECURITY_AUTHENTICATION, "simple");
         env.put(Context.SECURITY_PRINCIPAL, settings.bindDn());
         env.put(Context.SECURITY_CREDENTIALS, settings.bindPassword() != null ? settings.bindPassword() : "");

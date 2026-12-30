@@ -133,6 +133,19 @@ class JndiAdLdapClientTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> JndiAdLdapClient.validateSearchFilter("((objectClass=computer)"))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> JndiAdLdapClient.validateSearchFilter("(cn=pc;drop)"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("disallowed");
+
+        assertThat(JndiAdLdapClient.validateLdapUrl("ldaps://dc01.corp.local:636"))
+                .isEqualTo("ldaps://dc01.corp.local:636");
+        assertThatThrownBy(() -> JndiAdLdapClient.validateLdapUrl(" "))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> JndiAdLdapClient.validateLdapUrl("http://dc01.corp.local:80"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> JndiAdLdapClient.validateLdapUrl("ldap://169.254.169.254:389"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
 
         JndiAdLdapClient client = new JndiAdLdapClient();
         AdConnectionSettings invalidSettings = new AdConnectionSettings(

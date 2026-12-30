@@ -14,6 +14,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,6 +25,8 @@ import org.springframework.stereotype.Component;
 public class MeshCentralWebSocketClient {
 
     private static final String HEADER_AUTHORIZATION = "Authorization";
+    private static final Pattern SAFE_HOST_PATTERN =
+            Pattern.compile("^[a-zA-Z0-9.-]+$|^\\[[0-9a-fA-F:]+\\]$");
 
     private final ObjectMapper objectMapper;
 
@@ -83,7 +86,12 @@ public class MeshCentralWebSocketClient {
         }
         URI uri = URI.create(rawUrl.trim());
         String scheme = uri.getScheme();
-        if (scheme == null || (!scheme.equalsIgnoreCase("ws") && !scheme.equalsIgnoreCase("wss"))) {
+        String safeScheme;
+        if ("wss".equalsIgnoreCase(scheme)) {
+            safeScheme = "wss";
+        } else if ("ws".equalsIgnoreCase(scheme)) {
+            safeScheme = "ws";
+        } else {
             throw new IllegalArgumentException("MeshCentral URL must use ws:// or wss:// scheme: " + rawUrl);
         }
         String host = uri.getHost();
@@ -94,21 +102,39 @@ public class MeshCentralWebSocketClient {
             throw new IllegalArgumentException("MeshCentral URL must not contain user info");
         }
         String normalizedHost = host.toLowerCase(Locale.ROOT);
-        if (isDisallowedHost(normalizedHost)) {
+        if (!SAFE_HOST_PATTERN.matcher(normalizedHost).matches() || isDisallowedHost(normalizedHost)) {
             throw new IllegalArgumentException("MeshCentral URL host is not allowed: " + host);
+        }
+        int port = uri.getPort();
+        if (port != -1 && (port < 1 || port > 65535)) {
+            throw new IllegalArgumentException("MeshCentral URL port is invalid: " + port);
+        }
+        String path = uri.getPath();
+        if (path != null && (path.contains("..") || containsControlChar(path))) {
+            throw new IllegalArgumentException("MeshCentral URL path is not allowed: " + path);
         }
         try {
             return new URI(
-                    scheme.toLowerCase(Locale.ROOT),
+                    safeScheme,
                     null,
-                    host,
-                    uri.getPort(),
-                    uri.getPath(),
+                    normalizedHost,
+                    port,
+                    path,
                     uri.getQuery(),
                     null);
         } catch (URISyntaxException ex) {
             throw new IllegalArgumentException("Invalid MeshCentral WebSocket URL: " + rawUrl, ex);
         }
+    }
+
+    private static boolean containsControlChar(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            if (ch < 0x20 || ch == 0x7F) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isDisallowedHost(String host) {

@@ -135,6 +135,26 @@ class WinRmSoapClientTest {
         assertThat(WinRmSoapClient.createTrustAllSslContext().getProtocol()).isEqualTo("TLS");
         assertThat(WinRmSoapClient.encodePowerShellCommand("Get-Date"))
                 .startsWith("powershell -NonInteractive -NoProfile -EncodedCommand ");
+
+        DnsProperties metadataHost = new DnsProperties(
+                true, "169.254.169.254", 53, "corp.local", null, 3000,
+                true, 5985, false, "svc", "secret", false);
+        DnsProperties injectedHost = new DnsProperties(
+                true, "evil.local/path", 53, "corp.local", null, 3000,
+                true, 5985, false, "svc", "secret", false);
+        DnsProperties invalidPort = new DnsProperties(
+                true, "dc01.corp.local", 53, "corp.local", null, 3000,
+                true, 70000, false, "svc", "secret", false);
+        assertThatThrownBy(() -> WinRmSoapClient.buildEndpoint(metadataHost))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> WinRmSoapClient.buildEndpoint(injectedHost))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> WinRmSoapClient.buildEndpoint(invalidPort))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> WinRmSoapClient.validateEndpoint("ftp://dc01.corp.local/wsman"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> WinRmSoapClient.validateEndpoint("http://user:pass@dc01.corp.local/wsman"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     private String startServer(java.util.function.Function<String, String> handler, int status) throws IOException {

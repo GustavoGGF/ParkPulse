@@ -195,4 +195,21 @@ class MeshCentralConnectorConfigServiceTest {
         assertThat(unconfiguredResult.success()).isFalse();
         assertThat(unconfiguredResult.message()).contains("Salve a configuração");
     }
+
+    @Test
+    void shouldRejectDisallowedSavedUrlWithoutCallingConnectionTester() {
+        MeshCentralConnectorConfig config = new MeshCentralConnectorConfig();
+        config.setEnabled(true);
+        config.setUrl("ws://169.254.169.254/control.ashx");
+        config.setAuthTokenEncrypted("enc-token");
+        config.setConnectTimeoutMs(4000);
+        config.setReadTimeoutMs(10000);
+        when(repository.findTopByOrderByIdAsc()).thenReturn(Optional.of(config));
+        when(cipherService.decrypt("enc-token")).thenReturn("plain-token");
+
+        MeshCentralConnectionTestResult result = service.testSavedConnection();
+
+        assertThat(result.success()).isFalse();
+        assertThat(result.message()).contains("inválida ou não permitida");
+    }
 }

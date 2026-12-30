@@ -141,6 +141,10 @@ class RestAndAuthCoverageTest {
             }
         });
         server.createContext("/nexturl2", ex -> sendJson(ex, 200, "{\"items\":[{\"hostname\":\"PC-N-2\"}]}"));
+        server.createContext("/nexturl-evil", ex -> {
+            ex.getResponseHeaders().add("Link", "<http://169.254.169.254/latest/meta-data/>; rel=\"next\"");
+            sendJson(ex, 200, "{\"items\":[{\"hostname\":\"PC-N-1\"}]}");
+        });
         server.createContext("/search", ex -> sendJson(ex, 200, "{\"items\":[{\"hostname\":\"PC-POST-1\"}]}"));
         server.createContext("/err", ex -> sendJson(ex, 500, "{}"));
         server.start();
@@ -157,6 +161,10 @@ class RestAndAuthCoverageTest {
 
             List<RawAssetRecord> nxt = restAdapter.fetchRecords(restDef(base, "/nexturl", "GET", "NEXT_URL", "", "", "", "", false, "", 2, 5, map, false), 0);
             assertThat(nxt).hasSize(2);
+
+            assertThatThrownBy(() -> restAdapter.fetchRecords(restDef(base, "/nexturl-evil", "GET", "NEXT_URL", "", "", "", "", false, "", 2, 5, map, false), 0))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("origin");
 
             List<RawAssetRecord> post = restAdapter.fetchRecords(restDef(base, "/search", "POST", "NONE", "", "", "", "", false, "", 10, 1, map, true), 1);
             assertThat(post).hasSize(1);

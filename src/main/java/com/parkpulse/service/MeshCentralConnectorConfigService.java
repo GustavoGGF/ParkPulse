@@ -4,6 +4,7 @@ import com.parkpulse.domain.MeshCentralConnectorConfig;
 import com.parkpulse.integration.meshcentral.MeshCentralConnectionTestResult;
 import com.parkpulse.integration.meshcentral.MeshCentralConnectionTester;
 import com.parkpulse.integration.meshcentral.MeshCentralProperties;
+import com.parkpulse.integration.meshcentral.MeshCentralWebSocketClient;
 import com.parkpulse.repository.MeshCentralConnectorConfigRepository;
 import com.parkpulse.security.SecretCipherService;
 import com.parkpulse.web.MeshCentralConnectorForm;
@@ -131,7 +132,22 @@ public class MeshCentralConnectorConfigService {
             return MeshCentralConnectionTestResult.failure(
                     "Salve a configuração do MeshCentral antes de testar a conexão.", 0L);
         }
-        return connectionTester.test(props);
+        String sanitizedUrl;
+        try {
+            sanitizedUrl = MeshCentralWebSocketClient.parseWebSocketUri(props.url()).toString();
+        } catch (IllegalArgumentException ex) {
+            return MeshCentralConnectionTestResult.failure(
+                    "URL do MeshCentral inválida ou não permitida: " + ex.getMessage(), 0L);
+        }
+        MeshCentralProperties sanitizedProps = new MeshCentralProperties(
+                props.enabled(),
+                sanitizedUrl,
+                props.authToken(),
+                props.username(),
+                props.password(),
+                props.connectTimeoutMs(),
+                props.readTimeoutMs());
+        return connectionTester.test(sanitizedProps);
     }
 
     /** Executa o teste de conectividade reaproveitando segredos salvos se o formulário vier em branco. */

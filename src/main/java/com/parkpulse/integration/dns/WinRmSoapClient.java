@@ -8,17 +8,13 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.SecureRandom;
-import java.security.cert.CertificateException;
-import java.security.cert.X509Certificate;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
-import javax.net.ssl.X509TrustManager;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
@@ -164,49 +160,14 @@ final class WinRmSoapClient {
 
     static SSLContext createTrustAllSslContext() {
         try {
-            X509TrustManager defaultTrustManager = loadDefaultTrustManager();
-            TrustManager[] trustManagers = new TrustManager[] {
-                new X509TrustManager() {
-                    @Override
-                    public X509Certificate[] getAcceptedIssuers() {
-                        return defaultTrustManager.getAcceptedIssuers();
-                    }
-
-                    @Override
-                    public void checkClientTrusted(X509Certificate[] chain, String authType)
-                            throws CertificateException {
-                        defaultTrustManager.checkClientTrusted(chain, authType);
-                    }
-
-                    @Override
-                    public void checkServerTrusted(X509Certificate[] chain, String authType)
-                            throws CertificateException {
-                        if (chain == null || chain.length == 0) {
-                            throw new CertificateException("Server certificate chain is empty");
-                        }
-                        for (X509Certificate cert : chain) {
-                            cert.checkValidity();
-                        }
-                    }
-                }
-            };
+            TrustManagerFactory factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            factory.init((KeyStore) null);
             SSLContext sslContext = SSLContext.getInstance("TLS");
-            sslContext.init(null, trustManagers, new SecureRandom());
+            sslContext.init(null, factory.getTrustManagers(), new SecureRandom());
             return sslContext;
         } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("Falha ao inicializar SSLContext para WinRM HTTPS.", ex);
         }
-    }
-
-    private static X509TrustManager loadDefaultTrustManager() throws GeneralSecurityException {
-        TrustManagerFactory factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-        factory.init((KeyStore) null);
-        for (TrustManager tm : factory.getTrustManagers()) {
-            if (tm instanceof X509TrustManager x509) {
-                return x509;
-            }
-        }
-        throw new IllegalStateException("No default X509TrustManager available");
     }
 
     private static CloseableHttpClient createHttpClient(

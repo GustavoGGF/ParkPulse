@@ -9,6 +9,7 @@ import com.parkpulse.integration.custom.RawAssetRecord;
 import com.parkpulse.integration.custom.RestProtocolConfig;
 import com.parkpulse.integration.custom.mapping.JsonPathExtractor;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -49,6 +50,7 @@ public class RestCustomConnectorAdapter implements CustomConnectorAdapter {
         RestProtocolConfig config = definition.restConfig() != null ? definition.restConfig() : RestProtocolConfig.empty();
         String baseTarget = buildTargetUrl(config.baseUrl(), config.endpointPath());
         validateHttpUri(baseTarget);
+        URI baseUri = URI.create(baseTarget);
 
         HttpClient client = buildHttpClient(definition);
         List<RawAssetRecord> collected = new ArrayList<>();
@@ -116,7 +118,7 @@ public class RestCustomConnectorAdapter implements CustomConnectorAdapter {
                     if (nextUrl == null || nextUrl.isBlank()) {
                         break;
                     }
-                    validateHttpUri(nextUrl);
+                    nextUrl = resolveAndValidateSameOriginNextUrl(nextUrl, baseUri);
                 } else {
                     break;
                 }
@@ -226,6 +228,40 @@ public class RestCustomConnectorAdapter implements CustomConnectorAdapter {
         if (scheme == null || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))) {
             throw new IllegalArgumentException("Only http and https URLs are allowed for REST connectors");
         }
+    }
+
+    private static String resolveAndValidateSameOriginNextUrl(String rawNextUrl, URI baseUri) {
+        URI resolved = baseUri.resolve(rawNextUrl.trim());
+        String scheme = resolved.getScheme();
+        if (scheme == null || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))) {
+            throw new IllegalArgumentException("Only http and https URLs are allowed for REST connectors");
+        }
+        String resolvedHost = resolved.getHost();
+        if (resolvedHost == null
+                || !baseUri.getScheme().equalsIgnoreCase(scheme)
+                || !baseUri.getHost().equalsIgnoreCase(resolvedHost)
+                || effectivePort(baseUri) != effectivePort(resolved)) {
+            throw new IllegalArgumentException("Pagination nextUrl must match the configured connector origin");
+        }
+        try {
+            return new URI(
+                    baseUri.getScheme(),
+                    null,
+                    baseUri.getHost(),
+                    baseUri.getPort(),
+                    resolved.getPath(),
+                    resolved.getQuery(),
+                    null).toString();
+        } catch (URISyntaxException ex) {
+            throw new IllegalArgumentException("Invalid pagination nextUrl: " + rawNextUrl, ex);
+        }
+    }
+
+    private static int effectivePort(URI uri) {
+        if (uri.getPort() != -1) {
+            return uri.getPort();
+        }
+        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
     }
 
     private static String appendQueryParams(String url, Map<String, String> query) {

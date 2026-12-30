@@ -80,7 +80,8 @@ public class MeshCentralWebSocketClient {
         }
     }
 
-    URI parseWebSocketUri(String rawUrl) {
+    /** Valida e normaliza uma URL WebSocket (ws/wss) do MeshCentral contra destinos inválidos ou bloqueados. */
+    public static URI parseWebSocketUri(String rawUrl) {
         if (rawUrl == null || rawUrl.isBlank()) {
             throw new IllegalArgumentException("MeshCentral URL must not be blank");
         }

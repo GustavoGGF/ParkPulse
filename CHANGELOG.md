@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.13] - 2026-12-30
+
+### Security
+- Remediated both MEDIUM permissive `TrustManager` findings (CWE-295) from DefectDojo Issue #1 by removing custom anonymous `X509TrustManager` implementations in `CustomTlsHelper` and `WinRmSoapClient` and delegating TLS validation to the JVM's default `TrustManagerFactory`.
+- Remediated both MEDIUM SSRF findings from DefectDojo Issue #1 by enforcing same-origin validation on `NEXT_URL` pagination links in `RestCustomConnectorAdapter` and validating/normalizing saved MeshCentral WebSocket URLs in `MeshCentralConnectorConfigService.testSavedConnection()` via `MeshCentralWebSocketClient.parseWebSocketUri(...)`.
+
+### Changed
+- Updated tests (`WinRmDnsManagerClientTest`, `RestAndAuthCoverageTest`, `MeshCentralConnectorConfigServiceTest`) and version/documentation references in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.13`.
+
 ## [1.14.12] - 2026-12-30
 
 ### Security

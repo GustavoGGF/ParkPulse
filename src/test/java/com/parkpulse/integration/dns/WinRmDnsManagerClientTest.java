@@ -182,7 +182,7 @@ class WinRmDnsManagerClientTest {
     }
 
     @Test
-    void trustAllCertsAcceptsSelfSignedHttpsServerWhileStrictRejectsIt(@TempDir Path tempDir) throws Exception {
+    void httpsServerWithUntrustedSelfSignedCertificateIsRejected(@TempDir Path tempDir) throws Exception {
         Path keystorePath = tempDir.resolve("selfsigned.p12");
         char[] storePass = "changeit".toCharArray();
         String keytool = Path.of(System.getProperty("java.home"), "bin", "keytool").toString();
@@ -233,9 +233,7 @@ class WinRmDnsManagerClientTest {
                     true, port, true, "CORP\\svc", "secret", true);
             DnsConnectionTestResult trustAllResult = client.testConnection(trustAllProps);
             assertThat(trustAllResult.success()).isFalse();
-            assertThat(trustAllResult.message())
-                    .doesNotContain("Certificado HTTPS do servidor não é confiável")
-                    .doesNotContain("PKIX");
+            assertThat(trustAllResult.message()).contains("Certificado HTTPS do servidor não é confiável");
         } finally {
             server.stop(0);
         }

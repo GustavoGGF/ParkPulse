@@ -1,6 +1,7 @@
 package com.parkpulse.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -227,5 +228,28 @@ class MeshCentralConnectorConfigServiceTest {
         assertThat(result.success()).isFalse();
         assertThat(result.message()).contains("inválida ou não permitida");
         verifyNoInteractions(connectionTester);
+    }
+
+    @Test
+    void shouldRejectDisallowedUrlOnSaveWithoutPersisting() {
+        MeshCentralConnectorForm form = new MeshCentralConnectorForm();
+        form.setEnabled(true);
+        form.setUrl("ws://169.254.169.254/control.ashx");
+
+        assertThatThrownBy(() -> service.save(form))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        verify(repository, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
+    void shouldReturnEmptyRuntimeSettingsWhenPersistedUrlIsDisallowed() {
+        MeshCentralConnectorConfig config = new MeshCentralConnectorConfig();
+        config.setEnabled(true);
+        config.setUrl("ws://169.254.169.254/control.ashx");
+        config.setAuthTokenEncrypted("enc-token");
+        when(repository.findTopByOrderByIdAsc()).thenReturn(Optional.of(config));
+
+        assertThat(service.resolveRuntimeSettings()).isEmpty();
     }
 }

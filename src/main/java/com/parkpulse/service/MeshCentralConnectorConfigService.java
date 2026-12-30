@@ -68,8 +68,12 @@ public class MeshCentralConnectorConfigService {
     public void save(MeshCentralConnectorForm form) {
         MeshCentralConnectorConfig config = repository.findTopByOrderByIdAsc()
                 .orElseGet(MeshCentralConnectorConfig::new);
+        String trimmedUrl = trimToNull(form.getUrl());
+        if (trimmedUrl != null) {
+            trimmedUrl = MeshCentralWebSocketClient.parseWebSocketUri(trimmedUrl).toString();
+        }
         config.setEnabled(form.isEnabled());
-        config.setUrl(trimToNull(form.getUrl()));
+        config.setUrl(trimmedUrl);
         config.setUsername(trimToNull(form.getUsername()));
         config.setConnectTimeoutMs(form.getConnectTimeoutMs() > 0 ? form.getConnectTimeoutMs() : 5_000);
         config.setReadTimeoutMs(form.getReadTimeoutMs() > 0 ? form.getReadTimeoutMs() : 15_000);
@@ -99,9 +103,15 @@ public class MeshCentralConnectorConfigService {
             if (!config.isEnabled()) {
                 return Optional.empty();
             }
+            String sanitizedUrl;
+            try {
+                sanitizedUrl = MeshCentralWebSocketClient.parseWebSocketUri(config.getUrl()).toString();
+            } catch (IllegalArgumentException ex) {
+                return Optional.empty();
+            }
             MeshCentralProperties props = new MeshCentralProperties(
                     true,
-                    config.getUrl(),
+                    sanitizedUrl,
                     decryptOrNull(config.getAuthTokenEncrypted()),
                     config.getUsername(),
                     decryptOrNull(config.getPasswordEncrypted()),

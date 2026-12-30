@@ -8,10 +8,12 @@ import com.parkpulse.integration.custom.CustomConnectorDefinition;
 import com.parkpulse.integration.custom.RawAssetRecord;
 import com.parkpulse.integration.custom.RestProtocolConfig;
 import com.parkpulse.integration.custom.mapping.JsonPathExtractor;
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
+import java.net.UnknownHostException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -185,7 +187,7 @@ public class RestCustomConnectorAdapter implements CustomConnectorAdapter {
     private HttpClient buildHttpClient(CustomConnectorDefinition definition) {
         HttpClient.Builder builder = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofMillis(Math.max(500, definition.connectTimeoutMs())))
-                .followRedirects(HttpClient.Redirect.NORMAL);
+                .followRedirects(HttpClient.Redirect.NEVER);
         if (definition.trustAllCerts()) {
             builder.sslContext(CustomTlsHelper.createTrustAllSslContext());
         }
@@ -236,6 +238,9 @@ public class RestCustomConnectorAdapter implements CustomConnectorAdapter {
         }
         if (uri.getUserInfo() != null) {
             throw new IllegalArgumentException("REST URL must not contain user info");
+        }
+        if (uri.getFragment() != null) {
+            throw new IllegalArgumentException("REST URL must not contain fragment");
         }
         int port = uri.getPort();
         if (port != -1 && (port < 1 || port > 65535)) {
@@ -342,11 +347,18 @@ public class RestCustomConnectorAdapter implements CustomConnectorAdapter {
         String unwrapped = host.startsWith("[") && host.endsWith("]")
                 ? host.substring(1, host.length() - 1)
                 : host;
-        return "169.254.169.254".equals(unwrapped)
-                || unwrapped.startsWith("169.254.")
-                || "0.0.0.0".equals(unwrapped)
-                || "::".equals(unwrapped)
-                || unwrapped.startsWith("fe80:");
+        try {
+            for (InetAddress address : InetAddress.getAllByName(unwrapped)) {
+                if (address.isLinkLocalAddress()
+                        || address.isAnyLocalAddress()
+                        || address.isMulticastAddress()) {
+                    return true;
+                }
+            }
+        } catch (UnknownHostException ignored) {
+            // Unresolvable internal/test hostnames already passed URI syntax validation.
+        }
+        return false;
     }
 
     private static int effectivePort(URI uri) {

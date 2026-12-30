@@ -1,8 +1,11 @@
 package com.parkpulse.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.parkpulse.domain.AdConnectorConfig;
@@ -126,5 +129,37 @@ class AdConnectorConfigServiceTest {
         assertThat(service.resolveSavedSettingsForTest()).get()
                 .extracting(AdConnectionSettings::bindPassword)
                 .isEqualTo("");
+    }
+
+    @Test
+    void saveShouldRejectInjectedSearchFilterWithoutPersisting() {
+        AdConnectorForm form = new AdConnectorForm();
+        form.setEnabled(true);
+        form.setLdapUrl("ldaps://dc01.corp.local:636");
+        form.setBaseDn("OU=Computers,DC=corp,DC=local");
+        form.setBindDn("CN=svc,DC=corp,DC=local");
+        form.setSearchFilter("(objectClass=computer)(cn=*)");
+
+        assertThatThrownBy(() -> service.save(form))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("single top-level");
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void resolveRuntimeSettingsShouldReturnEmptyWhenPersistedFilterIsInvalid() {
+        AdConnectorConfig config = new AdConnectorConfig();
+        config.setEnabled(true);
+        config.setLdapUrl("ldap://dc01.corp.local:389");
+        config.setBaseDn("DC=corp,DC=local");
+        config.setBindDn("CN=svc,DC=corp,DC=local");
+        config.setBindPasswordEncrypted(cipherService.encrypt("BindPass!"));
+        config.setSearchFilter("(objectClass=computer)(cn=*)");
+        config.setConnectionTimeoutMs(5000);
+        config.setReadTimeoutMs(15000);
+        config.setPageSize(500);
+        when(repository.findFirstByOrderByIdAsc()).thenReturn(Optional.of(config));
+
+        assertThat(service.resolveRuntimeSettings()).isEmpty();
     }
 }

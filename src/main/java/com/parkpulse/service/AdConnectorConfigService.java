@@ -2,6 +2,7 @@ package com.parkpulse.service;
 
 import com.parkpulse.domain.AdConnectorConfig;
 import com.parkpulse.integration.ad.AdConnectionSettings;
+import com.parkpulse.integration.ad.JndiAdLdapClient;
 import com.parkpulse.repository.AdConnectorConfigRepository;
 import com.parkpulse.security.SecretCipherService;
 import com.parkpulse.web.AdConnectorForm;
@@ -61,11 +62,20 @@ public class AdConnectorConfigService {
     public AdConnectorConfig save(AdConnectorForm form) {
         AdConnectorConfig config = repository.findFirstByOrderByIdAsc()
                 .orElseGet(AdConnectorConfig::new);
+        AdConnectionSettings validated = JndiAdLdapClient.sanitizeSettings(new AdConnectionSettings(
+                form.getLdapUrl(),
+                form.getBaseDn(),
+                form.getBindDn() != null ? form.getBindDn().trim() : "",
+                "",
+                form.getSearchFilter(),
+                form.getConnectionTimeoutMs(),
+                form.getReadTimeoutMs(),
+                form.getPageSize()));
         config.setEnabled(form.isEnabled());
-        config.setLdapUrl(form.getLdapUrl().trim());
-        config.setBaseDn(form.getBaseDn().trim());
-        config.setBindDn(form.getBindDn().trim());
-        config.setSearchFilter(form.getSearchFilter().trim());
+        config.setLdapUrl(validated.ldapUrl());
+        config.setBaseDn(validated.baseDn());
+        config.setBindDn(validated.bindDn());
+        config.setSearchFilter(validated.searchFilter());
         config.setConnectionTimeoutMs(form.getConnectionTimeoutMs());
         config.setReadTimeoutMs(form.getReadTimeoutMs());
         config.setPageSize(form.getPageSize());
@@ -89,15 +99,22 @@ public class AdConnectorConfigService {
     public Optional<AdConnectionSettings> resolveRuntimeSettings() {
         return repository.findFirstByOrderByIdAsc()
                 .filter(AdConnectorConfig::isEnabled)
-                .map(config -> new AdConnectionSettings(
-                        config.getLdapUrl(),
-                        config.getBaseDn(),
-                        config.getBindDn(),
-                        cipherService.decrypt(config.getBindPasswordEncrypted()),
-                        config.getSearchFilter(),
-                        config.getConnectionTimeoutMs(),
-                        config.getReadTimeoutMs(),
-                        config.getPageSize()));
+                .flatMap(config -> {
+                    try {
+                        AdConnectionSettings settings = new AdConnectionSettings(
+                                config.getLdapUrl(),
+                                config.getBaseDn(),
+                                config.getBindDn(),
+                                cipherService.decrypt(config.getBindPasswordEncrypted()),
+                                config.getSearchFilter(),
+                                config.getConnectionTimeoutMs(),
+                                config.getReadTimeoutMs(),
+                                config.getPageSize());
+                        return Optional.of(JndiAdLdapClient.sanitizeSettings(settings));
+                    } catch (IllegalArgumentException ex) {
+                        return Optional.empty();
+                    }
+                });
     }
 
     /** Retorna as configurações salvas (mesmo desabilitadas) para teste de conexão imediato. */

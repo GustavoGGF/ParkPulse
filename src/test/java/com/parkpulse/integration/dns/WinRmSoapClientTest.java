@@ -196,6 +196,29 @@ class WinRmSoapClientTest {
         assertThat(authHeaders.get(1)).startsWith("NTLM ");
     }
 
+    @Test
+    void validatesHostAndEndpointAgainstDisallowedTargets() {
+        assertThat(WinRmSoapClient.validateHost("dc01.corp.local")).isEqualTo("dc01.corp.local");
+        assertThatThrownBy(() -> WinRmSoapClient.validateHost("169.254.169.254"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> WinRmSoapClient.validateHost("[fe80::1]"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> WinRmSoapClient.validateHost("0.0.0.0"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> WinRmSoapClient.validateHost("[::]"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> WinRmSoapClient.validateHost("224.0.0.1"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> WinRmSoapClient.validateEndpoint("http://127.0.0.1:5985/wsman#frag"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("fragment");
+    }
+
     private String startServer(java.util.function.Function<String, String> handler, int status) throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/wsman", exchange -> {

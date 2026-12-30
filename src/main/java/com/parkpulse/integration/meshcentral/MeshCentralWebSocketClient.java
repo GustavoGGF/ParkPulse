@@ -3,8 +3,10 @@ package com.parkpulse.integration.meshcentral;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.UnknownHostException;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.time.Duration;
@@ -110,9 +112,16 @@ public class MeshCentralWebSocketClient {
         if (port != -1 && (port < 1 || port > 65535)) {
             throw new IllegalArgumentException("MeshCentral URL port is invalid: " + port);
         }
+        if (uri.getFragment() != null) {
+            throw new IllegalArgumentException("MeshCentral URL must not contain fragment");
+        }
         String path = uri.getPath();
         if (path != null && (path.contains("..") || containsControlChar(path))) {
             throw new IllegalArgumentException("MeshCentral URL path is not allowed: " + path);
+        }
+        String query = uri.getQuery();
+        if (query != null && containsControlChar(query)) {
+            throw new IllegalArgumentException("MeshCentral URL query is not allowed");
         }
         try {
             return new URI(
@@ -121,7 +130,7 @@ public class MeshCentralWebSocketClient {
                     normalizedHost,
                     port,
                     path,
-                    uri.getQuery(),
+                    query,
                     null);
         } catch (URISyntaxException ex) {
             throw new IllegalArgumentException("Invalid MeshCentral WebSocket URL: " + rawUrl, ex);
@@ -142,11 +151,18 @@ public class MeshCentralWebSocketClient {
         String unwrapped = host.startsWith("[") && host.endsWith("]")
                 ? host.substring(1, host.length() - 1)
                 : host;
-        return "169.254.169.254".equals(unwrapped)
-                || unwrapped.startsWith("169.254.")
-                || "0.0.0.0".equals(unwrapped)
-                || "::".equals(unwrapped)
-                || unwrapped.startsWith("fe80:");
+        try {
+            for (InetAddress address : InetAddress.getAllByName(unwrapped)) {
+                if (address.isLinkLocalAddress()
+                        || address.isAnyLocalAddress()
+                        || address.isMulticastAddress()) {
+                    return true;
+                }
+            }
+        } catch (UnknownHostException ignored) {
+            // Unresolvable internal/test hostnames already passed SAFE_HOST_PATTERN syntax validation.
+        }
+        return false;
     }
 
     private void applyAuthHeader(WebSocket.Builder builder, MeshCentralProperties properties) {

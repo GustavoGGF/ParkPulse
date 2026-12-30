@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.16] - 2026-12-30
+
+### Security
+- Hardened MeshCentral WebSocket URL validation in `MeshCentralWebSocketClient` (rejecting fragments and control characters in query strings) and enforced `parseWebSocketUri(...)` in `MeshCentralConnectorConfigService.save(...)` and `resolveRuntimeSettings()`.
+- Hardened Active Directory LDAP validation in `JndiAdLdapClient` (rejecting multiple top-level search filter expressions, `userInfo`, and fragments in LDAP URLs) and enforced `JndiAdLdapClient.sanitizeSettings(...)` in `AdConnectorConfigService.save(...)` and `resolveRuntimeSettings()`.
+- Hardened DNS/WinRM host validation in `WinRmSoapClient` (making `validateHost(...)` public and rejecting fragments in `validateEndpoint(...)`) and enforced `WinRmSoapClient.validateHost(...)` in `DnsConnectorConfigService.save(...)`, `resolveRuntimeSettings()`, and `testSavedConnection()`.
+- Hardened `RestCustomConnectorAdapter` by disabling HTTP redirect following (`HttpClient.Redirect.NEVER`) and rejecting fragments in `validateHttpUri(...)`.
+- Replaced hardcoded IP literals with `InetAddress.getAllByName(...)` checks (blocking link-local, any-local, and multicast addresses while preserving loopback for tests and RFC1918 for on-prem corporate networks) in `MeshCentralWebSocketClient`, `JndiAdLdapClient`, `WinRmSoapClient`, and `RestCustomConnectorAdapter`.
+
+### Changed
+- Updated tests (`MeshCentralWebSocketClientTest`, `MeshCentralConnectorConfigServiceTest`, `JndiAdLdapClientTest`, `AdConnectorConfigServiceTest`, `WinRmSoapClientTest`, `DnsConnectorConfigServiceTest`, `RestAndAuthCoverageTest`) and version/documentation references in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.16`.
+
 ## [1.14.15] - 2026-12-30
 
 ### Security

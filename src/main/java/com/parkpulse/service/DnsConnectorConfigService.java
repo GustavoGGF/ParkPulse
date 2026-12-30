@@ -5,6 +5,7 @@ import com.parkpulse.integration.dns.DnsConnectionTestResult;
 import com.parkpulse.integration.dns.DnsLookupClient;
 import com.parkpulse.integration.dns.DnsManagerClient;
 import com.parkpulse.integration.dns.DnsProperties;
+import com.parkpulse.integration.dns.WinRmSoapClient;
 import com.parkpulse.repository.DnsConnectorConfigRepository;
 import com.parkpulse.web.DnsConnectorForm;
 import java.time.Clock;
@@ -80,6 +81,9 @@ public class DnsConnectorConfigService {
     public void save(DnsConnectorForm form) {
         Optional<DnsConnectorConfig> existing = repository.findTopByOrderByIdAsc();
         String server = form.getServer() == null ? "" : form.getServer().trim();
+        if (!server.isEmpty()) {
+            server = WinRmSoapClient.validateHost(server);
+        }
         String defaultZone = trimToNull(form.getDefaultZone());
         String reverseSubnets = trimToNull(form.getReverseSubnets());
         String winrmUsername = trimToNull(form.getWinrmUsername());
@@ -137,9 +141,15 @@ public class DnsConnectorConfigService {
             if (!cfg.isEnabled()) {
                 return Optional.empty();
             }
+            String server;
+            try {
+                server = WinRmSoapClient.validateHost(cfg.getServer());
+            } catch (IllegalArgumentException ex) {
+                return Optional.empty();
+            }
             DnsProperties props = new DnsProperties(
                     true,
-                    cfg.getServer(),
+                    server,
                     cfg.getPort(),
                     cfg.getDefaultZone(),
                     cfg.getReverseSubnets(),
@@ -178,6 +188,12 @@ public class DnsConnectorConfigService {
                 .orElse(envProperties);
         if (props == null || !props.isConfigured()) {
             return new DnsConnectionTestResult(false, "Salve a configuração do DNS antes de testar a conexão.");
+        }
+        try {
+            WinRmSoapClient.validateHost(props.server());
+        } catch (IllegalArgumentException ex) {
+            return new DnsConnectionTestResult(
+                    false, "Servidor DNS inválido ou não permitido: " + ex.getMessage());
         }
         if (props.winrmEnabled()) {
             return dnsManagerClient.testConnection(props);

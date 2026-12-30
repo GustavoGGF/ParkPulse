@@ -2,8 +2,10 @@ package com.parkpulse.integration.dns;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
@@ -46,7 +48,7 @@ import org.xml.sax.SAXException;
  * Cliente WS-Management (WinRM) nativo baseado em Apache HttpClient 5 para execução de comandos
  * PowerShell remotos sem depender de {@code winrm4j}, CXF ou JAXB 2.x.
  */
-final class WinRmSoapClient {
+public final class WinRmSoapClient {
 
     private static final ContentType SOAP_CONTENT_TYPE =
             ContentType.create("application/soap+xml", StandardCharsets.UTF_8);
@@ -131,6 +133,9 @@ final class WinRmSoapClient {
         if (uri.getUserInfo() != null) {
             throw new IllegalArgumentException("WinRM endpoint must not contain user info");
         }
+        if (uri.getFragment() != null) {
+            throw new IllegalArgumentException("WinRM endpoint must not contain fragment");
+        }
         if (!WSMAN_PATH.equals(uri.getRawPath())) {
             throw new IllegalArgumentException("WinRM endpoint path must be /wsman");
         }
@@ -138,23 +143,34 @@ final class WinRmSoapClient {
         return uri;
     }
 
-    private static String validateHost(String rawHost) {
+    /** Valida e normaliza um host DNS/WinRM bloqueando destinos inválidos, link-local, any-local e multicast. */
+    public static String validateHost(String rawHost) {
         if (rawHost == null || rawHost.isBlank()) {
             throw new IllegalArgumentException("WinRM server host must not be blank");
         }
         String host = rawHost.trim().toLowerCase(Locale.ROOT);
-        String unwrapped = host.startsWith("[") && host.endsWith("]")
-                ? host.substring(1, host.length() - 1)
-                : host;
-        if (!SAFE_HOST_PATTERN.matcher(host).matches()
-                || "169.254.169.254".equals(unwrapped)
-                || unwrapped.startsWith("169.254.")
-                || "0.0.0.0".equals(unwrapped)
-                || "::".equals(unwrapped)
-                || unwrapped.startsWith("fe80:")) {
+        if (!SAFE_HOST_PATTERN.matcher(host).matches() || isDisallowedHost(host)) {
             throw new IllegalArgumentException("WinRM server host is not allowed: " + rawHost);
         }
         return host;
+    }
+
+    private static boolean isDisallowedHost(String host) {
+        String unwrapped = host.startsWith("[") && host.endsWith("]")
+                ? host.substring(1, host.length() - 1)
+                : host;
+        try {
+            for (InetAddress address : InetAddress.getAllByName(unwrapped)) {
+                if (address.isLinkLocalAddress()
+                        || address.isAnyLocalAddress()
+                        || address.isMulticastAddress()) {
+                    return true;
+                }
+            }
+        } catch (UnknownHostException ignored) {
+            // Unresolvable internal/test hostnames already passed SAFE_HOST_PATTERN syntax validation.
+        }
+        return false;
     }
 
     static SSLContext createTrustAllSslContext() {

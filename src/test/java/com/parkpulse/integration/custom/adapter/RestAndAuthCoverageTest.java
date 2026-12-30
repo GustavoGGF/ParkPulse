@@ -173,6 +173,15 @@ class RestAndAuthCoverageTest {
             assertThatThrownBy(() -> restAdapter.fetchRecords(restDef("http://169.254.169.254", "/latest/meta-data", "GET", "NONE", "", "", "", "", false, "", 10, 1, map, false), 0))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("not allowed");
+            assertThatThrownBy(() -> restAdapter.fetchRecords(restDef("http://[fe80::1]", "/api", "GET", "NONE", "", "", "", "", false, "", 10, 1, map, false), 0))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("not allowed");
+            assertThatThrownBy(() -> restAdapter.fetchRecords(restDef("http://224.0.0.1", "/api", "GET", "NONE", "", "", "", "", false, "", 10, 1, map, false), 0))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("not allowed");
+            assertThatThrownBy(() -> restAdapter.fetchRecords(restDef("http://127.0.0.1:" + portRef.get(), "/api#frag", "GET", "NONE", "", "", "", "", false, "", 10, 1, map, false), 0))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("fragment");
 
             assertThatThrownBy(() -> restAdapter.fetchRecords(restDef("http://user:pass@127.0.0.1:" + portRef.get(), "/offset", "GET", "NONE", "", "", "", "", false, "", 10, 1, map, false), 0))
                     .isInstanceOf(IllegalArgumentException.class)

@@ -1,7 +1,9 @@
 package com.parkpulse.integration.ad;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.URI;
+import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.List;
@@ -172,6 +174,9 @@ public class JndiAdLdapClient implements AdLdapClient {
                 if (depth < 0) {
                     throw new IllegalArgumentException("LDAP search filter has unbalanced parentheses");
                 }
+                if (depth == 0 && i < filter.length() - 1) {
+                    throw new IllegalArgumentException("LDAP search filter must be a single top-level expression");
+                }
             }
         }
         if (depth != 0) {
@@ -203,19 +208,35 @@ public class JndiAdLdapClient implements AdLdapClient {
         if (host == null || host.isBlank()) {
             throw new IllegalArgumentException("LDAP URL must include a valid host");
         }
+        if (uri.getUserInfo() != null) {
+            throw new IllegalArgumentException("LDAP URL must not contain user info");
+        }
+        if (uri.getFragment() != null) {
+            throw new IllegalArgumentException("LDAP URL must not contain fragment");
+        }
         String normalizedHost = host.toLowerCase(Locale.ROOT);
-        String unwrapped = normalizedHost.startsWith("[") && normalizedHost.endsWith("]")
-                ? normalizedHost.substring(1, normalizedHost.length() - 1)
-                : normalizedHost;
-        if (!SAFE_HOST_PATTERN.matcher(normalizedHost).matches()
-                || "169.254.169.254".equals(unwrapped)
-                || unwrapped.startsWith("169.254.")
-                || "0.0.0.0".equals(unwrapped)
-                || "::".equals(unwrapped)
-                || unwrapped.startsWith("fe80:")) {
+        if (!SAFE_HOST_PATTERN.matcher(normalizedHost).matches() || isDisallowedHost(normalizedHost)) {
             throw new IllegalArgumentException("LDAP URL host is not allowed: " + host);
         }
         return rawUrl.trim();
+    }
+
+    private static boolean isDisallowedHost(String host) {
+        String unwrapped = host.startsWith("[") && host.endsWith("]")
+                ? host.substring(1, host.length() - 1)
+                : host;
+        try {
+            for (InetAddress address : InetAddress.getAllByName(unwrapped)) {
+                if (address.isLinkLocalAddress()
+                        || address.isAnyLocalAddress()
+                        || address.isMulticastAddress()) {
+                    return true;
+                }
+            }
+        } catch (UnknownHostException ignored) {
+            // Unresolvable internal/test hostnames already passed SAFE_HOST_PATTERN syntax validation.
+        }
+        return false;
     }
 
     private Hashtable<String, Object> buildEnvironment(AdConnectionSettings settings) {

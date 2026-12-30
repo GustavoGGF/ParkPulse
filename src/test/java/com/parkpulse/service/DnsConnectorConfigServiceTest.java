@@ -18,8 +18,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -154,5 +157,34 @@ class DnsConnectorConfigServiceTest {
         DnsConnectionTestResult missing = service.testSavedConnection();
         assertThat(missing.success()).isFalse();
         assertThat(missing.message()).contains("Salve a configuração");
+    }
+
+    @Test
+    void rejectsDisallowedServerOnSaveRuntimeAndTest() {
+        DnsProperties emptyEnv = new DnsProperties(false, "", 53, "", "", 3000);
+        DnsConnectorConfigService service = new DnsConnectorConfigService(
+                repository, emptyEnv, lookupClient, dnsManagerClient, Clock.fixed(NOW, ZoneOffset.UTC));
+
+        DnsConnectorForm form = new DnsConnectorForm();
+        form.setEnabled(true);
+        form.setServer("169.254.169.254");
+        form.setPort(53);
+        form.setTimeoutMs(3000);
+
+        assertThatThrownBy(() -> service.save(form))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        verify(repository, never()).save(any());
+
+        DnsConnectorConfig disallowed = new DnsConnectorConfig(
+                true, "169.254.169.254", 53, "corp.local", null, 3000,
+                true, 5986, true, "admin", "secret", true, NOW);
+        when(repository.findTopByOrderByIdAsc()).thenReturn(Optional.of(disallowed));
+
+        assertThat(service.resolveRuntimeSettings()).isEmpty();
+        DnsConnectionTestResult testResult = service.testSavedConnection();
+        assertThat(testResult.success()).isFalse();
+        assertThat(testResult.message()).contains("inválido ou não permitido");
+        verifyNoInteractions(dnsManagerClient, lookupClient);
     }
 }

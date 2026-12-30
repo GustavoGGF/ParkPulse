@@ -133,6 +133,9 @@ class JndiAdLdapClientTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> JndiAdLdapClient.validateSearchFilter("((objectClass=computer)"))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> JndiAdLdapClient.validateSearchFilter("(objectClass=computer)(cn=*)"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("single top-level");
         assertThatThrownBy(() -> JndiAdLdapClient.validateSearchFilter("(cn=pc;drop)"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("disallowed");
@@ -146,6 +149,21 @@ class JndiAdLdapClientTest {
         assertThatThrownBy(() -> JndiAdLdapClient.validateLdapUrl("ldap://169.254.169.254:389"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> JndiAdLdapClient.validateLdapUrl("ldap://[fe80::1]:389"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> JndiAdLdapClient.validateLdapUrl("ldap://[::]:389"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> JndiAdLdapClient.validateLdapUrl("ldap://224.0.0.1:389"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> JndiAdLdapClient.validateLdapUrl("ldap://user:pass@dc01.corp.local:389"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("user info");
+        assertThatThrownBy(() -> JndiAdLdapClient.validateLdapUrl("ldap://dc01.corp.local:389#frag"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("fragment");
 
         JndiAdLdapClient client = new JndiAdLdapClient();
         AdConnectionSettings invalidSettings = new AdConnectionSettings(

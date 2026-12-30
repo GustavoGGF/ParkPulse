@@ -147,6 +147,20 @@ class MeshCentralWebSocketClientTest {
         assertThatThrownBy(() -> client.parseWebSocketUri("ws://0.0.0.0/control.ashx"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> client.parseWebSocketUri("ws://[fe80::1]/control.ashx"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> client.parseWebSocketUri("ws://[::]/control.ashx"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> client.parseWebSocketUri("ws://224.0.0.1/control.ashx"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> client.parseWebSocketUri("ws://mesh.corp.local/control.ashx#frag"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("fragment");
+        assertThatThrownBy(() -> client.parseWebSocketUri("ws://mesh.corp.local/control.ashx?a=1\n2"))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> client.parseWebSocketUri("ws://mesh.corp.local:70000/control.ashx"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("port");

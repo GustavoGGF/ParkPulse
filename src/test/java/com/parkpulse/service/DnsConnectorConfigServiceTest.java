@@ -89,29 +89,6 @@ class DnsConnectorConfigServiceTest {
     }
 
     @Test
-    void delegatesTestConnectionToWinrmWhenEnabledAndDnsJavaWhenDisabled() {
-        DnsProperties env = new DnsProperties(false, "", 53, "", "", 3000);
-        DnsConnectorConfigService service = new DnsConnectorConfigService(
-                repository, env, lookupClient, dnsManagerClient, Clock.fixed(NOW, ZoneOffset.UTC));
-        when(dnsManagerClient.testConnection(any())).thenReturn(new DnsConnectionTestResult(true, "WINRM_OK"));
-        when(lookupClient.testConnection(any())).thenReturn(new DnsConnectionTestResult(true, "DNS_OK"));
-
-        DnsConnectorForm winrmForm = new DnsConnectorForm();
-        winrmForm.setServer("192.168.1.10");
-        winrmForm.setWinrmEnabled(true);
-        DnsConnectionTestResult winrmRes = service.testConnection(winrmForm);
-        assertThat(winrmRes.success()).isTrue();
-        assertThat(winrmRes.message()).isEqualTo("WINRM_OK");
-
-        DnsConnectorForm dnsForm = new DnsConnectorForm();
-        dnsForm.setServer("192.168.1.10");
-        dnsForm.setWinrmEnabled(false);
-        DnsConnectionTestResult dnsRes = service.testConnection(dnsForm);
-        assertThat(dnsRes.success()).isTrue();
-        assertThat(dnsRes.message()).isEqualTo("DNS_OK");
-    }
-
-    @Test
     void updatesExistingConfigAndPreservesPasswordWhenBlank() {
         DnsProperties env = new DnsProperties(false, "", 53, "", "", 3000);
         DnsConnectorConfigService service = new DnsConnectorConfigService(

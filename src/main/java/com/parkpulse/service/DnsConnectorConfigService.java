@@ -185,34 +185,6 @@ public class DnsConnectorConfigService {
         return lookupClient.testConnection(props);
     }
 
-    /** Executa teste de conectividade com o servidor DNS ou DNS Manager (WinRM) informado no formulário. */
-    @Transactional(readOnly = true)
-    public DnsConnectionTestResult testConnection(DnsConnectorForm form) {
-        String effectivePassword = trimToNull(form.getWinrmPassword());
-        if (effectivePassword == null) {
-            effectivePassword = repository.findTopByOrderByIdAsc()
-                    .map(DnsConnectorConfig::getWinrmPassword)
-                    .orElseGet(() -> trimToNull(envProperties.winrmPassword()));
-        }
-        DnsProperties props = new DnsProperties(
-                form.isEnabled(),
-                form.getServer(),
-                form.getPort(),
-                form.getDefaultZone(),
-                form.getReverseSubnets(),
-                form.getTimeoutMs(),
-                form.isWinrmEnabled(),
-                form.getWinrmPort(),
-                form.isWinrmUseHttps(),
-                trimToNull(form.getWinrmUsername()),
-                effectivePassword,
-                form.isWinrmTrustAllCerts());
-        if (form.isWinrmEnabled()) {
-            return dnsManagerClient.testConnection(props);
-        }
-        return lookupClient.testConnection(props);
-    }
-
     private static String trimToNull(String value) {
         if (value == null) {
             return null;

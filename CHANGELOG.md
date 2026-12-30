@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.7] - 2026-12-30
+
+### Security
+- Remediated the remaining HIGH SSRF/taint finding from DefectDojo Issue #1 (Build #13):
+  - Validated `DnsConnectorForm.server` with `@Pattern(regexp = "^[a-zA-Z0-9.-]+$|^\\[[0-9a-fA-F:]+\\]$")` (matching `WinRmSoapClient.SAFE_HOST_PATTERN`).
+  - Removed the unused `DnsConnectorConfigService.testConnection(DnsConnectorForm)` method, since `POST /settings/connectors/dns/test` exclusively uses `testSavedConnection()`.
+
+### Changed
+- Updated `DnsConnectorControllerTest` to assert that invalid `server` URLs fail validation without saving, and removed the obsolete `testConnection(DnsConnectorForm)` test from `DnsConnectorConfigServiceTest`.
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.7`.
+
 ## [1.14.6] - 2026-12-30
 
 ### Fixed

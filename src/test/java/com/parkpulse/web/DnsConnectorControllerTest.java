@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -72,6 +73,20 @@ class DnsConnectorControllerTest {
                         .param("timeoutMs", "3000"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/settings-dns"));
+    }
+
+    @Test
+    void saveConfigReturnsFormWhenServerIsInvalidUrl() throws Exception {
+        mockMvc.perform(post("/settings/connectors/dns")
+                        .with(user(admin()))
+                        .with(csrf())
+                        .param("server", "http://169.254.169.254/latest")
+                        .param("port", "53")
+                        .param("timeoutMs", "3000"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("pages/settings-dns"));
+
+        verify(configService, never()).save(any(DnsConnectorForm.class));
     }
 
     @Test

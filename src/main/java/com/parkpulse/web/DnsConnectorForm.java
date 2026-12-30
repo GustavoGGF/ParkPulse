@@ -3,6 +3,7 @@ package com.parkpulse.web;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 
 /**
  * Formulário de configuração do conector DNS na interface administrativa.
@@ -12,6 +13,9 @@ public class DnsConnectorForm {
     private boolean enabled;
 
     @NotBlank(message = "Informe o endereço IP ou hostname do servidor DNS.")
+    @Pattern(
+            regexp = "^[a-zA-Z0-9.-]+$|^\\[[0-9a-fA-F:]+\\]$",
+            message = "Informe um endereço IP ou hostname válido.")
     private String server = "";
 
     @Min(value = 1, message = "Porta DNS deve ser entre 1 e 65535.")

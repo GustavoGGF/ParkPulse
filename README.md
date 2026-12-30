@@ -6,7 +6,7 @@
 
 Plataforma de reconciliação de inventário de ativos de TI que cruza dados de **Active Directory**, **GLPI**, **DNS** e **MeshCentral** para revelar máquinas órfãs, registros desatualizados, lacunas de cobertura e dispositivos inativos — tudo em um único painel.
 
-![Versão](https://img.shields.io/badge/versão-1.14.2-0f766e?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-1.14.3-0f766e?style=for-the-badge)
 ![Java 21](https://img.shields.io/badge/Java-21-ed8b00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot 4.2](https://img.shields.io/badge/Spring%20Boot-4.2.1-6db33f?style=for-the-badge&logo=springboot&logoColor=white)
 ![Apache Camel 4.24](https://img.shields.io/badge/Apache%20Camel-4.24.0-f26522?style=for-the-badge)
@@ -113,7 +113,7 @@ A aplicação ficará disponível em **`http://localhost:8086`** (e **`https://l
 
 - **Servidor:** informe o **FQDN** do Domain Controller (conforme o `CN` do certificado TLS), e não o endereço IP. Se o container não resolver esse nome pelo DNS interno, descomente `extra_hosts` no `docker-compose.yml`.
 - **Credenciais:** use o formato `DOMINIO\usuario` (ou `usuario@dominio`) com permissão em **Remote Management Users** (WinRM) e **DnsAdmins** (leitura DNS) no DC.
-- **Certificado autoassinado / CA interna:** a biblioteca `winrm4j`/CXF valida o HTTPS contra o truststore da JVM. Basta salvar o arquivo `.crt` (ou `.pem`) do servidor/CA em `./certs/`, descomentar o volume `- ./certs:/app/certs:ro` no `docker-compose.yml` e reiniciar o container — o `docker-entrypoint.sh` importa automaticamente os certificados ao iniciar.
+- **Certificado autoassinado / CA interna:** o cliente WinRM nativo (`WinRmSoapClient` sobre Apache HttpClient 5) valida o HTTPS contra o truststore da JVM. Basta salvar o arquivo `.crt` (ou `.pem`) do servidor/CA em `./certs/`, descomentar o volume `- ./certs:/app/certs:ro` no `docker-compose.yml` e reiniciar o container — o `docker-entrypoint.sh` importa automaticamente os certificados ao iniciar.
 
 ### 4. Observabilidade (Prometheus + Grafana Remoto)
 
@@ -140,7 +140,7 @@ mvn verify
 
 | Camada | Tecnologias |
 | :--- | :--- |
-| **Core & Integração** | Java 21 (LTS), Spring Boot 4.2.1, Apache Camel 4.24.0 (`camel-spring-boot-starter`, `camel-http`, `camel-dns`, `camel-vertx-websocket`), `winrm4j` 0.12.3 |
+| **Core & Integração** | Java 21 (LTS), Spring Boot 4.2.1, Apache Camel 4.24.0 (`camel-spring-boot-starter`, `camel-http`, `camel-dns`, `camel-vertx-websocket`), Apache HttpClient 5.6.6 (`WinRmSoapClient` nativo) |
 | **Banco de Dados** | PostgreSQL 16, Spring Data JPA, Flyway (`V1`–`V7`) |
 | **Segurança & UI** | Spring Security, Thymeleaf, HTMX, Tailwind CSS |
 | **Qualidade & CI/CD** | JUnit 5, Spring Boot Test, `@WebMvcTest`, Camel Test, JaCoCo, SonarQube, Jenkins, Docker / Docker Compose |

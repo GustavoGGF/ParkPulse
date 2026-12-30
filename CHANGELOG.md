@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.3] - 2026-12-30
+
+### Security
+- Remediated all 9 remaining HIGH findings from DefectDojo Issue #1:
+  - Replaced legacy `io.cloudsoft.windows:winrm4j:0.12.3`, Apache CXF 3.x, `javax.xml.bind:jaxb-api:2.3.1`, `org.glassfish.jaxb:jaxb-runtime:2.3.9` (CVE-2026-12603 / Uncontrolled Recursion), `saaj-impl:1.5.3`, and `javax.annotation-api:1.3.2` with a native XXE-safe WS-Management client (`WinRmSoapClient`) built on Apache HttpClient `5.6.6`, and aligned `org.apache.logging.log4j:log4j-api` to `2.26.1`.
+  - Managed `commons-io:commons-io:2.18.0` in `pom.xml` to address CVE-2024-47554.
+  - Hardened `infra/nginx/Dockerfile` to run as non-root `USER nginx` with `cap_net_bind_service=+ep` and `/tmp/nginx.pid` (DS-0002).
+  - Updated `CustomTlsHelper` and `WinRmSoapClient` TrustManagers to delegate `checkClientTrusted` / `getAcceptedIssuers` to the JVM default `X509TrustManager` and validate non-empty certificate chains and validity windows in `checkServerTrusted`.
+  - Hardened `MeshCentralWebSocketClient.parseWebSocketUri` against SSRF (rejecting invalid schemes, `userInfo`, metadata/link-local/unspecified hosts) and reconstructing clean URIs.
+  - Hardened `JndiAdLdapClient` against LDAP injection by parsing `baseDn` with `LdapName` and validating `searchFilter` syntax (rejecting control characters, missing outer parentheses, and unbalanced parentheses).
+
+### Changed
+- Removed `TrustAllAsyncHttpConduitFactory` and `TrustAllAsyncHttpConduitFactoryTest`, added `WinRmSoapClient` and `WinRmSoapClientTest`, and updated `WinRmDnsManagerClient` and `WinRmDnsManagerClientTest`.
+- Updated version references and documentation in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.3`.
+
 ## [1.14.2] - 2026-12-30
 
 ### Security

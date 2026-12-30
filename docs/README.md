@@ -8,7 +8,7 @@ Documentação técnica viva **exclusivamente do que já está implementado** no
 
 ## 1. Visão Geral Técnica & Stack Atual
 
-- **Versão atual:** `1.14.2` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
+- **Versão atual:** `1.14.3` (fonte única de verdade em `pom.xml`, exposta em runtime via `BuildProperties`).
 - **Runtime & Frameworks:** Java 21, Spring Boot `4.2.1`, Apache Camel `4.24.0`.
 - **Banco de Dados:** PostgreSQL 16 + Spring Data JPA (`ddl-auto: validate`, `open-in-view: false`) + Flyway (`V1`–`V11`).
 - **Segurança & UI:** Spring Security + Thymeleaf + HTMX + Tailwind CSS.
@@ -341,7 +341,7 @@ Permite cadastrar, testar, habilitar/desabilitar e excluir conectores externos d
 
 1. **FQDN do DC:** no campo *Servidor DNS*, informe o FQDN correspondente ao `CN` do certificado WinRM (não o IP). Se o container não resolver o nome, configure `extra_hosts` no `docker-compose.yml`.
 2. **Credenciais NTLM:** use `DOMINIO\usuario` (ou `usuario@dominio`). A conta deve pertencer a **Remote Management Users** (ou **Administrators**) e **DnsAdmins** (ou **Administrators**) no Domain Controller.
-3. **Certificado autoassinado / CA interna:** devido à limitação do `winrm4j:0.12.3` / CXF `AsyncHTTPConduitFactory` (`SSLIOSessionStrategy.getSystemDefaultStrategy()`), conexões HTTPS sempre validam contra o truststore da JVM. Coloque os arquivos `.crt`/`.pem` em `./certs/` e descomente `- ./certs:/app/certs:ro` no `docker-compose.yml`: o `docker-entrypoint.sh` importa os certificados automaticamente para `/tmp/parkpulse-cacerts` na inicialização.
+3. **Certificado autoassinado / CA interna:** conexões HTTPS do cliente WinRM nativo (`WinRmSoapClient` sobre Apache HttpClient 5) validam contra o truststore da JVM (ou validam vigência da cadeia quando `winrmTrustAllCerts` está ativo). Coloque os arquivos `.crt`/`.pem` em `./certs/` e descomente `- ./certs:/app/certs:ro` no `docker-compose.yml`: o `docker-entrypoint.sh` importa os certificados automaticamente para `/tmp/parkpulse-cacerts` na inicialização.
 
 ### Deploy Zero-Downtime (Nginx Blue/Green no Docker Swarm)
 

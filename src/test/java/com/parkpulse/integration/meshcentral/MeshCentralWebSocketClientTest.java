@@ -133,6 +133,22 @@ class MeshCentralWebSocketClientTest {
         assertThatThrownBy(() -> client.fetchNodesPayload(invalidScheme))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("ws:// or wss://");
+
+        assertThatThrownBy(() -> client.parseWebSocketUri(" "))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> client.parseWebSocketUri("ws:///control.ashx"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> client.parseWebSocketUri("ws://user:pass@mesh.local/control.ashx"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("user info");
+        assertThatThrownBy(() -> client.parseWebSocketUri("ws://169.254.169.254/latest/meta-data"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        assertThatThrownBy(() -> client.parseWebSocketUri("ws://0.0.0.0/control.ashx"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not allowed");
+        assertThat(client.parseWebSocketUri("wss://mesh.corp.local:443/control.ashx").toString())
+                .isEqualTo("wss://mesh.corp.local:443/control.ashx");
     }
 
     private int startServer(Consumer<ServerWebSocket> wsHandler) throws Exception {

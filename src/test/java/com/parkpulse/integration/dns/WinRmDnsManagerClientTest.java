@@ -5,25 +5,19 @@ import com.parkpulse.integration.ad.AdConnectionSettings;
 import com.parkpulse.service.AdConnectorConfigService;
 import com.sun.net.httpserver.HttpsConfigurator;
 import com.sun.net.httpserver.HttpsServer;
-import io.cloudsoft.winrm4j.client.WinRmClientContext;
-import io.cloudsoft.winrm4j.winrm.WinRmTool;
 import java.io.InputStream;
-import java.lang.reflect.Field;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyStore;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
-import javax.xml.bind.DatatypeConverter;
-import javax.xml.soap.MessageFactory;
-import javax.xml.soap.SOAPConstants;
-import org.apache.http.client.config.AuthSchemes;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -176,58 +170,15 @@ class WinRmDnsManagerClientTest {
     }
 
     @Test
-    void initializesWinRmContextAndJaxbClassesOnJava21() throws Exception {
-        String encoded = DatatypeConverter.printBase64Binary("test".getBytes(StandardCharsets.UTF_16LE));
+    void encodesPowerShellCommandAndBuildsEndpointsOnJava21() {
+        String encoded = Base64.getEncoder().encodeToString("test".getBytes(StandardCharsets.UTF_16LE));
         assertThat(encoded).isNotBlank();
-        assertThat(MessageFactory.newInstance()).isNotNull();
-        assertThat(MessageFactory.newInstance(SOAPConstants.SOAP_1_2_PROTOCOL)).isNotNull();
-
-        WinRmClientContext context = WinRmClientContext.newInstance();
-        try {
-            WinRmTool tool = WinRmTool.Builder.builder("127.0.0.1", "user", "pass")
-                    .port(5986)
-                    .useHttps(true)
-                    .disableCertificateChecks(true)
-                    .authenticationScheme(AuthSchemes.NTLM)
-                    .context(context)
-                    .build();
-            assertThat(tool).isNotNull();
-        } finally {
-            context.shutdown();
-        }
-    }
-
-    @Test
-    void createToolBuilderUsesDisableCertificateChecksWithoutOverridingTlsParameters() throws Exception {
-        WinRmDnsManagerClient client = new WinRmDnsManagerClient(adConfigService, objectMapper);
-        WinRmDnsManagerClient.ParsedUsername parsed = new WinRmDnsManagerClient.ParsedUsername("CORP", "svc");
-
-        WinRmClientContext context = WinRmClientContext.newInstance();
-        try {
-            DnsProperties trustAllProps = new DnsProperties(
-                    true, "10.1.1.18", 53, "corp.local", null, 3000,
-                    true, 5986, true, "CORP\\svc", "secret", true);
-            WinRmTool.Builder trustAllBuilder = client.createToolBuilder(trustAllProps, parsed, "secret", context);
-            assertThat(readField(trustAllBuilder, "disableCertificateChecks")).isEqualTo(true);
-            assertThat(readField(trustAllBuilder, "sslContext")).isNull();
-            assertThat(readField(trustAllBuilder, "hostnameVerifier")).isNull();
-
-            DnsProperties strictProps = new DnsProperties(
-                    true, "10.1.1.18", 53, "corp.local", null, 3000,
-                    true, 5986, true, "CORP\\svc", "secret", false);
-            WinRmTool.Builder strictBuilder = client.createToolBuilder(strictProps, parsed, "secret", context);
-            assertThat(readField(strictBuilder, "disableCertificateChecks")).isEqualTo(false);
-            assertThat(readField(strictBuilder, "sslContext")).isNull();
-            assertThat(readField(strictBuilder, "hostnameVerifier")).isNull();
-        } finally {
-            context.shutdown();
-        }
-    }
-
-    private static Object readField(Object target, String name) throws Exception {
-        Field field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
-        return field.get(target);
+        assertThat(WinRmSoapClient.encodePowerShellCommand("test"))
+                .isEqualTo("powershell -NonInteractive -NoProfile -EncodedCommand " + encoded);
+        assertThat(WinRmSoapClient.buildEndpoint(winrmProps("u", "p")))
+                .isEqualTo("https://10.1.1.18:5986/wsman");
+        assertThat(WinRmSoapClient.createTrustAllSslContext().getProtocol())
+                .isEqualTo("TLS");
     }
 
     @Test
@@ -343,19 +294,5 @@ class WinRmDnsManagerClientTest {
         assertThat(WinRmDnsManagerClient.parseDomainAndUsername("domain\\").domain()).isNull();
         assertThat(WinRmDnsManagerClient.parseDomainAndUsername("@domain").domain()).isNull();
         assertThat(WinRmDnsManagerClient.parseDomainAndUsername("user@").domain()).isNull();
-
-        WinRmClientContext context = WinRmClientContext.newInstance();
-        try {
-            WinRmTool tool = WinRmTool.Builder.builder(
-                            "SDC01.nt-lupatech.com.br", backslash.domain(), backslash.username(), "secret")
-                    .port(5986)
-                    .useHttps(true)
-                    .authenticationScheme(AuthSchemes.NTLM)
-                    .context(context)
-                    .build();
-            assertThat(tool).isNotNull();
-        } finally {
-            context.shutdown();
-        }
     }
 }

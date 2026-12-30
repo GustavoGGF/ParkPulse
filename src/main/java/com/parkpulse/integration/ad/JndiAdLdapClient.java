@@ -14,6 +14,7 @@ import javax.naming.directory.SearchResult;
 import javax.naming.ldap.Control;
 import javax.naming.ldap.InitialLdapContext;
 import javax.naming.ldap.LdapContext;
+import javax.naming.ldap.LdapName;
 import javax.naming.ldap.PagedResultsControl;
 import javax.naming.ldap.PagedResultsResponseControl;
 import org.springframework.stereotype.Component;
@@ -39,19 +40,21 @@ public class JndiAdLdapClient implements AdLdapClient {
         long startNanos = System.nanoTime();
         LdapContext context = null;
         try {
+            LdapName baseDn = parseBaseDn(settings.baseDn());
+            String searchFilter = validateSearchFilter(settings.searchFilter());
             context = openContext(buildEnvironment(settings));
             SearchControls controls = new SearchControls();
             controls.setSearchScope(SearchControls.SUBTREE_SCOPE);
             controls.setReturningAttributes(new String[] {"cn"});
             NamingEnumeration<SearchResult> results =
-                    context.search(settings.baseDn(), settings.searchFilter(), controls);
+                    context.search(baseDn, searchFilter, controls);
             int count = 0;
             while (results.hasMore()) {
                 results.next();
                 count++;
             }
             return AdConnectionTestResult.ok(count, elapsedMs(startNanos));
-        } catch (NamingException ex) {
+        } catch (NamingException | IllegalArgumentException ex) {
             return AdConnectionTestResult.failure(ex.getMessage(), elapsedMs(startNanos));
         } finally {
             closeQuietly(context);
@@ -62,6 +65,8 @@ public class JndiAdLdapClient implements AdLdapClient {
     public List<AdComputerEntry> fetchComputers(AdConnectionSettings settings) {
         LdapContext context = null;
         try {
+            LdapName baseDn = parseBaseDn(settings.baseDn());
+            String searchFilter = validateSearchFilter(settings.searchFilter());
             context = openContext(buildEnvironment(settings));
             SearchControls controls = new SearchControls();
             controls.setSearchScope(SearchControls.SUBTREE_SCOPE);
@@ -75,7 +80,7 @@ public class JndiAdLdapClient implements AdLdapClient {
                     new PagedResultsControl(pageSize, cookie, Control.CRITICAL)
                 });
                 NamingEnumeration<SearchResult> results =
-                        context.search(settings.baseDn(), settings.searchFilter(), controls);
+                        context.search(baseDn, searchFilter, controls);
                 while (results.hasMore()) {
                     entries.add(toEntry(results.next()));
                 }
@@ -91,6 +96,45 @@ public class JndiAdLdapClient implements AdLdapClient {
 
     LdapContext openContext(Hashtable<String, Object> env) throws NamingException {
         return new InitialLdapContext(env, null);
+    }
+
+    static LdapName parseBaseDn(String rawBaseDn) throws NamingException {
+        if (rawBaseDn == null || rawBaseDn.isBlank()) {
+            throw new IllegalArgumentException("LDAP Base DN must not be blank");
+        }
+        return new LdapName(rawBaseDn.trim());
+    }
+
+    static String validateSearchFilter(String rawFilter) {
+        if (rawFilter == null || rawFilter.isBlank()) {
+            throw new IllegalArgumentException("LDAP search filter must not be blank");
+        }
+        String filter = rawFilter.trim();
+        for (int i = 0; i < filter.length(); i++) {
+            char ch = filter.charAt(i);
+            if (ch == '\0' || ch == '\r' || ch == '\n') {
+                throw new IllegalArgumentException("LDAP search filter must not contain control characters");
+            }
+        }
+        if (!filter.startsWith("(") || !filter.endsWith(")")) {
+            throw new IllegalArgumentException("LDAP search filter must be enclosed in parentheses");
+        }
+        int depth = 0;
+        for (int i = 0; i < filter.length(); i++) {
+            char ch = filter.charAt(i);
+            if (ch == '(') {
+                depth++;
+            } else if (ch == ')') {
+                depth--;
+                if (depth < 0) {
+                    throw new IllegalArgumentException("LDAP search filter has unbalanced parentheses");
+                }
+            }
+        }
+        if (depth != 0) {
+            throw new IllegalArgumentException("LDAP search filter has unbalanced parentheses");
+        }
+        return filter;
     }
 
     private Hashtable<String, Object> buildEnvironment(AdConnectionSettings settings) {

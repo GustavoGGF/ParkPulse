@@ -4,9 +4,11 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
@@ -75,13 +77,49 @@ public class MeshCentralWebSocketClient {
         }
     }
 
-    private URI parseWebSocketUri(String rawUrl) {
-        URI uri = URI.create(rawUrl);
+    URI parseWebSocketUri(String rawUrl) {
+        if (rawUrl == null || rawUrl.isBlank()) {
+            throw new IllegalArgumentException("MeshCentral URL must not be blank");
+        }
+        URI uri = URI.create(rawUrl.trim());
         String scheme = uri.getScheme();
         if (scheme == null || (!scheme.equalsIgnoreCase("ws") && !scheme.equalsIgnoreCase("wss"))) {
             throw new IllegalArgumentException("MeshCentral URL must use ws:// or wss:// scheme: " + rawUrl);
         }
-        return uri;
+        String host = uri.getHost();
+        if (host == null || host.isBlank()) {
+            throw new IllegalArgumentException("MeshCentral URL must include a valid host: " + rawUrl);
+        }
+        if (uri.getUserInfo() != null) {
+            throw new IllegalArgumentException("MeshCentral URL must not contain user info");
+        }
+        String normalizedHost = host.toLowerCase(Locale.ROOT);
+        if (isDisallowedHost(normalizedHost)) {
+            throw new IllegalArgumentException("MeshCentral URL host is not allowed: " + host);
+        }
+        try {
+            return new URI(
+                    scheme.toLowerCase(Locale.ROOT),
+                    null,
+                    host,
+                    uri.getPort(),
+                    uri.getPath(),
+                    uri.getQuery(),
+                    null);
+        } catch (URISyntaxException ex) {
+            throw new IllegalArgumentException("Invalid MeshCentral WebSocket URL: " + rawUrl, ex);
+        }
+    }
+
+    private static boolean isDisallowedHost(String host) {
+        String unwrapped = host.startsWith("[") && host.endsWith("]")
+                ? host.substring(1, host.length() - 1)
+                : host;
+        return "169.254.169.254".equals(unwrapped)
+                || unwrapped.startsWith("169.254.")
+                || "0.0.0.0".equals(unwrapped)
+                || "::".equals(unwrapped)
+                || unwrapped.startsWith("fe80:");
     }
 
     private void applyAuthHeader(WebSocket.Builder builder, MeshCentralProperties properties) {

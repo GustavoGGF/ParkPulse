@@ -4,9 +4,6 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.parkpulse.integration.ad.AdConnectionSettings;
 import com.parkpulse.service.AdConnectorConfigService;
-import io.cloudsoft.winrm4j.client.WinRmClientContext;
-import io.cloudsoft.winrm4j.winrm.WinRmTool;
-import io.cloudsoft.winrm4j.winrm.WinRmToolResponse;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -16,7 +13,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
-import org.apache.http.client.config.AuthSchemes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -149,39 +145,7 @@ public class WinRmDnsManagerClient implements DnsManagerClient {
             String password,
             String script) {
         ParsedUsername parsed = parseDomainAndUsername(username);
-        if (settings.winrmUseHttps() && settings.winrmTrustAllCerts()) {
-            return TrustAllAsyncHttpConduitFactory.executePowerShell(settings, parsed, password, script);
-        }
-        WinRmClientContext context = WinRmClientContext.newInstance();
-        try {
-            WinRmTool tool = createToolBuilder(settings, parsed, password, context).build();
-            WinRmToolResponse response = tool.executePs(script);
-            return new WinRmCommandResult(
-                    response.getStatusCode(),
-                    response.getStdOut(),
-                    response.getStdErr());
-        } finally {
-            context.shutdown();
-        }
-    }
-
-    /**
-     * Cria o {@link WinRmTool.Builder} sem sobrescrever {@code sslContext} nem {@code hostnameVerifier},
-     * pois no {@code winrm4j-client 0.12.3} esses campos substituem o {@code TLSClientParameters}
-     * configurado por {@code disableCertificateChecks(true)}.
-     */
-    WinRmTool.Builder createToolBuilder(
-            DnsProperties settings,
-            ParsedUsername parsed,
-            String password,
-            WinRmClientContext context) {
-        return WinRmTool.Builder.builder(
-                        settings.server().trim(), parsed.domain(), parsed.username(), password)
-                .port(settings.effectiveWinrmPort())
-                .useHttps(settings.winrmUseHttps())
-                .disableCertificateChecks(settings.winrmTrustAllCerts())
-                .authenticationScheme(AuthSchemes.NTLM)
-                .context(context);
+        return WinRmSoapClient.executePowerShell(settings, parsed, password, script);
     }
 
     /** Retorna a mensagem da causa raiz mais profunda de uma exceção. */

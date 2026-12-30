@@ -16,6 +16,7 @@ import javax.naming.directory.SearchControls;
 import javax.naming.directory.SearchResult;
 import javax.naming.ldap.Control;
 import javax.naming.ldap.LdapContext;
+import javax.naming.ldap.LdapName;
 import org.junit.jupiter.api.Test;
 
 class JndiAdLdapClientTest {
@@ -37,7 +38,7 @@ class JndiAdLdapClientTest {
         NamingEnumeration<SearchResult> enumeration = mock(NamingEnumeration.class);
         when(enumeration.hasMore()).thenReturn(true, true, false);
         when(enumeration.next()).thenReturn(new SearchResult("CN=PC1", null, new BasicAttributes()));
-        when(ctx.search(eq(SETTINGS.baseDn()), eq(SETTINGS.searchFilter()), any(SearchControls.class)))
+        when(ctx.search(eq(new LdapName(SETTINGS.baseDn())), eq(SETTINGS.searchFilter()), any(SearchControls.class)))
                 .thenReturn(enumeration);
 
         JndiAdLdapClient client = new JndiAdLdapClient() {
@@ -84,7 +85,7 @@ class JndiAdLdapClientTest {
         NamingEnumeration<SearchResult> enumeration = mock(NamingEnumeration.class);
         when(enumeration.hasMore()).thenReturn(true, false);
         when(enumeration.next()).thenReturn(sr);
-        when(ctx.search(eq(SETTINGS.baseDn()), eq(SETTINGS.searchFilter()), any(SearchControls.class)))
+        when(ctx.search(eq(new LdapName(SETTINGS.baseDn())), eq(SETTINGS.searchFilter()), any(SearchControls.class)))
                 .thenReturn(enumeration);
         when(ctx.getResponseControls()).thenReturn(new Control[0]);
 
@@ -109,5 +110,42 @@ class JndiAdLdapClientTest {
         assertThatThrownBy(() -> failingClient.fetchComputers(SETTINGS))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Connection refused");
+    }
+
+    @Test
+    void parseBaseDnAndValidateSearchFilterShouldRejectInjectionAttempts() throws Exception {
+        assertThat(JndiAdLdapClient.parseBaseDn(" OU=Computers,DC=corp,DC=local "))
+                .isEqualTo(new LdapName("OU=Computers,DC=corp,DC=local"));
+        assertThatThrownBy(() -> JndiAdLdapClient.parseBaseDn(" "))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> JndiAdLdapClient.parseBaseDn("not-a-valid-dn"))
+                .isInstanceOf(NamingException.class);
+
+        assertThat(JndiAdLdapClient.validateSearchFilter(" (objectClass=computer) "))
+                .isEqualTo("(objectClass=computer)");
+        assertThatThrownBy(() -> JndiAdLdapClient.validateSearchFilter(null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> JndiAdLdapClient.validateSearchFilter("objectClass=computer"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> JndiAdLdapClient.validateSearchFilter("(objectClass=computer\0)"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> JndiAdLdapClient.validateSearchFilter("(objectClass=computer))("))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> JndiAdLdapClient.validateSearchFilter("((objectClass=computer)"))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        JndiAdLdapClient client = new JndiAdLdapClient();
+        AdConnectionSettings invalidSettings = new AdConnectionSettings(
+                "ldap://dc01.corp.local:389",
+                "OU=Computers,DC=corp,DC=local",
+                "CN=svc,DC=corp,DC=local",
+                "secret",
+                "invalid-filter",
+                5000,
+                15000,
+                500);
+        AdConnectionTestResult result = client.testConnection(invalidSettings);
+        assertThat(result.success()).isFalse();
+        assertThat(result.message()).contains("parentheses");
     }
 }

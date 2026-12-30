@@ -87,7 +87,8 @@ public class AdConnectorRoute extends RouteBuilder implements SyncSourceEndpoint
                             exchange.setProperty(SyncOrchestratorRoute.HEADER_SYNC_RUN_ID, runId);
                         }
                         exchange.setProperty(SyncOrchestratorRoute.PROP_PROCESSED_COUNT, new AtomicInteger(0));
-                        exchange.getIn().setBody(ldapClient.fetchComputers(settings.get()));
+                        AdConnectionSettings sanitized = JndiAdLdapClient.sanitizeSettings(settings.get());
+                        exchange.getIn().setBody(ldapClient.fetchComputers(sanitized));
                     }
                 })
                 .split(body())

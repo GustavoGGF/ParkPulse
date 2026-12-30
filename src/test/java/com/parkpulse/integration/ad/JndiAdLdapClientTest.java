@@ -160,5 +160,22 @@ class JndiAdLdapClientTest {
         AdConnectionTestResult result = client.testConnection(invalidSettings);
         assertThat(result.success()).isFalse();
         assertThat(result.message()).contains("parentheses");
+
+        assertThatThrownBy(() -> JndiAdLdapClient.parseBaseDn("OU=Computers\r\n,DC=corp,DC=local"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("control characters");
+        assertThatThrownBy(() -> JndiAdLdapClient.validateSearchFilter("(" + "a".repeat(520) + ")"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("maximum length");
+        assertThatThrownBy(() -> JndiAdLdapClient.sanitizeSettings(null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> JndiAdLdapClient.sanitizeSettings(new AdConnectionSettings(
+                "ldap://dc01.corp.local:389", "not-a-valid-dn", "CN=svc,DC=corp,DC=local",
+                "secret", "(objectClass=computer)", 5000, 15000, 500)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Base DN");
+        AdConnectionSettings sanitized = JndiAdLdapClient.sanitizeSettings(SETTINGS);
+        assertThat(sanitized.baseDn()).isEqualTo(SETTINGS.baseDn());
+        assertThat(sanitized.searchFilter()).isEqualTo(SETTINGS.searchFilter());
     }
 }

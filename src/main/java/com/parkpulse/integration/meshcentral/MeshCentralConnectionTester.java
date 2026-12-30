@@ -22,15 +22,11 @@ public class MeshCentralConnectionTester {
         }
         URI uri;
         try {
-            uri = URI.create(properties.url());
-            String scheme = uri.getScheme();
-            if (scheme == null || (!scheme.equalsIgnoreCase("ws") && !scheme.equalsIgnoreCase("wss"))) {
-                return MeshCentralConnectionTestResult.failure(
-                        "A URL deve começar com ws:// ou wss://.", elapsedSince(start));
-            }
+            uri = MeshCentralWebSocketClient.parseWebSocketUri(properties.url());
         } catch (IllegalArgumentException ex) {
             return MeshCentralConnectionTestResult.failure(
-                    "URL WebSocket inválida: " + ex.getMessage(), elapsedSince(start));
+                    "URL WebSocket inválida ou não permitida (use ws:// ou wss://): " + ex.getMessage(),
+                    elapsedSince(start));
         }
 
         int timeoutMs = properties.connectTimeoutMs();

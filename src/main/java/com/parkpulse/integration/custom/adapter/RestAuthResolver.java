@@ -77,12 +77,14 @@ public class RestAuthResolver {
                 yield new ResolvedAuth(headers, queryParams, null);
             }
             case OAUTH2_CLIENT_CREDENTIALS -> {
-                String accessToken = requestOAuthToken(httpClient, auth, definition, "client_credentials", timeout);
+                String accessToken = requestOAuthToken(
+                        httpClient, auth, definition, CustomConnectorAuthType.OAUTH2_CLIENT_CREDENTIALS, timeout);
                 headers.put("Authorization", "Bearer " + accessToken);
                 yield new ResolvedAuth(headers, queryParams, null);
             }
             case OAUTH2_PASSWORD -> {
-                String accessToken = requestOAuthToken(httpClient, auth, definition, "password", timeout);
+                String accessToken = requestOAuthToken(
+                        httpClient, auth, definition, CustomConnectorAuthType.OAUTH2_PASSWORD, timeout);
                 headers.put("Authorization", "Bearer " + accessToken);
                 yield new ResolvedAuth(headers, queryParams, null);
             }
@@ -95,19 +97,20 @@ public class RestAuthResolver {
             HttpClient httpClient,
             AuthConfig auth,
             CustomConnectorDefinition definition,
-            String grantType,
+            CustomConnectorAuthType authType,
             Duration timeout) {
         if (auth.tokenUrl() == null || auth.tokenUrl().isBlank()) {
             throw new IllegalArgumentException("OAuth2 tokenUrl must not be blank");
         }
         String clientId = auth.clientId() != null ? auth.clientId().trim() : "";
         String clientSecret = definition.secret("clientSecret");
+        boolean passwordGrant = authType == CustomConnectorAuthType.OAUTH2_PASSWORD;
         Map<String, String> form = new LinkedHashMap<>();
-        form.put("grant_type", grantType);
+        form.put("grant_type", passwordGrant ? "password" : "client_credentials");
         if (auth.scope() != null && !auth.scope().isBlank()) {
             form.put("scope", auth.scope().trim());
         }
-        if ("password".equals(grantType)) {
+        if (passwordGrant) {
             form.put("username", auth.username() != null ? auth.username() : "");
             form.put("password", definition.secret("oauthPassword"));
         }

@@ -135,7 +135,7 @@ class RestAndAuthCoverageTest {
             if (path.endsWith("2")) {
                 sendJson(ex, 200, "{\"items\":[{\"hostname\":\"PC-N-2\"}]}");
             } else {
-                String next = "http://127.0.0.1:" + portRef.get() + "/nexturl2";
+                String next = "http://127.0.0.1:" + portRef.get() + "/nexturl2?page=2&tag=ok";
                 ex.getResponseHeaders().add("Link", "<" + next + ">; rel=\"next\"");
                 sendJson(ex, 200, "{\"items\":[{\"hostname\":\"PC-N-1\"}]}");
             }
@@ -143,6 +143,10 @@ class RestAndAuthCoverageTest {
         server.createContext("/nexturl2", ex -> sendJson(ex, 200, "{\"items\":[{\"hostname\":\"PC-N-2\"}]}"));
         server.createContext("/nexturl-evil", ex -> {
             ex.getResponseHeaders().add("Link", "<http://169.254.169.254/latest/meta-data/>; rel=\"next\"");
+            sendJson(ex, 200, "{\"items\":[{\"hostname\":\"PC-N-1\"}]}");
+        });
+        server.createContext("/nexturl-ctrl", ex -> {
+            ex.getResponseHeaders().add("Link", "<http://127.0.0.1:" + portRef.get() + "/nexturl2?x=1%0A2>; rel=\"next\"");
             sendJson(ex, 200, "{\"items\":[{\"hostname\":\"PC-N-1\"}]}");
         });
         server.createContext("/search", ex -> sendJson(ex, 200, "{\"items\":[{\"hostname\":\"PC-POST-1\"}]}"));
@@ -165,6 +169,14 @@ class RestAndAuthCoverageTest {
             assertThatThrownBy(() -> restAdapter.fetchRecords(restDef(base, "/nexturl-evil", "GET", "NEXT_URL", "", "", "", "", false, "", 2, 5, map, false), 0))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("origin");
+
+            assertThatThrownBy(() -> restAdapter.fetchRecords(restDef("http://169.254.169.254", "/latest/meta-data", "GET", "NONE", "", "", "", "", false, "", 10, 1, map, false), 0))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("not allowed");
+
+            assertThatThrownBy(() -> restAdapter.fetchRecords(restDef("http://user:pass@127.0.0.1:" + portRef.get(), "/offset", "GET", "NONE", "", "", "", "", false, "", 10, 1, map, false), 0))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("user info");
 
             List<RawAssetRecord> post = restAdapter.fetchRecords(restDef(base, "/search", "POST", "NONE", "", "", "", "", false, "", 10, 1, map, true), 1);
             assertThat(post).hasSize(1);

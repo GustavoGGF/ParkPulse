@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.14] - 2026-12-30
+
+### Security
+- Remediated both MEDIUM SSRF findings from DefectDojo Issue #1 by enforcing `MeshCentralWebSocketClient.parseWebSocketUri(...)` in `MeshCentralConnectionTester` and `MeshCentralConnectorConfigService.testConnection(form)`, and hardening `RestCustomConnectorAdapter` with validated `URI` construction, host/port/userInfo/control-char checks, normalized same-origin `NEXT_URL` validation with query re-encoding, and origin assertions inside `buildRequest`.
+- Remediated the MEDIUM LDAP Injection finding from DefectDojo Issue #1 by adding `JndiAdLdapClient.sanitizeSettings(...)`, enforcing control-character rejection and RDN validation in `parseBaseDn`, enforcing a 512-character max length and full control-character check in `validateSearchFilter`, and sanitizing runtime settings in `AdConnectorRoute` before calling `ldapClient.fetchComputers(...)`.
+- Remediated the MEDIUM hardcoded password comparison finding from DefectDojo Issue #1 in `RestAuthResolver` by passing `CustomConnectorAuthType` to `requestOAuthToken(...)` instead of comparing `"password".equals(grantType)`.
+
+### Changed
+- Updated tests (`MeshCentralConnectionTesterTest`, `MeshCentralConnectorConfigServiceTest`, `RestAndAuthCoverageTest`, `JndiAdLdapClientTest`, `AdConnectorRouteTest`) and version/documentation references in `pom.xml`, `README.md`, `docs/README.md`, and `CHANGELOG.md` to `1.14.14`.
+
 ## [1.14.13] - 2026-12-30
 
 ### Security

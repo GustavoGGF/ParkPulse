@@ -132,4 +132,24 @@ class AdConnectorRouteTest {
 
         mockDlq.assertIsSatisfied();
     }
+
+    @Test
+    void shouldRejectInvalidLdapSettingsBeforeInvokingClient() throws Exception {
+        AdConnectionSettings injected = new AdConnectionSettings(
+                "ldap://dc01.corp.local:389",
+                "OU=Computers,DC=corp,DC=local",
+                "CN=svc,DC=corp,DC=local",
+                "secret",
+                "(objectClass=computer))(cn=*",
+                5000,
+                15000,
+                500);
+        when(configService.resolveRuntimeSettings()).thenReturn(Optional.of(injected));
+        mockDlq.expectedMessageCount(1);
+
+        producerTemplate.sendBody(AdConnectorRoute.DIRECT_SYNC_AD, null);
+
+        mockDlq.assertIsSatisfied();
+        verifyNoInteractions(ldapClient);
+    }
 }

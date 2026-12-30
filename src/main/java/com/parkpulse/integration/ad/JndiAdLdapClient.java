@@ -106,11 +106,43 @@ public class JndiAdLdapClient implements AdLdapClient {
         return new InitialLdapContext(env, null);
     }
 
+    /** Valida e normaliza URL, Base DN e filtro LDAP antes da execução de consultas JNDI. */
+    public static AdConnectionSettings sanitizeSettings(AdConnectionSettings settings) {
+        if (settings == null) {
+            throw new IllegalArgumentException("LDAP settings must not be null");
+        }
+        String validatedUrl = validateLdapUrl(settings.ldapUrl());
+        LdapName validatedBaseDn;
+        try {
+            validatedBaseDn = parseBaseDn(settings.baseDn());
+        } catch (NamingException ex) {
+            throw new IllegalArgumentException("Invalid LDAP Base DN: " + ex.getMessage(), ex);
+        }
+        String validatedFilter = validateSearchFilter(settings.searchFilter());
+        return new AdConnectionSettings(
+                validatedUrl,
+                validatedBaseDn.toString(),
+                settings.bindDn(),
+                settings.bindPassword(),
+                validatedFilter,
+                settings.connectionTimeoutMs(),
+                settings.readTimeoutMs(),
+                settings.pageSize());
+    }
+
     static LdapName parseBaseDn(String rawBaseDn) throws NamingException {
         if (rawBaseDn == null || rawBaseDn.isBlank()) {
             throw new IllegalArgumentException("LDAP Base DN must not be blank");
         }
-        return new LdapName(rawBaseDn.trim());
+        String trimmed = rawBaseDn.trim();
+        if (containsControlChar(trimmed)) {
+            throw new IllegalArgumentException("LDAP Base DN must not contain control characters");
+        }
+        LdapName parsed = new LdapName(trimmed);
+        if (parsed.getRdns().isEmpty()) {
+            throw new IllegalArgumentException("LDAP Base DN must contain at least one RDN");
+        }
+        return new LdapName(new ArrayList<>(parsed.getRdns()));
     }
 
     static String validateSearchFilter(String rawFilter) {
@@ -118,11 +150,11 @@ public class JndiAdLdapClient implements AdLdapClient {
             throw new IllegalArgumentException("LDAP search filter must not be blank");
         }
         String filter = rawFilter.trim();
-        for (int i = 0; i < filter.length(); i++) {
-            char ch = filter.charAt(i);
-            if (ch == '\0' || ch == '\r' || ch == '\n') {
-                throw new IllegalArgumentException("LDAP search filter must not contain control characters");
-            }
+        if (filter.length() > 512) {
+            throw new IllegalArgumentException("LDAP search filter exceeds maximum length");
+        }
+        if (containsControlChar(filter)) {
+            throw new IllegalArgumentException("LDAP search filter must not contain control characters");
         }
         if (!filter.startsWith("(") || !filter.endsWith(")")) {
             throw new IllegalArgumentException("LDAP search filter must be enclosed in parentheses");
@@ -146,6 +178,16 @@ public class JndiAdLdapClient implements AdLdapClient {
             throw new IllegalArgumentException("LDAP search filter has unbalanced parentheses");
         }
         return filter;
+    }
+
+    private static boolean containsControlChar(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            if (ch < 0x20 || ch == 0x7F) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static String validateLdapUrl(String rawUrl) {

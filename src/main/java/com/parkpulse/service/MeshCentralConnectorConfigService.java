@@ -174,9 +174,17 @@ public class MeshCentralConnectorConfigService {
             }
         }
 
+        String sanitizedUrl;
+        try {
+            sanitizedUrl = MeshCentralWebSocketClient.parseWebSocketUri(form.getUrl()).toString();
+        } catch (IllegalArgumentException ex) {
+            return MeshCentralConnectionTestResult.failure(
+                    "URL do MeshCentral inválida ou não permitida: " + ex.getMessage(), 0L);
+        }
+
         MeshCentralProperties testProps = new MeshCentralProperties(
                 true,
-                form.getUrl(),
+                sanitizedUrl,
                 authToken,
                 form.getUsername(),
                 password,

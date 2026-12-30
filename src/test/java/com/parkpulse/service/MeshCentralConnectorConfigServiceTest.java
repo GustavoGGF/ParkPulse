@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.parkpulse.domain.MeshCentralConnectorConfig;
@@ -211,5 +212,20 @@ class MeshCentralConnectorConfigServiceTest {
 
         assertThat(result.success()).isFalse();
         assertThat(result.message()).contains("inválida ou não permitida");
+        verifyNoInteractions(connectionTester);
+    }
+
+    @Test
+    void shouldRejectDisallowedFormUrlInTestConnectionWithoutCallingConnectionTester() {
+        when(repository.findTopByOrderByIdAsc()).thenReturn(Optional.empty());
+
+        MeshCentralConnectorForm form = new MeshCentralConnectorForm();
+        form.setUrl("ws://169.254.169.254/control.ashx");
+
+        MeshCentralConnectionTestResult result = service.testConnection(form);
+
+        assertThat(result.success()).isFalse();
+        assertThat(result.message()).contains("inválida ou não permitida");
+        verifyNoInteractions(connectionTester);
     }
 }
